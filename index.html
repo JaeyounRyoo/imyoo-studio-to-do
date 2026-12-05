@@ -463,9 +463,14 @@
           
           <!-- 입력 폼 카드 -->
           <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
               <div>
-                <h3 class="text-base font-bold text-slate-900">근무 시간 및 경비 사용내역 입력</h3>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base font-bold text-slate-900">근무 시간 및 경비 사용내역 입력</h3>
+                  <span id="staff-director-allowance-badge" class="hidden px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-800 text-xs font-extrabold">
+                    <!-- 디렉터 수당 표시 -->
+                  </span>
+                </div>
                 <p class="text-xs text-slate-500 mt-0.5"><span id="staff-current-user-label" class="font-bold text-emerald-700"></span>님의 근무 기록을 등록합니다.</p>
               </div>
               <span id="staff-perdiem-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
@@ -2623,17 +2628,40 @@
       const isHourly = assignedEntry.payType === '시급';
       const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
 
-      // 선택된 날짜의 수당 / 일당 / 시급 배지 업데이트
+      // 디렉터 수당 배지("근무 시간 및 경비 사용내역 입력" 옆) & 파트너 일당 배지(근무날짜 콤보박스 옆) 구분 표시
+      const directorBadgeEl = document.getElementById('staff-director-allowance-badge');
       const payBadgeEl = document.getElementById('staff-selected-date-pay-badge');
       const rateAmount = Number(assignedEntry.rate) || 0;
-      if (assignedEntry.payType === '디렉팅 수당' || assignedEntry.payType === '일당') {
-        payBadgeEl.classList.remove('hidden');
-        payBadgeEl.innerHTML = `<i class="fa-solid fa-won-sign text-blue-600"></i><span>${escapeHtml(assignedEntry.payType)}: ${formatCurrency(rateAmount)}</span>`;
-      } else if (assignedEntry.payType === '시급') {
-        payBadgeEl.classList.remove('hidden');
-        payBadgeEl.innerHTML = `<i class="fa-solid fa-clock text-blue-600"></i><span>시급: ${formatCurrency(rateAmount)}/시간</span>`;
-      } else {
+
+      if (normalizedRole === '디렉터') {
+        // 행사 전체 기간 중 해당 디렉터에게 책정된 디렉팅 수당 합계 조회
+        const allDates = getAllEventDates(ev);
+        let totalDirectorAllowance = 0;
+        allDates.forEach(d => {
+          const entry = getAssignedStaffEntry(ev, staffName, d.date);
+          if (entry && entry.payType === '디렉팅 수당') {
+            totalDirectorAllowance += (Number(entry.rate) || 0);
+          }
+        });
+        const displayAllowance = totalDirectorAllowance > 0 ? totalDirectorAllowance : rateAmount;
+        directorBadgeEl.classList.remove('hidden');
+        directorBadgeEl.innerHTML = `<i class="fa-solid fa-won-sign text-purple-600 mr-1"></i>디렉터 수당: ${formatCurrency(displayAllowance)}`;
+
         payBadgeEl.classList.add('hidden');
+      } else if (normalizedRole === '파트너') {
+        directorBadgeEl.classList.add('hidden');
+
+        payBadgeEl.classList.remove('hidden');
+        payBadgeEl.innerHTML = `<i class="fa-solid fa-won-sign text-blue-600"></i><span>${escapeHtml(assignedEntry.payType || '일당')}: ${formatCurrency(rateAmount)}</span>`;
+      } else {
+        directorBadgeEl.classList.add('hidden');
+
+        if (assignedEntry.payType === '시급') {
+          payBadgeEl.classList.remove('hidden');
+          payBadgeEl.innerHTML = `<i class="fa-solid fa-clock text-blue-600"></i><span>시급: ${formatCurrency(rateAmount)}/시간</span>`;
+        } else {
+          payBadgeEl.classList.add('hidden');
+        }
       }
 
       // 지방 일비 배지 표시
