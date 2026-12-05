@@ -29,6 +29,7 @@
     <div class="max-w-3xl w-full text-center space-y-6">
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold">
         <span>EVENT OPERATION & SETTLEMENT</span>
+        <span id="db-connection-badge" class="ml-1 px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px]">연결 확인 중...</span>
       </div>
       <div class="space-y-1.5">
         <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
@@ -76,6 +77,12 @@
             <span>개인 비밀번호 인증 (초기: 123456)</span>
             <span>진입하기 →</span>
           </div>
+        </button>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="openFirebaseConfigModal()" class="text-xs font-semibold text-slate-400 hover:text-indigo-600 underline underline-offset-4 transition">
+          ⚙️ Firebase 프로젝트 연결 설정 (기존 클라우드 데이터 복구용)
         </button>
       </div>
     </div>
@@ -667,6 +674,27 @@
     </div>
   </div>
 
+  <!-- 모달 6: Firebase 연결 설정 (필요 시 직접 입력) -->
+  <div id="firebase-config-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Firebase 프로젝트 연결 설정</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Firebase 콘솔의 웹 앱 설정(firebaseConfig JSON)을 입력하면 기존 클라우드 데이터를 즉시 불러옵니다.</p>
+        </div>
+        <button onclick="closeFirebaseConfigModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <textarea id="firebase-config-textarea" rows="7" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "imyoo-studio-event-1643c", ...}' class="w-full p-3.5 rounded-2xl border border-slate-200 font-mono text-xs outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+      <div class="flex justify-between items-center pt-1">
+        <button onclick="resetFirebaseConfigCache()" class="text-xs font-bold text-rose-500 hover:text-rose-700">저장된 설정 초기화</button>
+        <div class="flex gap-2">
+          <button onclick="closeFirebaseConfigModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">취소</button>
+          <button onclick="saveManualFirebaseConfig()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">저장 및 재연결</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase 및 애플리케이션 로직 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -676,49 +704,130 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'imyoo-studio-event-1643c';
-    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    function resolveFirebaseConfig() {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const parsed = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          if (parsed && parsed.apiKey && !String(parsed.apiKey).includes('DummyKey')) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('__firebase_config 파싱 실패:', err);
+      }
+
+      try {
+        const cached = localStorage.getItem('imyoo_firebase_config');
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.apiKey && !String(parsed.apiKey).includes('DummyKey')) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('로컬 캐시 Firebase 설정 읽기 실패:', err);
+      }
+
+      return null;
+    }
+
+    const firebaseConfig = resolveFirebaseConfig();
+    if (firebaseConfig && firebaseConfig.projectId) {
+      try {
+        localStorage.setItem('imyoo_firebase_config', JSON.stringify(firebaseConfig));
+      } catch (e) { /* 무시 */ }
+    }
 
     const CANDIDATE_APP_IDS = Array.from(new Set([
       appId,
+      firebaseConfig?.projectId,
       'imyoo-studio-event-1643c',
       'imyoo-event-settlement',
       'default-app-id'
-    ]));
+    ].filter(Boolean)));
 
     let db = null;
     let auth = null;
     let currentUser = null;
+    let isCloudConnected = false;
     let unsubEvents = null;
     let unsubLogs = null;
 
+    const LOCAL_EVENTS_KEY = 'imyoo_local_events_v1';
+    const LOCAL_LOGS_PREFIX = 'imyoo_local_logs_v1_';
+
+    function updateConnectionBadge(status, label) {
+      const badge = document.getElementById('db-connection-badge');
+      if (!badge) return;
+      badge.textContent = label;
+      if (status === 'cloud') {
+        badge.className = 'ml-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold';
+      } else if (status === 'local') {
+        badge.className = 'ml-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold';
+      } else {
+        badge.className = 'ml-1 px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold';
+      }
+    }
+
+    function readLocalEvents() {
+      try {
+        const raw = localStorage.getItem(LOCAL_EVENTS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeLocalEvents(eventsList) {
+      try {
+        localStorage.setItem(LOCAL_EVENTS_KEY, JSON.stringify(eventsList));
+      } catch (e) { /* 무시 */ }
+    }
+
+    function readLocalLogs(eventId) {
+      try {
+        const raw = localStorage.getItem(LOCAL_LOGS_PREFIX + eventId);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeLocalLogs(eventId, logsList) {
+      try {
+        localStorage.setItem(LOCAL_LOGS_PREFIX + eventId, JSON.stringify(logsList));
+      } catch (e) { /* 무시 */ }
+    }
+
     const state = {
-      screen: 'landing', // 'landing' | 'hub' | 'workspace'
-      role: 'admin',     // 'admin' | 'staff'
-      adminTab: 'info',  // 'info' | 'schedule' | 'settlement'
-      events: [],
-      selectedEventId: null,
-      workLogs: [],
+      screen: 'landing',
+      role: 'admin',
       adminAuthenticated: false,
       adminPassword: '123456',
+      events: [],
+      selectedEventId: null,
+      adminTab: 'info',
+      workLogs: [],
       selectedStaffName: '',
       authenticatedStaffName: ''
     };
 
-    // 유틸리티 함수
-    window.showToast = function(msg, type = 'info') {
+    window.showToast = function(message, type = 'info') {
       const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
+      if (!container) return;
+      const toast = document.createElement('div');
       const colors = {
         success: 'bg-emerald-600 text-white',
         error: 'bg-rose-600 text-white',
         info: 'bg-slate-900 text-white'
       };
-      el.className = `px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold transition-all ${colors[type] || colors.info}`;
-      el.textContent = msg;
-      container.appendChild(el);
+      toast.className = `px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
       setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 300);
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
       }, 2800);
     };
 
@@ -911,9 +1020,12 @@
         state.adminPassword = savedAdminPw;
       }
 
-      if (!firebaseConfig) {
+      if (!firebaseConfig || !firebaseConfig.apiKey) {
+        isCloudConnected = false;
+        updateConnectionBadge('local', '로컬 저장 모드');
+        await loadOfflineLocalMode();
         document.getElementById('loading-overlay').classList.add('hidden');
-        showToast('Firebase 설정을 불러오지 못했습니다.', 'error');
+        renderApp();
         return;
       }
 
@@ -930,12 +1042,120 @@
           currentUser = cred.user;
         }
 
+        isCloudConnected = true;
+        updateConnectionBadge('cloud', `클라우드 연결됨 (${firebaseConfig.projectId || appId})`);
         await loadAdminSettings();
         subscribeEvents();
       } catch (err) {
-        console.error('Init error:', err);
+        console.warn('Firebase 인증/연결 실패, 로컬 저장 모드로 전환합니다:', err);
+        isCloudConnected = false;
+        updateConnectionBadge('local', '로컬 저장 모드');
+        await loadOfflineLocalMode();
         document.getElementById('loading-overlay').classList.add('hidden');
-        showToast('데이터베이스 연결 중 오류가 발생했습니다.', 'error');
+        showToast('클라우드 연결을 사용할 수 없어 로컬 저장 모드로 실행됩니다.', 'info');
+        renderApp();
+      }
+    }
+
+    async function loadOfflineLocalMode() {
+      let localList = readLocalEvents();
+      if (localList.length === 0) {
+        const sample = buildSampleEventObject();
+        localList = [sample];
+        writeLocalEvents(localList);
+      }
+      state.events = localList;
+      if (!state.selectedEventId || !state.events.some(e => e.id === state.selectedEventId)) {
+        state.selectedEventId = state.events[0].id;
+      }
+      state.workLogs = readLocalLogs(state.selectedEventId);
+    }
+
+    function buildSampleEventObject() {
+      return {
+        id: 'sample_event_2026',
+        client: '(주)이미유스튜디오 샘플',
+        title: '2026 샘플 브랜드 팝업 페스타',
+        location: '서울 성수동 에스팩토리',
+        region: '수도권',
+        director: '최용석',
+        directorPay: 1000000,
+        prepStart: '2026-10-20',
+        prepEnd: '2026-10-20',
+        eventStart: '2026-10-21',
+        eventEnd: '2026-10-22',
+        revenue: 8500000,
+        depositDate: '2026-11-05',
+        accountHolder: '기업은행 (주)이미유스튜디오',
+        staffPasswords: {},
+        schedules: {
+          '2026-10-20': {
+            todos: ['현장 무대 및 부스 셋업 점검', '음향·조명 리허설'],
+            staff: [
+              { name: '최용석', role: '디렉터', payType: '디렉팅 수당', rate: 1000000 },
+              { name: '김민수', role: '파트너', payType: '일당', rate: 250000 }
+            ]
+          },
+          '2026-10-21': {
+            todos: ['오프닝 행사 운영', 'VIP 의전 및 현장 통제'],
+            staff: [
+              { name: '최용석', role: '디렉터', payType: '디렉팅 수당', rate: 1000000 },
+              { name: '김민수', role: '파트너', payType: '일당', rate: 250000 },
+              { name: '이지은', role: '일용직', payType: '시급', rate: 13000 }
+            ]
+          },
+          '2026-10-22': {
+            todos: ['2일차 본행사 운영', '행사 종료 후 철수 및 정산'],
+            staff: [
+              { name: '최용석', role: '디렉터', payType: '디렉팅 수당', rate: 1000000 },
+              { name: '이지은', role: '일용직', payType: '시급', rate: 13000 }
+            ]
+          }
+        }
+      };
+    }
+
+    async function persistEventPatch(ev, patchObj) {
+      const idx = state.events.findIndex(e => e.id === ev.id);
+      if (idx >= 0) {
+        state.events[idx] = { ...state.events[idx], ...patchObj };
+        writeLocalEvents(state.events);
+      }
+      if (isCloudConnected && db && currentUser) {
+        await updateDoc(getEventDocRef(ev), patchObj);
+      } else {
+        renderApp();
+      }
+    }
+
+    async function persistWorkLog(ev, docId, payload) {
+      const existingIdx = state.workLogs.findIndex(l => l.id === docId);
+      const nextItem = { id: docId, ...payload };
+      if (existingIdx >= 0) {
+        state.workLogs[existingIdx] = nextItem;
+      } else {
+        state.workLogs.push(nextItem);
+      }
+      state.workLogs.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      writeLocalLogs(ev.id, state.workLogs);
+
+      if (isCloudConnected && db && currentUser) {
+        await setDoc(getWorkLogDocRef(ev, docId), payload, { merge: true });
+      } else {
+        if (state.role === 'admin') renderSettlementTab();
+        else renderStaffMyLogs();
+      }
+    }
+
+    async function removeWorkLog(ev, logId) {
+      state.workLogs = state.workLogs.filter(l => l.id !== logId);
+      writeLocalLogs(ev.id, state.workLogs);
+
+      if (isCloudConnected && db && currentUser) {
+        await deleteDoc(getWorkLogDocRef(ev, logId));
+      } else {
+        if (state.role === 'admin') renderSettlementTab();
+        else renderStaffMyLogs();
       }
     }
 
@@ -1040,54 +1260,24 @@
     }
 
     async function seedSampleEvent() {
-      if (!db || !currentUser) return;
-      const sampleId = 'sample_event_2026';
-      const sampleData = {
-        client: '(주)이미유스튜디오 샘플',
-        title: '2026 샘플 브랜드 팝업 페스타',
-        location: '서울 성수동 에스팩토리',
-        region: '수도권',
-        director: '최용석',
-        directorPay: 1000000,
-        prepStart: '2026-10-20',
-        prepEnd: '2026-10-20',
-        eventStart: '2026-10-21',
-        eventEnd: '2026-10-22',
-        revenue: 8500000,
-        depositDate: '2026-11-05',
-        accountHolder: '기업은행 (주)이미유스튜디오',
-        staffPasswords: {},
-        schedules: {
-          '2026-10-20': {
-            todos: ['현장 무대 및 부스 셋업 점검', '음향·조명 리허설'],
-            staff: [
-              { name: '최용석', role: '디렉터', payType: '디렉팅 수당', rate: 1000000 },
-              { name: '김민수', role: '파트너', payType: '일당', rate: 250000 }
-            ]
-          },
-          '2026-10-21': {
-            todos: ['오프닝 행사 운영', 'VIP 의전 및 현장 통제'],
-            staff: [
-              { name: '최용석', role: '디렉터', payType: '디렉팅 수당', rate: 1000000 },
-              { name: '김민수', role: '파트너', payType: '일당', rate: 250000 },
-              { name: '이지은', role: '일용직', payType: '시급', rate: 13000 }
-            ]
-          },
-          '2026-10-22': {
-            todos: ['2일차 본행사 운영', '행사 종료 후 철수 및 정산'],
-            staff: [
-              { name: '최용석', role: '디렉터', payType: '디렉팅 수당', rate: 1000000 },
-              { name: '이지은', role: '일용직', payType: '시급', rate: 13000 }
-            ]
-          }
-        }
-      };
-      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', sampleId), sampleData);
+      const sampleData = buildSampleEventObject();
+      if (isCloudConnected && db && currentUser) {
+        const { id, ...rest } = sampleData;
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', id), rest);
+      } else {
+        state.events = [sampleData];
+        writeLocalEvents(state.events);
+      }
     }
 
     function subscribeLogs(eventId) {
-      if (!db || !currentUser || !eventId) return;
+      if (!eventId) return;
       if (unsubLogs) unsubLogs();
+
+      if (!isCloudConnected || !db || !currentUser) {
+        state.workLogs = readLocalLogs(eventId);
+        return;
+      }
 
       const ev = state.events.find(e => e.id === eventId);
       const logsCol = ev ? getWorkLogsColRef(ev) : collection(db, 'artifacts', appId, 'public', 'data', `workLogs_${eventId}`);
@@ -1096,6 +1286,7 @@
         snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
         list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
         state.workLogs = list;
+        writeLocalLogs(eventId, list);
         if (state.screen === 'workspace') {
           if (state.role === 'admin') {
             renderSettlementTab();
@@ -1311,7 +1502,6 @@
     };
 
     window.createNewEvent = async function() {
-      if (!db || !currentUser) return;
       const client = document.getElementById('new-client').value.trim();
       const title = document.getElementById('new-title').value.trim();
       const eventStart = document.getElementById('new-eventStart').value;
@@ -1342,7 +1532,12 @@
       };
       baseEvent.schedules = syncDirectorToAllSchedules(baseEvent, {});
 
-      await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', newId), baseEvent);
+      if (isCloudConnected && db && currentUser) {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', newId), baseEvent);
+      } else {
+        state.events.unshift({ id: newId, ...baseEvent });
+        writeLocalEvents(state.events);
+      }
       closeNewEventModal();
       state.selectedEventId = newId;
       state.screen = 'workspace';
@@ -1401,7 +1596,6 @@
     }
 
     window.saveEventInfo = async function() {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       if (!ev) return;
 
@@ -1428,15 +1622,18 @@
 
       const mergedForSync = { ...ev, ...updated };
       updated.schedules = syncDirectorToAllSchedules(mergedForSync, ev.schedules || {});
-      await updateDoc(getEventDocRef(ev), updated);
+      await persistEventPatch(ev, updated);
       showToast('행사 기본정보가 저장되었습니다.', 'success');
     };
 
     window.deleteCurrentEvent = async function() {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       if (!ev) return;
-      await deleteDoc(getEventDocRef(ev));
+      state.events = state.events.filter(e => e.id !== ev.id);
+      writeLocalEvents(state.events);
+      if (isCloudConnected && db && currentUser) {
+        await deleteDoc(getEventDocRef(ev));
+      }
       state.selectedEventId = null;
       state.screen = 'hub';
       showToast('행사가 삭제되었습니다.', 'info');
@@ -1535,18 +1732,71 @@
     };
 
     window.addTodoItem = async function(dateStr) {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       const input = document.getElementById(`todo-input-${dateStr}`);
       const text = input.value.trim();
-      if (!text) return;
+      if (!ev || !text) return;
 
       const schedules = { ...(ev.schedules || {}) };
       if (!schedules[dateStr]) schedules[dateStr] = { todos: [], staff: [] };
       schedules[dateStr].todos = [...(schedules[dateStr].todos || []), text];
 
-      await updateDoc(getEventDocRef(ev), { schedules });
+      await persistEventPatch(ev, { schedules });
       input.value = '';
+    };
+
+    window.deleteTodoItem = async function(dateStr, idx) {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+      const schedules = { ...(ev.schedules || {}) };
+      schedules[dateStr].todos.splice(idx, 1);
+      await persistEventPatch(ev, { schedules });
+    };
+
+    window.assignStaffToDate = async function(dateStr) {
+      const ev = getCurrentEvent();
+      const name = document.getElementById(`staff-name-${dateStr}`).value.trim();
+      const role = document.getElementById(`staff-role-${dateStr}`).value;
+      const rate = parseFormattedNumber(document.getElementById(`staff-rate-${dateStr}`).value);
+
+      if (!ev || !name) {
+        showToast('배정할 스태프 성명을 입력하세요.', 'error');
+        return;
+      }
+
+      const payType = role === '디렉터' ? '디렉팅 수당' : (role === '파트너' ? '일당' : '시급');
+      const schedules = { ...(ev.schedules || {}) };
+      if (!schedules[dateStr]) schedules[dateStr] = { todos: [], staff: [] };
+
+      const existingIdx = schedules[dateStr].staff.findIndex(s => s.name === name);
+      if (existingIdx >= 0) {
+        schedules[dateStr].staff[existingIdx] = { name, role, payType, rate };
+      } else {
+        schedules[dateStr].staff.push({ name, role, payType, rate });
+      }
+
+      await persistEventPatch(ev, { schedules });
+      showToast(`${name}님이 ${dateStr} 일정에 배정되었습니다.`, 'success');
+    };
+
+    window.updateAssignedStaffPay = async function(dateStr, idx, newVal) {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+      const rate = parseFormattedNumber(newVal);
+      const schedules = { ...(ev.schedules || {}) };
+      if (schedules[dateStr] && schedules[dateStr].staff[idx]) {
+        schedules[dateStr].staff[idx].rate = rate;
+        await persistEventPatch(ev, { schedules });
+        showToast('금액이 수정되었습니다.', 'success');
+      }
+    };
+
+    window.removeAssignedStaff = async function(dateStr, idx) {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+      const schedules = { ...(ev.schedules || {}) };
+      schedules[dateStr].staff.splice(idx, 1);
+      await persistEventPatch(ev, { schedules });
     };
 
     window.deleteTodoItem = async function(dateStr, idx) {
@@ -1779,11 +2029,10 @@
     }
 
     window.resetStaffPasswordByAdmin = async function(staffName) {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       if (!ev) return;
       const staffPasswords = { ...(ev.staffPasswords || {}), [staffName]: '123456' };
-      await updateDoc(getEventDocRef(ev), { staffPasswords });
+      await persistEventPatch(ev, { staffPasswords });
       showToast(`${staffName}님의 비밀번호가 123456으로 초기화되었습니다.`, 'success');
     };
 
@@ -1821,13 +2070,13 @@
     };
 
     window.saveAdminEditedWorkLog = async function() {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       const logId = document.getElementById('admin-edit-log-id').value;
       const log = state.workLogs.find(l => l.id === logId);
       if (!ev || !log) return;
 
       const updated = {
+        ...log,
         transport: parseFormattedNumber(document.getElementById('admin-edit-transport').value),
         taxi: parseFormattedNumber(document.getElementById('admin-edit-taxi').value),
         meal: parseFormattedNumber(document.getElementById('admin-edit-meal').value),
@@ -1843,16 +2092,15 @@
         updated.isNextDay = document.getElementById('admin-edit-next-day-check').checked;
       }
 
-      await updateDoc(getWorkLogDocRef(ev, logId), updated);
+      await persistWorkLog(ev, logId, updated);
       closeAdminEditLogModal();
       showToast('스태프 내역이 수정되었습니다.', 'success');
     };
 
     window.deleteWorkLogByAdmin = async function(logId) {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       if (!ev) return;
-      await deleteDoc(getWorkLogDocRef(ev, logId));
+      await removeWorkLog(ev, logId);
       showToast('해당 일자 내역이 삭제되었습니다.', 'info');
     };
 
@@ -2073,7 +2321,6 @@
     };
 
     window.saveNewStaffPassword = async function() {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       const name = state.authenticatedStaffName;
       if (!ev || !name) return;
@@ -2097,7 +2344,7 @@
       }
 
       const staffPasswords = { ...(ev.staffPasswords || {}), [name]: newPw };
-      await updateDoc(getEventDocRef(ev), { staffPasswords });
+      await persistEventPatch(ev, { staffPasswords });
       document.getElementById('staff-auth-modal').classList.add('hidden');
       showToast('개인 비밀번호가 변경되었습니다.', 'success');
     };
@@ -2184,7 +2431,6 @@
     };
 
     window.saveStaffWorkLog = async function() {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       const myName = state.authenticatedStaffName;
       const dateStr = document.getElementById('staff-work-date').value;
@@ -2220,7 +2466,7 @@
       };
 
       const docId = `${myName}_${dateStr}`;
-      await setDoc(getWorkLogDocRef(ev, docId), payload);
+      await persistWorkLog(ev, docId, payload);
       showToast(`${dateStr} 근무 및 경비 내역이 저장되었습니다.`, 'success');
     };
 
@@ -2280,18 +2526,49 @@
     }
 
     window.deleteMyWorkLog = async function(logId) {
-      if (!db || !currentUser) return;
       const ev = getCurrentEvent();
       if (!ev) return;
-      await deleteDoc(getWorkLogDocRef(ev, logId));
+      await removeWorkLog(ev, logId);
       showToast('내역이 삭제되었습니다.', 'info');
       loadExistingLogForDate();
+    };
+
+    window.openFirebaseConfigModal = function() {
+      const cached = localStorage.getItem('imyoo_firebase_config') || '';
+      document.getElementById('firebase-config-textarea').value = cached;
+      document.getElementById('firebase-config-modal').classList.remove('hidden');
+    };
+
+    window.closeFirebaseConfigModal = function() {
+      document.getElementById('firebase-config-modal').classList.add('hidden');
+    };
+
+    window.saveManualFirebaseConfig = function() {
+      const raw = document.getElementById('firebase-config-textarea').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) {
+          showToast('apiKey와 projectId가 포함된 올바른 JSON 형식을 입력해 주세요.', 'error');
+          return;
+        }
+        localStorage.setItem('imyoo_firebase_config', JSON.stringify(parsed));
+        showToast('설정이 저장되었습니다. 페이지를 새로고침하여 연결합니다.', 'success');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (e) {
+        showToast('JSON 형식이 올바르지 않습니다.', 'error');
+      }
+    };
+
+    window.resetFirebaseConfigCache = function() {
+      localStorage.removeItem('imyoo_firebase_config');
+      showToast('저장된 Firebase 설정이 초기화되었습니다.', 'info');
+      setTimeout(() => window.location.reload(), 600);
     };
 
     function setupModalKeyboardSupport() {
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          ['new-event-modal', 'admin-auth-modal', 'admin-change-pw-modal', 'staff-auth-modal', 'admin-edit-log-modal'].forEach(id => {
+          ['new-event-modal', 'admin-auth-modal', 'admin-change-pw-modal', 'staff-auth-modal', 'admin-edit-log-modal', 'firebase-config-modal'].forEach(id => {
             const el = document.getElementById(id);
             if (el && !el.classList.contains('hidden')) {
               if (id === 'staff-auth-modal') closeStaffAuthModal();
