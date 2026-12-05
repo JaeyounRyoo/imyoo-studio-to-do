@@ -323,6 +323,10 @@
               <h3 class="text-base font-bold text-slate-900">개인별 인건비 및 경비 합산 (개인결재 산정표)</h3>
               <p class="text-xs text-slate-500 mt-0.5">디렉터·파트너·일용직 화면에서 입력한 출퇴근 시간(시급제 적용)과 경비 사용내역이 실시간 합산됩니다.</p>
             </div>
+            <button type="button" onclick="exportAllEventDataToCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-file-csv text-sm"></i>
+              <span>전체 데이터 CSV 저장</span>
+            </button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -348,7 +352,7 @@
           <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-slate-900">일자별 스태프 근무 및 경비 상세 내역 (전체 스태프 열람)</h3>
-              <p class="text-xs text-slate-500 mt-0.5">관리자는 모든 스태프의 출퇴근 기록, 항목별 경비 사용내역 및 메모를 제한 없이 확인할 수 있습니다.</p>
+              <p class="text-xs text-slate-500 mt-0.5">관리자는 모든 스태프의 출퇴근 기록, 항목별 경비 사용내역 및 메모를 직접 열람·수정·삭제할 수 있습니다.</p>
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -365,6 +369,7 @@
                   <th class="py-3 px-4 text-right">숙박비</th>
                   <th class="py-3 px-4 text-right">기타</th>
                   <th class="py-3 px-4">메모</th>
+                  <th class="py-3 px-4 text-center">관리</th>
                 </tr>
               </thead>
               <tbody id="settlement-logs-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
@@ -393,166 +398,154 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- 4. 스태프 화면 (디렉터 / 파트너 / 일용직 뷰) -->
+    <!-- 4. 스태프 모드 뷰 (STAFF VIEW: 디렉터 / 파트너 / 일용직) -->
     <!-- ===================================================================== -->
     <section id="staff-view" class="hidden space-y-6">
-      <!-- 상단 행사 안내 & 본인 선택 카드 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2 mb-1">
-              <button onclick="backToEventHub()" class="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1 mr-1">
-                <i class="fa-solid fa-arrow-left"></i> 다른 행사 선택
-              </button>
-              <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-xs font-bold">스태프 전용 화면</span>
-              <span id="staff-event-location" class="text-xs font-semibold text-slate-500"></span>
-            </div>
-            <h2 id="staff-event-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">행사명</h2>
-            <p id="staff-event-period" class="text-xs sm:text-sm text-slate-500 mt-1">기간 안내</p>
+      <!-- 상단 배너 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <button onclick="backToEventHub()" class="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1 mr-1">
+              <i class="fa-solid fa-arrow-left"></i> 행사 목록
+            </button>
+            <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-xs font-bold">스태프 모드</span>
+            <span id="staff-event-location" class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">장소</span>
           </div>
+          <h2 id="staff-event-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">행사명</h2>
+          <p id="staff-event-dates" class="text-xs sm:text-sm text-slate-500 mt-1">준비기간 / 행사일자</p>
+        </div>
 
-          <!-- 본인 이름 선택 박스 -->
-          <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div>
-              <label class="block text-xs font-bold text-emerald-900 mb-1">본인 성명 선택 *</label>
-              <select id="staff-name-select" onchange="handleStaffNameSelect(this.value)" class="w-full sm:w-52 bg-white border border-emerald-300 text-slate-800 text-sm font-bold rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500">
-                <option value="">-- 이름을 선택하세요 --</option>
-              </select>
-            </div>
-            <div class="flex flex-col">
-              <label class="block text-xs font-bold text-emerald-900 mb-1">직접 이름 입력 (미등록 시)</label>
-              <div class="flex gap-1.5">
-                <input type="text" id="staff-custom-name" placeholder="성명 입력" class="w-32 bg-white border border-emerald-300 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
-                <button onclick="applyCustomStaffName()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shrink-0">확인</button>
-              </div>
-            </div>
-            <div id="staff-pw-change-wrap" class="hidden flex flex-col justify-end">
-              <button type="button" onclick="openStaffChangePwModal()" class="px-3 py-2 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold rounded-xl transition flex items-center gap-1.5 shrink-0">
-                <i class="fa-solid fa-key text-emerald-600"></i>
-                <span>내 비밀번호 변경</span>
-              </button>
-            </div>
-          </div>
+        <!-- 본인 이름 선택 및 비밀번호 관리 -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+          <label for="staff-user-select" class="text-xs font-bold text-slate-700 shrink-0">
+            <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i>본인 성명:
+          </label>
+          <select id="staff-user-select" onchange="handleStaffSelect(this.value)" class="px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none min-w-[140px]">
+            <option value="">-- 성명 선택 --</option>
+          </select>
+          <button id="staff-change-pw-btn" type="button" onclick="openStaffPasswordModal(state.authenticatedStaffName, 'change')" class="hidden px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-key text-emerald-600"></i>
+            <span>내 비밀번호 변경</span>
+          </button>
         </div>
       </div>
 
-      <!-- 이름 미선택 시 안내 메시지 -->
-      <div id="staff-unselected-notice" class="bg-white border border-dashed border-slate-300 rounded-2xl p-12 text-center">
-        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mx-auto mb-3">
-          <i class="fa-solid fa-user-check"></i>
+      <!-- 미선택 / 비밀번호 인증 전 잠금 안내 화면 -->
+      <div id="staff-unselected-guide" class="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mx-auto">
+          <i class="fa-solid fa-lock"></i>
         </div>
-        <h3 class="text-base font-bold text-slate-800">상단에서 본인 성명을 먼저 선택하고 비밀번호를 인증해 주세요</h3>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">개인별 숫자 6자리 비밀번호를 통해 본인 외에는 다른 스태프의 근무 및 경비 내역을 열람할 수 없습니다.</p>
+        <h3 class="text-base font-bold text-slate-900">상단에서 본인의 성명을 선택해 주세요</h3>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+          개인별 숫자 6자리 비밀번호 인증 후 본인의 배정 근무일, 출퇴근 시간 및 경비 내역을 확인하고 입력할 수 있습니다.
+        </p>
       </div>
 
-      <!-- 이름 선택 후 표시되는 작업 영역 -->
+      <!-- 인증 완료 후 본문 작업 영역 -->
       <div id="staff-workspace-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        <!-- 좌측(5컬럼): 관리자가 입력한 날짜별 해야 할 일 (To-Do) -->
+        <!-- 좌측: 행사 준비기간 & 행사일자별 해야 할 일 (본인 근무일만 선택 가능) -->
         <div class="lg:col-span-5 space-y-4">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-            <h3 class="text-base font-bold text-slate-900 mb-1 flex items-center gap-2">
-              <i class="fa-solid fa-list-check text-emerald-600"></i>
-              <span>날짜별 해야 할 일 (관리자 공지)</span>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
+              <i class="fa-solid fa-calendar-days text-emerald-600"></i>
+              <span>행사 준비기간 & 행사일자 일정</span>
             </h3>
-            <p class="text-xs text-slate-500 mb-4">본인 근무일 날짜를 클릭하면 우측 입력 폼에 해당 날짜가 자동 선택됩니다.</p>
-            <div id="staff-todos-list" class="space-y-3">
+            <p class="text-xs text-slate-500 mb-4">본인이 배정된 근무 날짜만 선택할 수 있습니다.</p>
+            <div id="staff-schedule-cards" class="space-y-3">
               <!-- JS 렌더링 -->
             </div>
           </div>
         </div>
 
-        <!-- 우측(7컬럼): 출퇴근 시간 및 경비 사용내역 입력 폼 -->
-        <div class="lg:col-span-7 space-y-5">
-          <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs">
+        <!-- 우측: 출퇴근 시간 & 경비 사용내역 입력 + 내가 등록한 내역 -->
+        <div class="lg:col-span-7 space-y-6">
+          
+          <!-- 입력 폼 카드 -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs">
             <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
               <div>
-                <h3 class="text-base font-bold text-slate-900">
-                  <span id="staff-current-user-badge" class="text-emerald-600"></span>님 출퇴근 및 경비 입력
-                </h3>
-                <p class="text-xs text-slate-500 mt-0.5">행사준비일자와 행사일자 중 본인이 배정된 근무 날짜를 선택해 입력해 주세요.</p>
+                <h3 class="text-base font-bold text-slate-900">근무 시간 및 경비 사용내역 입력</h3>
+                <p class="text-xs text-slate-500 mt-0.5"><span id="staff-current-user-label" class="font-bold text-emerald-700"></span>님의 근무 기록을 등록합니다.</p>
               </div>
+              <span id="staff-perdiem-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
+                지방 일비 30,000원 자동 적용
+              </span>
             </div>
 
-            <form id="staff-log-form" onsubmit="saveStaffWorkLog(event)" class="space-y-5">
-              <!-- 근무 날짜 선택 (직군 구분 삭제) -->
+            <form id="staff-worklog-form" onsubmit="saveStaffWorkLog(event)" class="space-y-5">
+              <!-- 근무 날짜 선택 (본인 근무일만 활성) -->
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">근무 날짜 선택 * <span class="text-slate-400 font-normal">(본인 배정 근무일만 선택 가능)</span></label>
-                <select id="log-date-select" onchange="loadExistingLogForDate()" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">근무 날짜 선택 (본인 배정 근무일) *</label>
+                <select id="staff-work-date" onchange="loadExistingLogForDate(this.value)" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
                   <!-- JS 렌더링 -->
                 </select>
               </div>
 
-              <!-- 시급제 인력 전용 출퇴근 시간 입력 영역 -->
-              <div id="hourly-time-section" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-3">
-                <div class="grid grid-cols-2 gap-4">
+              <!-- 시급제 인력 전용 출퇴근 시간 입력 -->
+              <div id="staff-hourly-time-section" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-blue-900">
+                    <i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (시급제 전용 · 4시간당 30분 휴게시간 자동 제외)
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">출근시간 *</label>
-                    <input type="time" id="log-start-time" value="09:00" onchange="updateWorkHoursPreview()" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">출근시간 *</label>
+                    <input type="time" id="staff-start-time" onchange="updateWorkTimePreview()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">퇴근시간 *</label>
-                    <input type="time" id="log-end-time" value="18:00" onchange="updateWorkHoursPreview()" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">퇴근시간 *</label>
+                    <input type="time" id="staff-end-time" onchange="updateWorkTimePreview()" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                 </div>
-                <div id="work-hours-preview" class="text-xs text-slate-600 bg-white px-3 py-2 rounded-xl border border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
-                  <!-- JS 동적 안내 -->
+                <div id="staff-work-hours-preview" class="text-xs font-bold text-blue-800 bg-white/90 rounded-xl px-3.5 py-2.5 border border-blue-100">
+                  출퇴근 시간을 입력하면 실근무시간과 당일 예상 임금이 자동 계산됩니다.
                 </div>
               </div>
 
-              <!-- 비시급제(디렉팅 수당 / 일당) 인력 안내 문구 -->
-              <div id="non-hourly-notice" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-3.5 text-xs text-blue-800 flex items-center gap-2">
-                <i class="fa-solid fa-circle-info text-blue-600"></i>
-                <span>해당 날짜는 <strong>디렉팅 수당 또는 일당</strong>으로 배정되어 출퇴근 시간 입력 없이 진행됩니다.</span>
-              </div>
-
-              <!-- 경비 사용내역 6개 항목 (디렉터·파트너 전용) -->
-              <div id="expense-inputs-section">
-                <h4 class="text-xs font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+              <!-- 디렉터 및 파트너 전용 경비 사용내역 입력 -->
+              <div id="staff-expense-section" class="hidden space-y-3">
+                <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                   <i class="fa-solid fa-receipt text-emerald-600"></i>
                   <span>경비 사용내역 입력 (단위: 원)</span>
                 </h4>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">교통비 (고속, KTX)</label>
-                    <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">택시</label>
-                    <input type="text" inputmode="numeric" id="exp-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <input type="text" inputmode="numeric" id="exp-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">식사</label>
-                    <input type="text" inputmode="numeric" id="exp-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <input type="text" inputmode="numeric" id="exp-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">간식</label>
-                    <input type="text" inputmode="numeric" id="exp-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <input type="text" inputmode="numeric" id="exp-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">숙박비</label>
-                    <input type="text" inputmode="numeric" id="exp-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <input type="text" inputmode="numeric" id="exp-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">기타</label>
-                    <input type="text" inputmode="numeric" id="exp-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <input type="text" inputmode="numeric" id="exp-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                 </div>
               </div>
 
-              <!-- 일용직 경비 미대상 안내 -->
-              <div id="daily-worker-expense-notice" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-600 flex items-center gap-2">
-                <i class="fa-solid fa-circle-info text-slate-400"></i>
-                <span>경비 사용내역 입력은 <strong>디렉터 및 파트너</strong> 직군에게만 제공됩니다.</span>
-              </div>
-
+              <!-- 메모 -->
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">상세 메모 (특이사항 등)</label>
-                <input type="text" id="log-memo" placeholder="예: 현장 근무 특이사항 및 전달 메모 입력" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">메모 / 비고</label>
+                <input type="text" id="staff-memo" placeholder="특이사항이나 경비 상세 내용을 입력하세요" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
 
               <div class="flex justify-end pt-2">
-                <button type="submit" id="staff-log-submit-btn" class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center gap-2">
                   <i class="fa-solid fa-check"></i>
                   <span>저장하기</span>
                 </button>
@@ -560,13 +553,19 @@
             </form>
           </div>
 
-          <!-- 내가 입력한 내역 목록 -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-            <h4 class="text-sm font-bold text-slate-800 mb-3">내가 등록한 근무/경비 내역</h4>
+          <!-- 내가 등록한 근무/경비 내역 -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">내가 등록한 근무/경비 내역</h3>
+                <p class="text-xs text-slate-500 mt-0.5">근무한 날짜별 산정 인건비와 등록된 경비 내역을 확인할 수 있습니다.</p>
+              </div>
+            </div>
             <div id="staff-my-logs-list" class="space-y-2.5">
               <!-- JS 렌더링 -->
             </div>
           </div>
+
         </div>
       </div>
     </section>
@@ -574,190 +573,211 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 모달: 새 행사 등록 -->
+  <!-- 모달 1: 새 행사 입력 모달 -->
   <!-- ===================================================================== -->
   <div id="new-event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-xl max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
-        <h3 class="text-lg font-extrabold text-slate-900">새 행사 등록하기</h3>
-        <button onclick="closeNewEventModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">새 행사 등록하기</h3>
+          <p class="text-xs text-slate-500 mt-0.5">행사 기본정보 및 준비·진행 기간을 입력해 주세요.</p>
+        </div>
+        <button type="button" onclick="closeNewEventModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <form onsubmit="createNewEvent(event)" class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">거래처명 *</label>
-            <input type="text" id="new-clientName" required placeholder="예: 전주시청" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">행사장소(지역) *</label>
-            <input type="text" id="new-location" required placeholder="예: 서울 또는 전주" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
+      <form onsubmit="createNewEvent(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">거래처명 *</label>
+          <input type="text" id="new-clientName" required placeholder="예: 전주시청" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
-
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">행사명 *</label>
-          <input type="text" id="new-eventName" required placeholder="예: 2026 전주 전통문화 페스티벌" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="text" id="new-eventName" required placeholder="예: 2026 가을 문화축제" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">행사장소(지역) *</label>
+          <input type="text" id="new-location" required placeholder="예: 서울 또는 전주" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">매출액 (원)</label>
+          <input type="text" inputmode="numeric" id="new-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">행사준비 시작일 *</label>
+          <input type="date" id="new-prepStartDate" max="9999-12-31" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">행사준비 종료일 *</label>
+          <input type="date" id="new-prepEndDate" max="9999-12-31" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">행사 시작일 *</label>
+          <input type="date" id="new-eventStartDate" max="9999-12-31" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">행사 종료일 *</label>
+          <input type="date" id="new-eventEndDate" max="9999-12-31" required class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">입금일자</label>
+          <input type="date" id="new-depositDate" max="9999-12-31" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">예금주</label>
+          <input type="text" id="new-accountHolder" placeholder="예: (주)임유스튜디오" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">행사준비 시작일 *</label>
-            <input type="date" id="new-prepStartDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">행사준비 종료일 *</label>
-            <input type="date" id="new-prepEndDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">행사 시작일 *</label>
-            <input type="date" id="new-eventStartDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">행사 종료일 *</label>
-            <input type="date" id="new-eventEndDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">매출액 (원)</label>
-            <input type="text" inputmode="numeric" id="new-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">입금일자</label>
-            <input type="date" id="new-depositDate" max="9999-12-31" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">예금주</label>
-            <input type="text" id="new-accountHolder" placeholder="예: (주)임유스튜디오" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
-          <button type="button" onclick="closeNewEventModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
-          <button type="submit" class="px-6 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs">행사 등록하기</button>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-4 border-t border-slate-100">
+          <button type="button" onclick="closeNewEventModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs">행사 등록 완료</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 모달: 관리자 비밀번호 인증 (숫자 6자리) -->
+  <!-- 모달 2: 관리자 비밀번호 인증 모달 (숫자 6자리) -->
   <!-- ===================================================================== -->
   <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
-        <div class="flex items-center gap-2 text-blue-600 font-extrabold text-base">
-          <i class="fa-solid fa-lock"></i>
-          <span>관리자 모드 인증</span>
-        </div>
-        <button onclick="closeAdminAuthModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-base font-extrabold text-slate-900">관리자 모드 비밀번호 인증</h3>
+        <button type="button" onclick="closeAdminAuthModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <form onsubmit="verifyAdminPassword(event)" class="space-y-4">
         <div>
-          <p class="text-xs text-slate-500 mb-3">관리자 화면에 접근하려면 숫자 6자리 비밀번호를 입력해 주세요. (초기 기본값: 123456)</p>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">관리자 비밀번호 (숫자 6자리)</label>
-          <input type="password" id="admin-password-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" required placeholder="숫자 6자리 입력" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-widest font-bold outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="admin-password-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" required placeholder="숫자 6자리 입력" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-blue-500" />
+          <p class="text-[11px] text-slate-400 mt-1.5 text-center">초기 기본 비밀번호는 123456 입니다.</p>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeAdminAuthModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs">인증하기</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">확인</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 모달: 관리자 비밀번호 변경 (숫자 6자리) -->
+  <!-- 모달 3: 관리자 비밀번호 변경 모달 (숫자 6자리) -->
   <!-- ===================================================================== -->
   <div id="admin-change-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
-        <div class="flex items-center gap-2 text-slate-900 font-extrabold text-base">
-          <i class="fa-solid fa-key text-blue-600"></i>
-          <span>관리자 비밀번호 변경</span>
-        </div>
-        <button onclick="closeChangeAdminPwModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-base font-extrabold text-slate-900">관리자 비밀번호 변경</h3>
+        <button type="button" onclick="closeChangeAdminPwModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <form onsubmit="saveNewAdminPassword(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">새 관리자 비밀번호 (숫자 6자리)</label>
-          <input type="password" id="new-admin-pw-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" required placeholder="숫자 6자리 입력" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-widest font-bold outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="new-admin-pw-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" required placeholder="새 숫자 6자리" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeChangeAdminPwModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs">변경 저장</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white">비밀번호 저장</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 모달: 스태프 개인 비밀번호 설정 / 인증 (숫자 6자리) -->
+  <!-- 모달 4: 스태프 개인 비밀번호 설정 / 인증 / 변경 모달 (숫자 6자리) -->
   <!-- ===================================================================== -->
   <div id="staff-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
-        <div class="flex items-center gap-2 text-emerald-600 font-extrabold text-base">
-          <i class="fa-solid fa-shield-halved"></i>
-          <span id="staff-auth-modal-title">스태프 본인 인증</span>
-        </div>
-        <button onclick="closeStaffAuthModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 id="staff-auth-modal-title" class="text-base font-extrabold text-slate-900">스태프 비밀번호 인증</h3>
+        <button type="button" onclick="closeStaffAuthModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <form onsubmit="handleStaffAuthSubmit(event)" class="space-y-4">
+      <form onsubmit="submitStaffPasswordModal(event)" class="space-y-4">
         <div>
-          <p id="staff-auth-modal-desc" class="text-xs text-slate-600 mb-3 leading-relaxed">
-            본인 내역 보호를 위해 숫자 6자리 비밀번호를 입력해 주세요.
-          </p>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5" id="staff-auth-pw-label">비밀번호 입력 (숫자 6자리)</label>
-          <input type="password" id="staff-auth-pw-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" required placeholder="숫자 6자리 입력" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-widest font-bold outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        <div id="staff-auth-confirm-wrap" class="hidden">
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">비밀번호 확인 (숫자 6자리)</label>
-          <input type="password" id="staff-auth-pw-confirm" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" placeholder="숫자 6자리 다시 입력" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-widest font-bold outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p id="staff-auth-modal-desc" class="text-xs text-slate-600 mb-3"></p>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">개인 비밀번호 (숫자 6자리)</label>
+          <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="staff-password-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" required placeholder="숫자 6자리 입력" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeStaffAuthModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
-          <button type="submit" id="staff-auth-submit-btn" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">확인</button>
+          <button type="submit" id="staff-auth-submit-btn" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">확인</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 모달: 스태프 본인 비밀번호 변경 -->
+  <!-- 모달 5: 관리자용 스태프 근무 및 경비 내역 직접 수정 -->
   <!-- ===================================================================== -->
-  <div id="staff-change-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
-        <div class="flex items-center gap-2 text-slate-900 font-extrabold text-base">
-          <i class="fa-solid fa-key text-emerald-600"></i>
-          <span>내 비밀번호 변경 (숫자 6자리)</span>
+  <div id="admin-edit-log-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">스태프 근무 및 경비 내역 수정</h3>
+          <p id="admin-edit-log-subtitle" class="text-xs text-slate-500 mt-0.5">관리자 권한으로 항목을 직접 수정합니다.</p>
         </div>
-        <button onclick="closeStaffChangePwModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+        <button type="button" onclick="closeAdminEditLogModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <form onsubmit="saveNewStaffPassword(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">새 비밀번호 (숫자 6자리)</label>
-          <input type="password" id="new-staff-pw-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)" required placeholder="숫자 6자리 입력" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-widest font-bold outline-none focus:ring-2 focus:ring-emerald-500" />
+
+      <form onsubmit="saveAdminEditedWorkLog(event)" class="space-y-4">
+        <input type="hidden" id="admin-edit-log-id" />
+
+        <div id="admin-edit-time-section" class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">출근시간</label>
+            <input type="time" id="admin-edit-start-time" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">퇴근시간</label>
+            <input type="time" id="admin-edit-end-time" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeStaffChangePwModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs">변경 저장</button>
+
+        <div>
+          <h4 class="text-xs font-bold text-slate-700 mb-2">경비 사용내역 수정 (단위: 원)</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">교통비 (고속, KTX)</label>
+              <input type="text" inputmode="numeric" id="admin-edit-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">택시</label>
+              <input type="text" inputmode="numeric" id="admin-edit-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">식사</label>
+              <input type="text" inputmode="numeric" id="admin-edit-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">간식</label>
+              <input type="text" inputmode="numeric" id="admin-edit-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">숙박비</label>
+              <input type="text" inputmode="numeric" id="admin-edit-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">기타</label>
+              <input type="text" inputmode="numeric" id="admin-edit-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">메모</label>
+          <input type="text" id="admin-edit-memo" placeholder="메모 입력" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeAdminEditLogModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-xs">수정 내용 저장</button>
         </div>
       </form>
     </div>
@@ -810,7 +830,7 @@
       staffPasswords: {},          // { [staffName]: '123456' }
       authenticatedStaffName: '',  // 현재 비밀번호 인증을 통과한 스태프 성명
       pendingStaffName: '',        // 인증/설정 모달 대기 중인 스태프 성명
-      staffAuthMode: 'verify'      // 'setup' | 'verify'
+      staffAuthMode: 'verify'      // 'setup' | 'verify' | 'change'
     };
 
     // Pay Type별 선택 가능한 단가 옵션
@@ -873,7 +893,6 @@
       return (Number(num) || 0).toLocaleString('ko-KR') + '원';
     }
 
-    // 천 단위 콤마 자동 포맷팅 및 숫자 파싱 유틸리티
     window.formatCurrencyInput = function(inputEl) {
       const rawDigits = inputEl.value.replace(/[^\d]/g, '');
       if (!rawDigits) {
@@ -889,7 +908,6 @@
       return Number(digits) || 0;
     }
 
-    // 날짜(date) 입력 필드 연도 4자리 제한 및 4자리 입력 후 월(Month) 자동 포커스 이동 설정
     function setupDateInputsEnhancement() {
       const dateInputs = document.querySelectorAll('input[type="date"]');
       dateInputs.forEach(input => {
@@ -906,13 +924,8 @@
         let yearDigitBuffer = '';
         let lastKeyTime = 0;
 
-        input.addEventListener('focus', () => {
-          yearDigitBuffer = '';
-        });
-
-        input.addEventListener('click', () => {
-          yearDigitBuffer = '';
-        });
+        input.addEventListener('focus', () => { yearDigitBuffer = ''; });
+        input.addEventListener('click', () => { yearDigitBuffer = ''; });
 
         input.addEventListener('keydown', (e) => {
           const now = Date.now();
@@ -1012,7 +1025,6 @@
       let endMin = eh * 60 + em;
       if (endMin < startMin) endMin += 24 * 60;
       const totalHours = Math.max(0, (endMin - startMin) / 60);
-      // 총 근무시간에서 4시간마다 30분(0.5시간) 휴게시간 제외
       const breakHours = Math.floor(totalHours / 4) * 0.5;
       return Math.max(0, totalHours - breakHours);
     }
@@ -1051,7 +1063,6 @@
     // Firebase 초기화 및 실시간 데이터 구독
     // =========================================================================
     async function initApp() {
-      // 타임아웃 안전장치: 4초 안에 응답이 없더라도 첫 화면으로 진입 가능하게 보장
       const fallbackTimer = setTimeout(() => {
         if (!initialLoadDone) {
           initialLoadDone = true;
@@ -1071,7 +1082,6 @@
         }
         currentUser = auth.currentUser;
 
-        // 1) 행사 목록 실시간 구독
         const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', 'events');
         unsubscribeEvents = onSnapshot(eventsCol, async (snapshot) => {
           state.events = snapshot.docs
@@ -1100,7 +1110,6 @@
           renderApp();
         });
 
-        // 2) 관리자 비밀번호 실시간 구독
         const adminSettingDoc = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'admin');
         onSnapshot(adminSettingDoc, (docSnap) => {
           if (docSnap.exists() && docSnap.data().password) {
@@ -1108,7 +1117,6 @@
           }
         });
 
-        // 3) 스태프 개인 비밀번호 실시간 구독
         const staffPwDoc = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'staffPasswords');
         onSnapshot(staffPwDoc, (docSnap) => {
           if (docSnap.exists() && docSnap.data().passwords) {
@@ -1364,7 +1372,6 @@
 
       loadingEl.classList.add('hidden');
 
-      // 상단 헤더 드롭다운 및 모드 스위치 동기화
       const selector = document.getElementById('event-selector');
       selector.innerHTML = `<option value="">-- 행사를 선택하세요 --</option>` +
         state.events.map(ev => `<option value="${ev.id}" ${ev.id === state.selectedEventId ? 'selected' : ''}>${escapeHtml(ev.eventName)} (${escapeHtml(ev.clientName)})</option>`).join('');
@@ -1383,7 +1390,6 @@
         modeAdminBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
       }
 
-      // 단계별 화면 분기
       if (state.screenStep === 'landing') {
         headerEl.classList.add('hidden');
         landingEl.classList.remove('hidden');
@@ -1604,7 +1610,6 @@
 
         return `
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-5">
-            <!-- 날짜 헤더 -->
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div class="flex items-center gap-2.5">
                 <span class="text-base font-extrabold text-slate-900">${day.label}</span>
@@ -1646,7 +1651,6 @@
                   <span>근무 인력 배정 및 인건비 설정</span>
                 </h4>
 
-                <!-- 인력 추가 입력 행 -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
                   <input type="text" id="staff-name-${day.date}" placeholder="성명 입력" class="sm:col-span-3 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
                   <select id="staff-role-${day.date}" onchange="handleAssignRoleChange('${day.date}')" class="sm:col-span-2 px-2 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
@@ -1667,7 +1671,6 @@
                   </button>
                 </div>
 
-                <!-- 배정된 인력 목록 (날짜별 단가 즉시 수정 가능) -->
                 <div class="space-y-2">
                   ${staffList.length === 0
                     ? `<p class="text-xs text-slate-400 py-2">배정된 인력이 없습니다.</p>`
@@ -1780,7 +1783,6 @@
 
       const staffByDate = { ...(ev.staffByDate || {}) };
 
-      // 디렉터 지정 시 전 일정 자동 등록 & 디렉팅 수당은 1회만 설정
       if (role === '디렉터') {
         const allDays = getAllEventDates(ev);
         let alreadyPaidDirecting = false;
@@ -1830,7 +1832,6 @@
         return;
       }
 
-      // 일반 파트너 / 일용직 단건 날짜 배정
       const list = [...(staffByDate[dateStr] || [])];
       list.push({
         id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -1898,7 +1899,7 @@
     };
 
     // =========================================================================
-    // TAB 3: 정산 및 개인결재 대시보드
+    // TAB 3: 정산 및 개인결재 대시보드 + 관리자 직접 수정/삭제
     // =========================================================================
     function renderSettlementTab() {
       const ev = getCurrentEvent();
@@ -1917,14 +1918,12 @@
             totalLabor: 0,
             totalPerDiem: 0,
             totalExpense: 0,
-            totalWorkedHours: 0,
-            details: []
+            totalWorkedHours: 0
           });
         }
         return personMap.get(name);
       };
 
-      // 1) 날짜별 배정 인력 기준 인건비 및 일비 계산
       const allDates = getAllEventDates(ev);
       allDates.forEach(d => {
         const assignedList = (ev.staffByDate && ev.staffByDate[d.date]) || [];
@@ -1933,7 +1932,6 @@
           const p = ensurePerson(st.name, normalizedRole);
           p.assignedDays += 1;
 
-          // 비서울 지역일 경우 일용직 제외 일비 30,000원 가산
           if (nonSeoul && normalizedRole !== '일용직') {
             p.totalPerDiem += 30000;
           }
@@ -1946,13 +1944,11 @@
               p.totalLabor += Math.round(netHours * (Number(st.rate) || 0));
             }
           } else {
-            // 디렉팅 수당 또는 일당
             p.totalLabor += (Number(st.rate) || 0);
           }
         });
       });
 
-      // 2) 스태프가 제출한 경비 내역 합산 (디렉터·파트너만 경비 합산)
       state.workLogs.forEach(log => {
         const normalizedRole = log.role === '파트너스' ? '파트너' : (log.role || '파트너');
         const p = ensurePerson(log.staffName, normalizedRole);
@@ -1977,7 +1973,6 @@
       const revenue = Number(ev.revenue) || 0;
       const netProfit = revenue - grandTotalPay;
 
-      // KPI 카드 렌더링
       document.getElementById('settlement-kpi-cards').innerHTML = `
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
           <p class="text-xs font-semibold text-slate-500">행사 매출액</p>
@@ -2001,7 +1996,6 @@
         </div>
       `;
 
-      // 개인별 결재 산정 테이블 렌더링
       const personTbody = document.getElementById('settlement-person-tbody');
       if (persons.length === 0) {
         personTbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">배정된 인력 또는 제출된 내역이 없습니다.</td></tr>`;
@@ -2026,10 +2020,9 @@
         }).join('');
       }
 
-      // 일자별 상세 근무 및 경비 테이블 렌더링
       const logsTbody = document.getElementById('settlement-logs-tbody');
       if (state.workLogs.length === 0) {
-        logsTbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-xs text-slate-400">스태프가 등록한 출퇴근 및 경비 내역이 아직 없습니다.</td></tr>`;
+        logsTbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs text-slate-400">스태프가 등록한 출퇴근 및 경비 내역이 아직 없습니다.</td></tr>`;
       } else {
         logsTbody.innerHTML = state.workLogs.map(l => {
           const normalizedRole = l.role === '파트너스' ? '파트너' : (l.role || '-');
@@ -2055,13 +2048,18 @@
               <td class="py-3 px-4 text-right text-slate-700">${(Number(l.snack) || 0).toLocaleString()}</td>
               <td class="py-3 px-4 text-right text-slate-700">${(Number(l.lodging) || 0).toLocaleString()}</td>
               <td class="py-3 px-4 text-right text-slate-700">${(Number(l.etc) || 0).toLocaleString()}</td>
-              <td class="py-3 px-4 text-slate-500 max-w-[180px] truncate">${escapeHtml(l.memo || '-')}</td>
+              <td class="py-3 px-4 text-slate-500 max-w-[160px] truncate">${escapeHtml(l.memo || '-')}</td>
+              <td class="py-3 px-4 text-center whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="openAdminEditLogModal('${escapeHtml(l.id)}')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-bold transition">수정</button>
+                  <button type="button" onclick="deleteWorkLogByAdmin('${escapeHtml(l.id)}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-lg text-xs font-bold transition">삭제</button>
+                </div>
+              </td>
             </tr>
           `;
         }).join('');
       }
 
-      // 스태프 개인 비밀번호 현황 및 초기화 목록 렌더링
       const pwListEl = document.getElementById('admin-staff-passwords-list');
       const allStaffNames = new Set(persons.map(p => p.name));
       Object.keys(state.staffPasswords || {}).forEach(k => allStaffNames.add(k));
@@ -2089,6 +2087,280 @@
       }
     }
 
+    // 관리자 직접 스태프 내역 수정 모달 열기/닫기/저장/삭제
+    window.openAdminEditLogModal = function(logId) {
+      const ev = getCurrentEvent();
+      const log = state.workLogs.find(l => l.id === logId);
+      if (!ev || !log) return;
+
+      document.getElementById('admin-edit-log-id').value = log.id;
+      document.getElementById('admin-edit-log-subtitle').textContent = `${log.staffName} · ${log.date}`;
+
+      const isHourly = log.isHourly !== undefined ? log.isHourly : isStaffHourlyOnDate(ev, log.staffName, log.date);
+      const timeSection = document.getElementById('admin-edit-time-section');
+      if (isHourly) {
+        timeSection.classList.remove('hidden');
+        document.getElementById('admin-edit-start-time').value = log.startTime || '';
+        document.getElementById('admin-edit-end-time').value = log.endTime || '';
+      } else {
+        timeSection.classList.add('hidden');
+        document.getElementById('admin-edit-start-time').value = '';
+        document.getElementById('admin-edit-end-time').value = '';
+      }
+
+      document.getElementById('admin-edit-transport').value = log.transport ? Number(log.transport).toLocaleString('ko-KR') : '';
+      document.getElementById('admin-edit-taxi').value = log.taxi ? Number(log.taxi).toLocaleString('ko-KR') : '';
+      document.getElementById('admin-edit-meal').value = log.meal ? Number(log.meal).toLocaleString('ko-KR') : '';
+      document.getElementById('admin-edit-snack').value = log.snack ? Number(log.snack).toLocaleString('ko-KR') : '';
+      document.getElementById('admin-edit-lodging').value = log.lodging ? Number(log.lodging).toLocaleString('ko-KR') : '';
+      document.getElementById('admin-edit-etc').value = log.etc ? Number(log.etc).toLocaleString('ko-KR') : '';
+      document.getElementById('admin-edit-memo').value = log.memo || '';
+
+      document.getElementById('admin-edit-log-modal').classList.remove('hidden');
+    };
+
+    window.closeAdminEditLogModal = function() {
+      document.getElementById('admin-edit-log-modal').classList.add('hidden');
+    };
+
+    window.saveAdminEditedWorkLog = async function(e) {
+      e.preventDefault();
+      const ev = getCurrentEvent();
+      const logId = document.getElementById('admin-edit-log-id').value;
+      const log = state.workLogs.find(l => l.id === logId);
+      if (!ev || !log || !currentUser) return;
+
+      const isHourly = log.isHourly !== undefined ? log.isHourly : isStaffHourlyOnDate(ev, log.staffName, log.date);
+      const updatedFields = {
+        startTime: isHourly ? document.getElementById('admin-edit-start-time').value : '',
+        endTime: isHourly ? document.getElementById('admin-edit-end-time').value : '',
+        transport: parseFormattedNumber(document.getElementById('admin-edit-transport').value),
+        taxi: parseFormattedNumber(document.getElementById('admin-edit-taxi').value),
+        meal: parseFormattedNumber(document.getElementById('admin-edit-meal').value),
+        snack: parseFormattedNumber(document.getElementById('admin-edit-snack').value),
+        lodging: parseFormattedNumber(document.getElementById('admin-edit-lodging').value),
+        etc: parseFormattedNumber(document.getElementById('admin-edit-etc').value),
+        memo: document.getElementById('admin-edit-memo').value.trim(),
+        updatedAt: Date.now()
+      };
+
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, logId), updatedFields);
+        closeAdminEditLogModal();
+        showToast(`${log.staffName}님의 ${log.date} 내역이 수정되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        showToast('내역 수정 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    window.deleteWorkLogByAdmin = async function(logId) {
+      const ev = getCurrentEvent();
+      const log = state.workLogs.find(l => l.id === logId);
+      if (!ev || !log || !currentUser) return;
+
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, logId));
+        showToast(`${log.staffName}님의 ${log.date} 내역이 삭제되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        showToast('내역 삭제 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    // =========================================================================
+    // 전체 행사 및 스태프 데이터 CSV 내보내기
+    // =========================================================================
+    window.exportAllEventDataToCSV = function() {
+      const ev = getCurrentEvent();
+      if (!ev) {
+        showToast('선택된 행사가 없습니다.', 'warning');
+        return;
+      }
+
+      const csvEscape = (val) => {
+        if (val === null || val === undefined) return '""';
+        const str = String(val).replace(/"/g, '""');
+        return `"${str}"`;
+      };
+
+      const rows = [];
+      const addRow = (cells) => rows.push(cells.map(csvEscape).join(','));
+
+      const nonSeoul = isNonSeoulLocation(ev.location);
+      const allDates = getAllEventDates(ev);
+
+      const personMap = new Map();
+      const ensurePerson = (name, role) => {
+        const normalizedRole = role === '파트너스' ? '파트너' : (role || '파트너');
+        if (!personMap.has(name)) {
+          personMap.set(name, {
+            name,
+            role: normalizedRole,
+            assignedDays: 0,
+            totalLabor: 0,
+            totalPerDiem: 0,
+            totalExpense: 0,
+            totalWorkedHours: 0
+          });
+        }
+        return personMap.get(name);
+      };
+
+      allDates.forEach(d => {
+        const assignedList = (ev.staffByDate && ev.staffByDate[d.date]) || [];
+        assignedList.forEach(st => {
+          const normalizedRole = st.role === '파트너스' ? '파트너' : st.role;
+          const p = ensurePerson(st.name, normalizedRole);
+          p.assignedDays += 1;
+          if (nonSeoul && normalizedRole !== '일용직') {
+            p.totalPerDiem += 30000;
+          }
+          if (st.payType === '시급') {
+            const log = state.workLogs.find(l => l.staffName === st.name && l.date === d.date);
+            if (log && log.startTime && log.endTime) {
+              const netHours = calculateWorkedHours(log.startTime, log.endTime);
+              p.totalWorkedHours += netHours;
+              p.totalLabor += Math.round(netHours * (Number(st.rate) || 0));
+            }
+          } else {
+            p.totalLabor += (Number(st.rate) || 0);
+          }
+        });
+      });
+
+      state.workLogs.forEach(log => {
+        const normalizedRole = log.role === '파트너스' ? '파트너' : (log.role || '파트너');
+        const p = ensurePerson(log.staffName, normalizedRole);
+        if (normalizedRole === '디렉터' || normalizedRole === '파트너') {
+          const expSum =
+            (Number(log.transport) || 0) +
+            (Number(log.taxi) || 0) +
+            (Number(log.meal) || 0) +
+            (Number(log.snack) || 0) +
+            (Number(log.lodging) || 0) +
+            (Number(log.etc) || 0);
+          p.totalExpense += expSum;
+        }
+      });
+
+      const persons = Array.from(personMap.values());
+      const grandLabor = persons.reduce((acc, p) => acc + p.totalLabor, 0);
+      const grandPerDiem = persons.reduce((acc, p) => acc + p.totalPerDiem, 0);
+      const grandExpense = persons.reduce((acc, p) => acc + p.totalExpense, 0);
+      const grandTotalPay = grandLabor + grandPerDiem + grandExpense;
+      const revenue = Number(ev.revenue) || 0;
+      const netProfit = revenue - grandTotalPay;
+
+      addRow(['[1. 행사 기본정보 및 정산 요약]']);
+      addRow(['거래처명', '행사명', '행사장소', '행사준비기간', '행사일자', '매출액(원)', '입금일자', '예금주', '총 인건비(원)', '총 지방일비(원)', '총 경비(원)', '총 결재액(원)', '예상 순수익(원)']);
+      addRow([
+        ev.clientName || '',
+        ev.eventName || '',
+        ev.location || '',
+        `${ev.prepStartDate || ''} ~ ${ev.prepEndDate || ''}`,
+        `${ev.eventStartDate || ''} ~ ${ev.eventEndDate || ''}`,
+        revenue,
+        ev.depositDate || '',
+        ev.accountHolder || '',
+        grandLabor,
+        grandPerDiem,
+        grandExpense,
+        grandTotalPay,
+        netProfit
+      ]);
+      addRow([]);
+
+      addRow(['[2. 개인별 인건비 및 경비 합산 (개인결재 산정표)]']);
+      addRow(['성명', '직군구분', '배정일수', '실근무시간(시급제)', '인건비(원)', '지방일비(원)', '경비사용합계(원)', '최종 개인결재 금액(원)']);
+      persons.forEach(p => {
+        const finalPay = p.totalLabor + p.totalPerDiem + p.totalExpense;
+        addRow([
+          p.name,
+          p.role,
+          p.assignedDays,
+          p.totalWorkedHours > 0 ? p.totalWorkedHours.toFixed(1) : '0',
+          p.totalLabor,
+          p.totalPerDiem,
+          p.totalExpense,
+          finalPay
+        ]);
+      });
+      addRow([]);
+
+      addRow(['[3. 일자별 스태프 근무 및 경비 상세 내역]']);
+      addRow(['날짜', '성명', '직군구분', '출근시간', '퇴근시간', '휴게차감(시간)', '실근무시간(시간)', '교통비_고속KTX(원)', '택시(원)', '식사(원)', '간식(원)', '숙박비(원)', '기타(원)', '경비일계(원)', '메모']);
+      state.workLogs.forEach(l => {
+        const normalizedRole = l.role === '파트너스' ? '파트너' : (l.role || '');
+        const isHourly = l.isHourly !== undefined ? l.isHourly : isStaffHourlyOnDate(ev, l.staffName, l.date);
+        const { breakHours, netHours } = getWorkTimeBreakdown(l.startTime, l.endTime);
+        const transport = Number(l.transport) || 0;
+        const taxi = Number(l.taxi) || 0;
+        const meal = Number(l.meal) || 0;
+        const snack = Number(l.snack) || 0;
+        const lodging = Number(l.lodging) || 0;
+        const etc = Number(l.etc) || 0;
+        const dayExpSum = transport + taxi + meal + snack + lodging + etc;
+
+        addRow([
+          l.date || '',
+          l.staffName || '',
+          normalizedRole,
+          isHourly ? (l.startTime || '') : '-',
+          isHourly ? (l.endTime || '') : '-',
+          isHourly ? breakHours.toFixed(1) : '-',
+          isHourly ? netHours.toFixed(1) : '-',
+          transport,
+          taxi,
+          meal,
+          snack,
+          lodging,
+          etc,
+          dayExpSum,
+          l.memo || ''
+        ]);
+      });
+      addRow([]);
+
+      addRow(['[4. 날짜별 할 일 및 인력 배정 내역]']);
+      addRow(['날짜', '일정구분', '해야 할 일 (To-Do)', '배정인원 성명', '직군구분', '인건비구분', '설정단가(원)']);
+      allDates.forEach(d => {
+        const todos = ((ev.todosByDate && ev.todosByDate[d.date]) || []).map(t => t.text).join(' / ');
+        const staffList = (ev.staffByDate && ev.staffByDate[d.date]) || [];
+        if (staffList.length === 0) {
+          addRow([d.date, d.phase, todos || '-', '-', '-', '-', 0]);
+        } else {
+          staffList.forEach((st, idx) => {
+            const normalizedRole = st.role === '파트너스' ? '파트너' : (st.role || '');
+            addRow([
+              d.date,
+              d.phase,
+              idx === 0 ? (todos || '-') : '(상동)',
+              st.name || '',
+              normalizedRole,
+              st.payType || '',
+              Number(st.rate) || 0
+            ]);
+          });
+        }
+      });
+
+      const csvContent = '\uFEFF' + rows.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const safeEventName = (ev.eventName || '행사정산').replace(/[\\/:*?"<>|]/g, '_');
+      const todayStr = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `${safeEventName}_전체정산내역_${todayStr}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('행사 및 스태프 전체 데이터가 CSV 파일로 저장되었습니다.');
+    };
+
     // =========================================================================
     // 스태프 화면 (디렉터 / 파트너 / 일용직) 렌더링 및 제어
     // =========================================================================
@@ -2101,426 +2373,346 @@
 
       document.getElementById('staff-event-location').textContent = `장소: ${ev.location || '미정'}`;
       document.getElementById('staff-event-title').textContent = ev.eventName;
-      document.getElementById('staff-event-period').textContent =
+      document.getElementById('staff-event-dates').textContent =
         `준비기간: ${ev.prepStartDate} ~ ${ev.prepEndDate}  |  행사일자: ${ev.eventStartDate} ~ ${ev.eventEndDate}`;
 
-      // 행사에 배정된 인원 + 기존 로그 작성자 이름 목록 수집
+      // 행사에 배정된 전체 인원 목록 추출
       const nameSet = new Set();
       Object.values(ev.staffByDate || {}).forEach(list => {
-        (list || []).forEach(s => {
-          if (s.name) nameSet.add(s.name);
+        (list || []).forEach(st => {
+          if (st.name) nameSet.add(st.name);
         });
       });
-      state.workLogs.forEach(l => {
-        if (l.staffName) nameSet.add(l.staffName);
-      });
-      if (state.authenticatedStaffName) {
-        nameSet.add(state.authenticatedStaffName);
-      }
 
-      const selectEl = document.getElementById('staff-name-select');
-      selectEl.innerHTML = `<option value="">-- 이름을 선택하세요 --</option>` +
-        Array.from(nameSet).map(name => `<option value="${escapeHtml(name)}" ${name === state.authenticatedStaffName ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
+      const userSelect = document.getElementById('staff-user-select');
+      const sortedNames = Array.from(nameSet).sort();
+      userSelect.innerHTML = `<option value="">-- 성명 선택 --</option>` +
+        sortedNames.map(n => `<option value="${escapeHtml(n)}" ${n === state.authenticatedStaffName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
 
-      const unselectedNotice = document.getElementById('staff-unselected-notice');
-      const workspaceContent = document.getElementById('staff-workspace-content');
-      const pwChangeWrap = document.getElementById('staff-pw-change-wrap');
+      const guideEl = document.getElementById('staff-unselected-guide');
+      const workspaceEl = document.getElementById('staff-workspace-content');
+      const changePwBtn = document.getElementById('staff-change-pw-btn');
 
-      // 본인 비밀번호 인증 완료된 경우에만 작업 영역 노출
-      if (!state.authenticatedStaffName || state.authenticatedStaffName !== state.selectedStaffName) {
-        unselectedNotice.classList.remove('hidden');
-        workspaceContent.classList.add('hidden');
-        pwChangeWrap.classList.add('hidden');
+      // 본인 비밀번호 인증 완료 여부 확인
+      if (!state.authenticatedStaffName || !nameSet.has(state.authenticatedStaffName)) {
+        guideEl.classList.remove('hidden');
+        workspaceEl.classList.add('hidden');
+        changePwBtn.classList.add('hidden');
         return;
       }
 
-      unselectedNotice.classList.add('hidden');
-      workspaceContent.classList.remove('hidden');
-      pwChangeWrap.classList.remove('hidden');
-      document.getElementById('staff-current-user-badge').textContent = state.authenticatedStaffName;
+      guideEl.classList.add('hidden');
+      workspaceEl.classList.remove('hidden');
+      changePwBtn.classList.remove('hidden');
 
-      // 날짜별 해야 할 일 리스트 렌더링 (본인 배정 근무일만 선택 가능)
-      const days = getAllEventDates(ev);
-      const todosByDate = ev.todosByDate || {};
-      const todosListEl = document.getElementById('staff-todos-list');
+      const staffName = state.authenticatedStaffName;
+      document.getElementById('staff-current-user-label').textContent = staffName;
 
-      if (days.length === 0) {
-        todosListEl.innerHTML = `<p class="text-xs text-slate-400">등록된 행사 일정이 없습니다.</p>`;
-      } else {
-        todosListEl.innerHTML = days.map(day => {
-          const todos = todosByDate[day.date] || [];
-          const assignedEntry = getAssignedStaffEntry(ev, state.selectedStaffName, day.date);
-          const isAssignedDay = Boolean(assignedEntry);
+      const allDates = getAllEventDates(ev);
+      const assignedDates = allDates.filter(d => Boolean(getAssignedStaffEntry(ev, staffName, d.date)));
 
+      // 좌측: 행사 준비기간 & 행사일자 카드 (본인 배정일만 선택 가능)
+      const scheduleCardsEl = document.getElementById('staff-schedule-cards');
+      scheduleCardsEl.innerHTML = allDates.map(d => {
+        const assignedEntry = getAssignedStaffEntry(ev, staffName, d.date);
+        const isAssigned = Boolean(assignedEntry);
+        const todos = (ev.todosByDate && ev.todosByDate[d.date]) || [];
+
+        if (!isAssigned) {
           return `
-            <div ${isAssignedDay ? `onclick="selectStaffWorkDate('${day.date}')"` : ''} class="${isAssignedDay ? 'cursor-pointer bg-slate-50 hover:bg-emerald-50/60 border-slate-200 hover:border-emerald-300' : 'cursor-not-allowed bg-slate-100/70 border-slate-200/70 opacity-60'} border rounded-xl p-3.5 transition">
-              <div class="flex items-center justify-between mb-1.5 gap-2">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-xs font-extrabold ${isAssignedDay ? 'text-slate-900' : 'text-slate-500'}">${day.label}</span>
-                  ${isAssignedDay
-                    ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">내 근무일</span>`
-                    : `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-500">미배정 (선택 불가)</span>`
-                  }
-                </div>
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold shrink-0 ${day.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'}">${day.phase}</span>
+            <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 opacity-55 cursor-not-allowed select-none">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-bold text-slate-500">${d.label}</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200/70 text-slate-500">미배정 (선택 불가)</span>
               </div>
-              ${todos.length === 0
-                ? `<p class="text-xs text-slate-400">공지된 할 일이 없습니다.</p>`
-                : `<ul class="space-y-1 text-xs ${isAssignedDay ? 'text-slate-700' : 'text-slate-500'} list-disc list-inside">
-                    ${todos.map(t => `<li>${escapeHtml(t.text)}</li>`).join('')}
-                   </ul>`
-              }
+              <ul class="space-y-1 text-xs text-slate-400">
+                ${todos.length === 0 ? `<li>등록된 일정 없음</li>` : todos.map(t => `<li>• ${escapeHtml(t.text)}</li>`).join('')}
+              </ul>
             </div>
           `;
-        }).join('');
-      }
-
-      // 날짜 드롭다운 채우기 (본인 배정 근무일만 선택 가능하도록 비배정일은 disabled 처리)
-      const dateSelect = document.getElementById('log-date-select');
-      const prevDate = dateSelect.value;
-      const assignedDays = days.filter(d => Boolean(getAssignedStaffEntry(ev, state.selectedStaffName, d.date)));
-
-      if (assignedDays.length === 0) {
-        dateSelect.innerHTML = `<option value="">배정된 근무일이 없습니다 (관리자 배정 필요)</option>`;
-        dateSelect.disabled = true;
-      } else {
-        dateSelect.disabled = false;
-        dateSelect.innerHTML = days.map(d => {
-          const isAssigned = Boolean(getAssignedStaffEntry(ev, state.selectedStaffName, d.date));
-          return `<option value="${d.date}" ${!isAssigned ? 'disabled' : ''}>${d.label} (${d.phase})${!isAssigned ? ' - 미배정(선택불가)' : ''}</option>`;
-        }).join('');
-
-        if (prevDate && assignedDays.some(d => d.date === prevDate)) {
-          dateSelect.value = prevDate;
-        } else {
-          dateSelect.value = assignedDays[0].date;
         }
+
+        const displayRole = assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role;
+        return `
+          <div onclick="selectStaffWorkDate('${d.date}')" class="cursor-pointer bg-white hover:bg-emerald-50/50 border-2 border-emerald-200 hover:border-emerald-500 rounded-xl p-3.5 transition">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-xs font-extrabold text-slate-900">${d.label}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-700">${d.phase} · ${displayRole}</span>
+            </div>
+            <ul class="space-y-1 text-xs text-slate-700">
+              ${todos.length === 0 ? `<li class="text-slate-400">등록된 할 일이 없습니다.</li>` : todos.map(t => `<li>• ${escapeHtml(t.text)}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }).join('');
+
+      // 우측 근무 날짜 드롭다운 (본인 근무일만 활성)
+      const dateSelect = document.getElementById('staff-work-date');
+      const prevSelectedDate = dateSelect.value;
+      dateSelect.innerHTML = allDates.map(d => {
+        const isAssigned = Boolean(getAssignedStaffEntry(ev, staffName, d.date));
+        return `<option value="${d.date}" ${!isAssigned ? 'disabled' : ''}>${d.label} (${d.phase})${!isAssigned ? ' - 미배정' : ''}</option>`;
+      }).join('');
+
+      const targetDate = assignedDates.some(d => d.date === prevSelectedDate)
+        ? prevSelectedDate
+        : (assignedDates[0] ? assignedDates[0].date : '');
+
+      if (targetDate) {
+        dateSelect.value = targetDate;
+        loadExistingLogForDate(targetDate);
+      } else {
+        dateSelect.value = '';
+        document.getElementById('staff-hourly-time-section').classList.add('hidden');
+        document.getElementById('staff-expense-section').classList.add('hidden');
       }
 
-      loadExistingLogForDate();
       renderStaffMyLogs();
     }
 
-    window.handleStaffNameSelect = function(name) {
+    window.handleStaffSelect = function(name) {
       if (!name) {
-        state.selectedStaffName = '';
         state.authenticatedStaffName = '';
-        renderApp();
+        renderStaffView();
         return;
       }
       if (state.authenticatedStaffName === name) {
-        state.selectedStaffName = name;
-        renderApp();
+        renderStaffView();
         return;
       }
-      openStaffAuthModalForName(name);
-    };
 
-    window.applyCustomStaffName = function() {
-      const val = document.getElementById('staff-custom-name').value.trim();
-      if (!val) {
-        showToast('성명을 입력해 주세요.', 'warning');
-        return;
-      }
-      document.getElementById('staff-custom-name').value = '';
-      if (state.authenticatedStaffName === val) {
-        state.selectedStaffName = val;
-        renderApp();
-        return;
-      }
-      openStaffAuthModalForName(val);
-    };
-
-    function openStaffAuthModalForName(name) {
-      state.pendingStaffName = name;
       const existingPw = state.staffPasswords[name];
+      if (!existingPw) {
+        openStaffPasswordModal(name, 'setup');
+      } else {
+        openStaffPasswordModal(name, 'verify');
+      }
+    };
+
+    window.openStaffPasswordModal = function(staffName, mode) {
+      if (!staffName) return;
+      state.pendingStaffName = staffName;
+      state.staffAuthMode = mode;
+
       const titleEl = document.getElementById('staff-auth-modal-title');
       const descEl = document.getElementById('staff-auth-modal-desc');
-      const labelEl = document.getElementById('staff-auth-pw-label');
-      const confirmWrap = document.getElementById('staff-auth-confirm-wrap');
-      const confirmInput = document.getElementById('staff-auth-pw-confirm');
       const submitBtn = document.getElementById('staff-auth-submit-btn');
+      const inputEl = document.getElementById('staff-password-input');
+      inputEl.value = '';
 
-      document.getElementById('staff-auth-pw-input').value = '';
-      confirmInput.value = '';
-
-      if (existingPw) {
-        state.staffAuthMode = 'verify';
-        titleEl.textContent = `${name}님 본인 비밀번호 인증`;
-        descEl.innerHTML = `<strong>${escapeHtml(name)}</strong>님의 근무 및 경비 내역을 열람하려면 설정하신 <strong>숫자 6자리 비밀번호</strong>를 입력해 주세요.`;
-        labelEl.textContent = '비밀번호 입력 (숫자 6자리)';
-        confirmWrap.classList.add('hidden');
-        confirmInput.required = false;
-        submitBtn.textContent = '인증하기';
+      if (mode === 'setup') {
+        titleEl.textContent = `[${staffName}] 개인 비밀번호 최초 설정`;
+        descEl.textContent = '본인 외 타인이 내역을 볼 수 없도록 사용할 숫자 6자리 비밀번호를 설정해 주세요.';
+        submitBtn.textContent = '설정 완료';
+      } else if (mode === 'change') {
+        titleEl.textContent = `[${staffName}] 개인 비밀번호 변경`;
+        descEl.textContent = '새로 사용할 숫자 6자리 비밀번호를 입력해 주세요.';
+        submitBtn.textContent = '비밀번호 변경';
       } else {
-        state.staffAuthMode = 'setup';
-        titleEl.textContent = `${name}님 개인 비밀번호 설정`;
-        descEl.innerHTML = `최초 접속입니다. 본인 외 다른 사람이 <strong>${escapeHtml(name)}</strong>님의 내역을 볼 수 없도록 <strong>숫자 6자리 비밀번호</strong>를 설정해 주세요.`;
-        labelEl.textContent = '새 비밀번호 설정 (숫자 6자리)';
-        confirmWrap.classList.remove('hidden');
-        confirmInput.required = true;
-        submitBtn.textContent = '설정 후 입장';
+        titleEl.textContent = `[${staffName}] 본인 비밀번호 인증`;
+        descEl.textContent = '설정하신 숫자 6자리 개인 비밀번호를 입력해 주세요.';
+        submitBtn.textContent = '인증하기';
       }
 
       document.getElementById('staff-auth-modal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('staff-auth-pw-input').focus(), 50);
-    }
+      setTimeout(() => inputEl.focus(), 50);
+    };
 
     window.closeStaffAuthModal = function() {
       document.getElementById('staff-auth-modal').classList.add('hidden');
-      state.pendingStaffName = '';
-      const selectEl = document.getElementById('staff-name-select');
-      if (selectEl) {
-        selectEl.value = state.authenticatedStaffName || '';
+      if (state.staffAuthMode !== 'change') {
+        const userSelect = document.getElementById('staff-user-select');
+        if (userSelect) {
+          userSelect.value = state.authenticatedStaffName || '';
+        }
       }
     };
 
-    window.handleStaffAuthSubmit = async function(e) {
+    window.submitStaffPasswordModal = async function(e) {
       e.preventDefault();
+      const inputPw = document.getElementById('staff-password-input').value.trim();
       const targetName = state.pendingStaffName;
-      if (!targetName) return;
-
-      const pw = document.getElementById('staff-auth-pw-input').value.trim();
-      if (!/^\d{6}$/.test(pw)) {
+      if (!/^\d{6}$/.test(inputPw)) {
         showToast('비밀번호는 숫자 6자리로 입력해 주세요.', 'warning');
         return;
       }
 
-      if (state.staffAuthMode === 'setup') {
-        const confirmPw = document.getElementById('staff-auth-pw-confirm').value.trim();
-        if (pw !== confirmPw) {
-          showToast('비밀번호 확인이 일치하지 않습니다.', 'error');
-          document.getElementById('staff-auth-pw-confirm').focus();
-          return;
-        }
+      if (state.staffAuthMode === 'setup' || state.staffAuthMode === 'change') {
         try {
-          const updatedPasswords = { ...(state.staffPasswords || {}), [targetName]: pw };
+          const updatedPasswords = { ...(state.staffPasswords || {}), [targetName]: inputPw };
           if (currentUser) {
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'staffPasswords'), {
               passwords: updatedPasswords,
               updatedAt: Date.now()
-            }, { merge: true });
+            });
           }
           state.staffPasswords = updatedPasswords;
-          state.selectedStaffName = targetName;
           state.authenticatedStaffName = targetName;
           document.getElementById('staff-auth-modal').classList.add('hidden');
-          state.pendingStaffName = '';
-          showToast(`${targetName}님의 6자리 비밀번호가 설정되었습니다.`);
-          renderApp();
+          showToast(state.staffAuthMode === 'setup'
+            ? `${targetName}님의 개인 비밀번호가 설정되었습니다.`
+            : `${targetName}님의 비밀번호가 변경되었습니다.`);
+          renderStaffView();
         } catch (err) {
           console.error(err);
           showToast('비밀번호 저장 중 오류가 발생했습니다.', 'error');
         }
       } else {
         const savedPw = state.staffPasswords[targetName];
-        if (pw === savedPw) {
-          state.selectedStaffName = targetName;
+        if (inputPw === savedPw) {
           state.authenticatedStaffName = targetName;
           document.getElementById('staff-auth-modal').classList.add('hidden');
-          state.pendingStaffName = '';
           showToast(`${targetName}님 본인 인증이 완료되었습니다.`);
-          renderApp();
+          renderStaffView();
         } else {
-          showToast('비밀번호가 일치하지 않습니다. 본인만 열람할 수 있습니다.', 'error');
-          document.getElementById('staff-auth-pw-input').select();
+          showToast('비밀번호가 일치하지 않습니다. 분실 시 관리자에게 초기화를 요청하세요.', 'error');
+          document.getElementById('staff-password-input').select();
         }
-      }
-    };
-
-    window.openStaffChangePwModal = function() {
-      if (!state.authenticatedStaffName) return;
-      document.getElementById('new-staff-pw-input').value = '';
-      document.getElementById('staff-change-pw-modal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('new-staff-pw-input').focus(), 50);
-    };
-
-    window.closeStaffChangePwModal = function() {
-      document.getElementById('staff-change-pw-modal').classList.add('hidden');
-    };
-
-    window.saveNewStaffPassword = async function(e) {
-      e.preventDefault();
-      const targetName = state.authenticatedStaffName;
-      if (!targetName) return;
-
-      const newPw = document.getElementById('new-staff-pw-input').value.trim();
-      if (!/^\d{6}$/.test(newPw)) {
-        showToast('비밀번호는 숫자 6자리로 입력해 주세요.', 'warning');
-        return;
-      }
-
-      try {
-        const updatedPasswords = { ...(state.staffPasswords || {}), [targetName]: newPw };
-        if (currentUser) {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'staffPasswords'), {
-            passwords: updatedPasswords,
-            updatedAt: Date.now()
-          }, { merge: true });
-        }
-        state.staffPasswords = updatedPasswords;
-        closeStaffChangePwModal();
-        showToast(`${targetName}님의 비밀번호가 변경되었습니다.`);
-      } catch (err) {
-        console.error(err);
-        showToast('비밀번호 변경 중 오류가 발생했습니다.', 'error');
       }
     };
 
     window.selectStaffWorkDate = function(dateStr) {
       const ev = getCurrentEvent();
-      if (!getAssignedStaffEntry(ev, state.selectedStaffName, dateStr)) {
-        showToast('본인의 배정된 근무일만 선택할 수 있습니다.', 'warning');
+      const staffName = state.authenticatedStaffName;
+      if (!ev || !staffName) return;
+      if (!getAssignedStaffEntry(ev, staffName, dateStr)) {
+        showToast('본인이 배정된 근무 날짜만 선택할 수 있습니다.', 'warning');
         return;
       }
-      const dateSelect = document.getElementById('log-date-select');
+      const dateSelect = document.getElementById('staff-work-date');
       dateSelect.value = dateStr;
-      loadExistingLogForDate();
-      showToast(`${dateStr} 날짜가 선택되었습니다.`);
+      loadExistingLogForDate(dateStr);
     };
 
-    window.loadExistingLogForDate = function() {
+    window.loadExistingLogForDate = function(dateStr) {
       const ev = getCurrentEvent();
-      const dateStr = document.getElementById('log-date-select').value;
-      if (!state.authenticatedStaffName || state.authenticatedStaffName !== state.selectedStaffName) return;
+      const staffName = state.authenticatedStaffName;
+      if (!ev || !staffName || !dateStr) return;
 
-      const assignedEntry = getAssignedStaffEntry(ev, state.authenticatedStaffName, dateStr);
-      const existing = state.workLogs.find(l => l.staffName === state.authenticatedStaffName && l.date === dateStr);
-      const isHourly = isStaffHourlyOnDate(ev, state.authenticatedStaffName, dateStr);
-      const hourlySection = document.getElementById('hourly-time-section');
-      const nonHourlyNotice = document.getElementById('non-hourly-notice');
-      const expenseSection = document.getElementById('expense-inputs-section');
-      const dailyExpenseNotice = document.getElementById('daily-worker-expense-notice');
-      const startInput = document.getElementById('log-start-time');
-      const endInput = document.getElementById('log-end-time');
-
+      const assignedEntry = getAssignedStaffEntry(ev, staffName, dateStr);
       if (!assignedEntry) {
-        hourlySection.classList.add('hidden');
-        nonHourlyNotice.classList.add('hidden');
-        expenseSection.classList.add('hidden');
-        dailyExpenseNotice.classList.add('hidden');
-        startInput.required = false;
-        endInput.required = false;
+        showToast('본인의 배정 근무일이 아닙니다.', 'warning');
         return;
       }
 
-      // 디렉터와 파트너만 경비 사용내역 표시
       const normalizedRole = assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role;
-      const canUseExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
+      const isHourly = assignedEntry.payType === '시급';
+      const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
 
-      if (canUseExpense) {
-        expenseSection.classList.remove('hidden');
-        dailyExpenseNotice.classList.add('hidden');
+      // 지방 일비 배지 표시
+      const nonSeoul = isNonSeoulLocation(ev.location);
+      const perDiemBadge = document.getElementById('staff-perdiem-badge');
+      if (nonSeoul && normalizedRole !== '일용직') {
+        perDiemBadge.classList.remove('hidden');
       } else {
-        expenseSection.classList.add('hidden');
-        dailyExpenseNotice.classList.remove('hidden');
+        perDiemBadge.classList.add('hidden');
       }
 
+      // 시급제 전용 출퇴근 시간 입력창 표시/숨김
+      const hourlySection = document.getElementById('staff-hourly-time-section');
       if (isHourly) {
         hourlySection.classList.remove('hidden');
-        nonHourlyNotice.classList.add('hidden');
-        startInput.required = true;
-        endInput.required = true;
       } else {
         hourlySection.classList.add('hidden');
-        nonHourlyNotice.classList.remove('hidden');
-        startInput.required = false;
-        endInput.required = false;
       }
 
-      const formatVal = (num) => (Number(num) > 0 ? Number(num).toLocaleString('ko-KR') : '');
-
-      if (existing) {
-        startInput.value = existing.startTime || '09:00';
-        endInput.value = existing.endTime || '18:00';
-        document.getElementById('exp-transport').value = canUseExpense ? formatVal(existing.transport) : '';
-        document.getElementById('exp-taxi').value = canUseExpense ? formatVal(existing.taxi) : '';
-        document.getElementById('exp-meal').value = canUseExpense ? formatVal(existing.meal) : '';
-        document.getElementById('exp-snack').value = canUseExpense ? formatVal(existing.snack) : '';
-        document.getElementById('exp-lodging').value = canUseExpense ? formatVal(existing.lodging) : '';
-        document.getElementById('exp-etc').value = canUseExpense ? formatVal(existing.etc) : '';
-        document.getElementById('log-memo').value = existing.memo || '';
+      // 디렉터 및 파트너 전용 경비 사용내역 입력창 표시/숨김
+      const expenseSection = document.getElementById('staff-expense-section');
+      if (canExpense) {
+        expenseSection.classList.remove('hidden');
       } else {
-        startInput.value = '09:00';
-        endInput.value = '18:00';
-        document.getElementById('exp-transport').value = '';
-        document.getElementById('exp-taxi').value = '';
-        document.getElementById('exp-meal').value = '';
-        document.getElementById('exp-snack').value = '';
-        document.getElementById('exp-lodging').value = '';
-        document.getElementById('exp-etc').value = '';
-        document.getElementById('log-memo').value = '';
+        expenseSection.classList.add('hidden');
       }
+
+      const existing = state.workLogs.find(l => l.staffName === staffName && l.date === dateStr);
+      document.getElementById('staff-start-time').value = (isHourly && existing?.startTime) ? existing.startTime : '';
+      document.getElementById('staff-end-time').value = (isHourly && existing?.endTime) ? existing.endTime : '';
+      document.getElementById('exp-transport').value = (canExpense && existing?.transport) ? Number(existing.transport).toLocaleString('ko-KR') : '';
+      document.getElementById('exp-taxi').value = (canExpense && existing?.taxi) ? Number(existing.taxi).toLocaleString('ko-KR') : '';
+      document.getElementById('exp-meal').value = (canExpense && existing?.meal) ? Number(existing.meal).toLocaleString('ko-KR') : '';
+      document.getElementById('exp-snack').value = (canExpense && existing?.snack) ? Number(existing.snack).toLocaleString('ko-KR') : '';
+      document.getElementById('exp-lodging').value = (canExpense && existing?.lodging) ? Number(existing.lodging).toLocaleString('ko-KR') : '';
+      document.getElementById('exp-etc').value = (canExpense && existing?.etc) ? Number(existing.etc).toLocaleString('ko-KR') : '';
+      document.getElementById('staff-memo').value = existing?.memo || '';
 
       if (isHourly) {
-        updateWorkHoursPreview();
+        updateWorkTimePreview();
       }
     };
 
-    window.updateWorkHoursPreview = function() {
+    window.updateWorkTimePreview = function() {
       const ev = getCurrentEvent();
-      const dateStr = document.getElementById('log-date-select').value;
-      const startTime = document.getElementById('log-start-time').value;
-      const endTime = document.getElementById('log-end-time').value;
-      const previewEl = document.getElementById('work-hours-preview');
-      if (!previewEl) return;
+      const staffName = state.authenticatedStaffName;
+      const dateStr = document.getElementById('staff-work-date').value;
+      const start = document.getElementById('staff-start-time').value;
+      const end = document.getElementById('staff-end-time').value;
+      const previewEl = document.getElementById('staff-work-hours-preview');
 
-      const assignedEntry = getAssignedStaffEntry(ev, state.authenticatedStaffName, dateStr);
+      if (!start || !end) {
+        previewEl.innerHTML = '출퇴근 시간을 입력하면 실근무시간과 당일 예상 임금이 자동 계산됩니다.';
+        return;
+      }
+
+      const { totalHours, breakHours, netHours } = getWorkTimeBreakdown(start, end);
+      const assignedEntry = getAssignedStaffEntry(ev, staffName, dateStr);
       const hourlyRate = assignedEntry ? (Number(assignedEntry.rate) || 0) : 0;
-      const { totalHours, breakHours, netHours } = getWorkTimeBreakdown(startTime, endTime);
       const estimatedWage = Math.round(netHours * hourlyRate);
 
       previewEl.innerHTML = `
-        <div class="w-full flex flex-wrap items-center justify-between gap-2">
-          <span>총 체류: <strong>${totalHours.toFixed(1)}h</strong> / 휴게(4h당 30분): <strong class="text-amber-600">-${breakHours.toFixed(1)}h</strong></span>
-          <span class="text-slate-700 font-semibold">실근무시간: <strong>${netHours.toFixed(1)}시간</strong> (시급 ${hourlyRate.toLocaleString('ko-KR')}원)</span>
-        </div>
-        <div class="w-full pt-2 mt-1 border-t border-slate-100 flex items-center justify-between">
-          <span class="text-slate-600 font-bold">당일 예상 임금</span>
-          <span class="text-sm font-extrabold text-emerald-700">${formatCurrency(estimatedWage)}</span>
-        </div>
+        총 체류 <strong>${totalHours.toFixed(1)}시간</strong>
+        ${breakHours > 0 ? ` - 휴게시간 <strong>${breakHours.toFixed(1)}시간</strong>` : ''}
+        = 실근무 <strong class="text-blue-700">${netHours.toFixed(1)}시간</strong>
+        <span class="mx-1.5 text-slate-300">|</span>
+        당일 예상 임금: <strong class="text-emerald-700">${formatCurrency(estimatedWage)}</strong> (시급 ${hourlyRate.toLocaleString()}원)
       `;
     };
 
     window.saveStaffWorkLog = async function(e) {
       e.preventDefault();
       const ev = getCurrentEvent();
-      if (!ev || !currentUser || !state.authenticatedStaffName || state.authenticatedStaffName !== state.selectedStaffName) {
-        showToast('본인 비밀번호 인증 후 저장할 수 있습니다.', 'error');
+      const staffName = state.authenticatedStaffName;
+      if (!ev || !staffName || !currentUser) return;
+
+      const dateStr = document.getElementById('staff-work-date').value;
+      const assignedEntry = getAssignedStaffEntry(ev, staffName, dateStr);
+      if (!assignedEntry) {
+        showToast('본인이 배정된 근무 날짜만 저장할 수 있습니다.', 'warning');
         return;
       }
 
-      const dateStr = document.getElementById('log-date-select').value;
-      const assignedEntry = getAssignedStaffEntry(ev, state.authenticatedStaffName, dateStr);
-      if (!dateStr || !assignedEntry) {
-        showToast('본인의 배정된 근무일만 입력 및 저장할 수 있습니다.', 'warning');
-        return;
-      }
-
+      const normalizedRole = assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role;
       const isHourly = assignedEntry.payType === '시급';
-      const resolvedRole = assignedEntry.role === '파트너스' ? '파트너' : (assignedEntry.role || '파트너');
-      const canUseExpense = (resolvedRole === '디렉터' || resolvedRole === '파트너');
-      const docId = `${state.authenticatedStaffName}_${dateStr}`;
-      const payload = {
-        staffName: state.authenticatedStaffName,
+      const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
+
+      const startTime = isHourly ? document.getElementById('staff-start-time').value : '';
+      const endTime = isHourly ? document.getElementById('staff-end-time').value : '';
+
+      if (isHourly && (!startTime || !endTime)) {
+        showToast('시급제 근무자는 출근시간과 퇴근시간을 모두 입력해 주세요.', 'warning');
+        return;
+      }
+
+      const docId = `${staffName}_${dateStr}`;
+      const logData = {
+        staffName,
+        role: normalizedRole,
         date: dateStr,
-        role: resolvedRole,
         isHourly,
-        startTime: isHourly ? document.getElementById('log-start-time').value : '',
-        endTime: isHourly ? document.getElementById('log-end-time').value : '',
-        transport: canUseExpense ? parseFormattedNumber(document.getElementById('exp-transport').value) : 0,
-        taxi: canUseExpense ? parseFormattedNumber(document.getElementById('exp-taxi').value) : 0,
-        meal: canUseExpense ? parseFormattedNumber(document.getElementById('exp-meal').value) : 0,
-        snack: canUseExpense ? parseFormattedNumber(document.getElementById('exp-snack').value) : 0,
-        lodging: canUseExpense ? parseFormattedNumber(document.getElementById('exp-lodging').value) : 0,
-        etc: canUseExpense ? parseFormattedNumber(document.getElementById('exp-etc').value) : 0,
-        memo: document.getElementById('log-memo').value.trim(),
+        startTime,
+        endTime,
+        transport: canExpense ? parseFormattedNumber(document.getElementById('exp-transport').value) : 0,
+        taxi: canExpense ? parseFormattedNumber(document.getElementById('exp-taxi').value) : 0,
+        meal: canExpense ? parseFormattedNumber(document.getElementById('exp-meal').value) : 0,
+        snack: canExpense ? parseFormattedNumber(document.getElementById('exp-snack').value) : 0,
+        lodging: canExpense ? parseFormattedNumber(document.getElementById('exp-lodging').value) : 0,
+        etc: canExpense ? parseFormattedNumber(document.getElementById('exp-etc').value) : 0,
+        memo: document.getElementById('staff-memo').value.trim(),
         updatedAt: Date.now()
       };
 
       try {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, docId), payload);
-        showToast(canUseExpense ? `${dateStr} 근무 및 경비 내역이 저장되었습니다.` : `${dateStr} 근무 내역이 저장되었습니다.`);
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, docId), logData);
+        showToast(`${dateStr} 근무 및 내역이 저장되었습니다.`);
       } catch (err) {
         console.error(err);
         showToast('저장 중 오류가 발생했습니다.', 'error');
@@ -2529,46 +2721,86 @@
 
     function renderStaffMyLogs() {
       const ev = getCurrentEvent();
-      if (!state.authenticatedStaffName || state.authenticatedStaffName !== state.selectedStaffName) return;
-      const myLogs = state.workLogs.filter(l => l.staffName === state.authenticatedStaffName);
-      const listEl = document.getElementById('staff-my-logs-list');
+      const staffName = state.authenticatedStaffName;
+      const container = document.getElementById('staff-my-logs-list');
+      if (!ev || !staffName || !container) return;
 
+      const myLogs = state.workLogs.filter(l => l.staffName === staffName);
       if (myLogs.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400">아직 등록한 근무/경비 내역이 없습니다.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">아직 등록한 근무/경비 내역이 없습니다.</p>`;
         return;
       }
 
-      listEl.innerHTML = myLogs.map(l => {
-        const expSum =
-          (Number(l.transport) || 0) +
-          (Number(l.taxi) || 0) +
-          (Number(l.meal) || 0) +
-          (Number(l.snack) || 0) +
-          (Number(l.lodging) || 0) +
-          (Number(l.etc) || 0);
-        const isHourly = l.isHourly !== undefined ? l.isHourly : isStaffHourlyOnDate(ev, l.staffName, l.date);
-        const { breakHours, netHours } = getWorkTimeBreakdown(l.startTime, l.endTime);
-        const normalizedRole = l.role === '파트너스' ? '파트너' : l.role;
-        const canUseExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
+      container.innerHTML = myLogs.map(l => {
+        const assignedEntry = getAssignedStaffEntry(ev, staffName, l.date);
+        const normalizedRole = assignedEntry
+          ? (assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role)
+          : (l.role === '파트너스' ? '파트너' : (l.role || '파트너'));
+        const isHourly = assignedEntry
+          ? assignedEntry.payType === '시급'
+          : Boolean(l.isHourly);
+        const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
+
+        // 해당 근무 날짜의 인건비(디렉팅 수당, 일당, 시급) 계산
+        let dayLaborPay = 0;
+        let payTypeLabel = '';
+        if (assignedEntry) {
+          payTypeLabel = assignedEntry.payType || '';
+          if (assignedEntry.payType === '시급') {
+            if (l.startTime && l.endTime) {
+              const netHours = calculateWorkedHours(l.startTime, l.endTime);
+              dayLaborPay = Math.round(netHours * (Number(assignedEntry.rate) || 0));
+            }
+          } else {
+            dayLaborPay = Number(assignedEntry.rate) || 0;
+          }
+        }
+
+        const expSum = canExpense
+          ? (Number(l.transport) || 0) + (Number(l.taxi) || 0) + (Number(l.meal) || 0) +
+            (Number(l.snack) || 0) + (Number(l.lodging) || 0) + (Number(l.etc) || 0)
+          : 0;
+
+        const { netHours } = getWorkTimeBreakdown(l.startTime, l.endTime);
 
         return `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
-            <div>
-              <span class="font-bold text-slate-900">${l.date}</span>
-              ${isHourly
-                ? `<span class="ml-2 text-slate-600">${l.startTime} ~ ${l.endTime} (실근무 ${netHours.toFixed(1)}시간${breakHours > 0 ? `, 휴게 -${breakHours.toFixed(1)}h` : ''})</span>`
-                : `<span class="ml-2 text-slate-500">${canUseExpense ? '수당/일당 (경비 제출)' : '일당 근무'}</span>`
-              }
-              ${l.memo ? `<p class="text-slate-500 mt-0.5">${escapeHtml(l.memo)}</p>` : ''}
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-slate-900 text-sm">${l.date}</span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 font-bold">
+                  ${payTypeLabel ? `${payTypeLabel}: ` : '인건비: '}${formatCurrency(dayLaborPay)}
+                </span>
+                ${isHourly && l.startTime && l.endTime
+                  ? `<span class="text-slate-600 font-semibold">${l.startTime}~${l.endTime} (실 ${netHours.toFixed(1)}h)</span>`
+                  : ''
+                }
+              </div>
+              <div class="text-slate-600 flex flex-wrap gap-x-3 gap-y-1">
+                ${canExpense ? `<span>경비 합계: <strong class="text-emerald-700">${formatCurrency(expSum)}</strong></span>` : ''}
+                ${l.memo ? `<span class="text-slate-500">메모: ${escapeHtml(l.memo)}</span>` : ''}
+              </div>
             </div>
-            <div class="flex items-center gap-3 self-end sm:self-center">
-              ${canUseExpense ? `<span class="font-bold text-emerald-700">경비 합계: ${formatCurrency(expSum)}</span>` : ''}
-              <button type="button" onclick="selectStaffWorkDate('${l.date}')" class="px-2.5 py-1 bg-white border border-slate-300 rounded-lg font-semibold text-slate-700 hover:bg-slate-100">수정</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="selectStaffWorkDate('${l.date}')" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg font-bold transition">수정</button>
+              <button type="button" onclick="deleteMyWorkLog('${escapeHtml(l.id)}')" class="px-3 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-lg font-bold transition">삭제</button>
             </div>
           </div>
         `;
       }).join('');
     }
+
+    window.deleteMyWorkLog = async function(logId) {
+      const ev = getCurrentEvent();
+      if (!ev || !currentUser) return;
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, logId));
+        showToast('등록된 내역이 삭제되었습니다.');
+      } catch (err) {
+        console.error(err);
+        showToast('삭제 중 오류가 발생했습니다.', 'error');
+      }
+    };
 
     // =========================================================================
     // 새 행사 등록 모달 제어
@@ -2621,7 +2853,6 @@
       }
     };
 
-    // 날짜 입력 향상 기능 활성화 및 앱 시작
     setupDateInputsEnhancement();
     initApp();
   </script>
