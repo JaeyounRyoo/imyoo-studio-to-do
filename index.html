@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EventPay Pro - 행사 정산 및 인력 관리 시스템</title>
+  <title>Imyoo Studio Project Pro - 행사 정산 및 인력 관리 시스템</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans KR -->
@@ -31,11 +31,11 @@
         
         <!-- 로고 및 프로젝트 선택기 -->
         <div class="flex flex-wrap items-center gap-3">
-          <button onclick="goToLanding()" title="첫 화면(모드 선택)으로 이동" class="flex items-center gap-2 text-blue-600 font-bold text-lg tracking-tight hover:opacity-80 transition">
+          <button onclick="goToLanding()" title="첫 화면(모드 선택)으로 이동" class="flex items-center gap-2 text-blue-600 font-bold text-base sm:text-lg tracking-tight hover:opacity-80 transition">
             <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs">
               <i class="fa-solid fa-calculator text-sm"></i>
             </div>
-            <span>EventPay<span class="text-slate-800 font-extrabold">Pro</span></span>
+            <span>Imyoo Studio <span class="text-slate-800 font-extrabold">Project Pro</span></span>
           </button>
 
           <div class="h-5 w-[1px] bg-slate-200 hidden sm:block"></div>
@@ -96,7 +96,7 @@
           <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md">
             <i class="fa-solid fa-calculator text-lg"></i>
           </div>
-          <span>EventPay<span class="text-slate-900 font-extrabold">Pro</span></span>
+          <span>Imyoo Studio <span class="text-slate-900 font-extrabold">Project Pro</span></span>
         </div>
         <h1 class="text-xl sm:text-2xl font-bold text-slate-800 mt-2">접속하실 모드를 선택해 주세요</h1>
         <p class="text-slate-500 text-sm mt-1.5">행사 일정 및 인력 정산 관리 시스템입니다. 역할에 맞는 화면을 선택하여 진행하세요.</p>
@@ -251,7 +251,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5">매출액 (원)</label>
-            <input type="number" id="info-revenue" min="0" step="1000" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <input type="text" inputmode="numeric" id="info-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
 
           <div>
@@ -269,7 +269,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1.5">예금주</label>
-              <input type="text" id="info-accountHolder" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+              <input type="text" id="info-accountHolder" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
             </div>
           </div>
 
@@ -449,7 +449,7 @@
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">직군 구분 *</label>
                   <select id="log-role-select" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
                     <option value="디렉터">디렉터</option>
-                    <option value="파트너스">파트너스</option>
+                    <option value="파트너">파트너</option>
                     <option value="일용직">일용직</option>
                   </select>
                 </div>
@@ -581,7 +581,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">매출액 (원)</label>
-            <input type="number" id="new-revenue" min="0" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+            <input type="text" inputmode="numeric" id="new-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">입금일자</label>
@@ -613,489 +613,99 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // 사용자 지정 Firebase 프로젝트 설정 (imyoo-studio-event-1643c)
-    const defaultFirebaseConfig = {
-      apiKey: "AIzaSyDvE9gAeRD5uCYdDkR379t8TnU-OVkOp8s",
-      authDomain: "imyoo-studio-event-1643c.firebaseapp.com",
-      projectId: "imyoo-studio-event-1643c",
-      storageBucket: "imyoo-studio-event-1643c.firebasestorage.app",
-      messagingSenderId: "183427770770",
-      appId: "1:183427770770:web:2046021c6ffadbe9b2794b",
-      measurementId: "G-24EL05YD02"
-    };
-
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'imyoo-studio-event';
-    const firebaseConfig = typeof __firebase_config !== 'undefined'
-      ? JSON.parse(__firebase_config)
-      : defaultFirebaseConfig;
-
-    let app, db, auth, currentUser = null;
-    try {
-      app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-      auth = getAuth(app);
-    } catch (e) {
-      console.error("Firebase 초기화 실패:", e);
-    }
-
-    // 전역 애플리케이션 상태
-    const state = {
-      screenStep: 'landing', // 'landing' | 'hub' | 'workspace'
-      mode: 'admin',         // 'admin' | 'staff'
-      adminTab: 'info',      // 'info' | 'schedule' | 'settlement'
-      events: [],
-      selectedEventId: null,
-      workLogs: [],
-      selectedStaffName: '',
-      isInitialLoad: true,
-      unsubscribeLogs: null
-    };
-
-    // 유틸리티 함수
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
+// ... existing code ... -->
     function formatCurrency(num) {
       return (Number(num) || 0).toLocaleString('ko-KR') + '원';
     }
 
+    // 매출액 입력란 천 단위 콤마 자동 포맷팅 및 숫자 파싱 유틸리티
+    window.formatCurrencyInput = function(inputEl) {
+      const rawDigits = inputEl.value.replace(/[^\d]/g, '');
+      if (!rawDigits) {
+        inputEl.value = '';
+        return;
+      }
+      inputEl.value = Number(rawDigits).toLocaleString('ko-KR');
+    };
+
+    function parseFormattedNumber(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      const digits = String(val).replace(/[^\d]/g, '');
+      return Number(digits) || 0;
+    }
+
+    // 날짜(date) 입력 필드 연도 4자리 제한 및 4자리 입력 후 월(Month) 자동 포커스 이동 설정
+    function setupDateInputsEnhancement() {
+      const dateInputs = document.querySelectorAll('input[type="date"]');
+      dateInputs.forEach(input => {
+        // 브라우저 기본 max 속성으로 4자리 연도 제한
+        if (!input.getAttribute('max')) {
+          input.setAttribute('max', '9999-12-31');
+        }
+        if (!input.getAttribute('min')) {
+          input.setAttribute('min', '1900-01-01');
+        }
+
+        if (input.dataset.dateEnhanced) return;
+        input.dataset.dateEnhanced = 'true';
+
+        let yearDigitBuffer = '';
+        let lastKeyTime = 0;
+
+        input.addEventListener('focus', () => {
+          yearDigitBuffer = '';
+        });
+
+        input.addEventListener('click', () => {
+          yearDigitBuffer = '';
+        });
+
+        input.addEventListener('keydown', (e) => {
+          const now = Date.now();
+          // 1.5초 이상 입력이 멈췄으면 버퍼 초기화
+          if (now - lastKeyTime > 1500) {
+            yearDigitBuffer = '';
+          }
+          lastKeyTime = now;
+
+          if (/^[0-9]$/.test(e.key)) {
+            yearDigitBuffer += e.key;
+            // 연도 4자리 숫자가 연속 입력된 시점에 오른쪽 화살표(ArrowRight)를 디스패치해 월(Month)로 포커스 이동
+            if (yearDigitBuffer.length === 4) {
+              yearDigitBuffer = '';
+              setTimeout(() => {
+                input.dispatchEvent(new KeyboardEvent('keydown', {
+                  key: 'ArrowRight',
+                  code: 'ArrowRight',
+                  keyCode: 39,
+                  which: 39,
+                  bubbles: true
+                }));
+              }, 0);
+            }
+          } else if (e.key === 'Backspace' || e.key === 'Delete') {
+            yearDigitBuffer = yearDigitBuffer.slice(0, -1);
+          } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Tab') {
+            yearDigitBuffer = '';
+          }
+        });
+
+        input.addEventListener('input', () => {
+          // 만약 5자리 이상 연도가 들어간 경우 4자리로 보정
+          if (input.value) {
+            const parts = input.value.split('-');
+            if (parts[0] && parts[0].length > 4) {
+              parts[0] = parts[0].slice(0, 4);
+              input.value = parts.join('-');
+            }
+          }
+        });
+      });
+    }
+
     function isNonSeoulLocation(location) {
       if (!location) return false;
-      const trimmed = location.trim();
-      return trimmed.length > 0 && !trimmed.includes('서울');
-    }
-
-    // 준비기간과 행사일자를 통합해 날짜 배열 생성
-    function getUnifiedEventDates(ev) {
-      if (!ev) return [];
-      const dateMap = new Map();
-
-      const addRange = (startStr, endStr, phaseLabel) => {
-        if (!startStr || !endStr) return;
-        const start = new Date(startStr + 'T00:00:00');
-        const end = new Date(endStr + 'T00:00:00');
-        if (isNaN(start) || isNaN(end) || start > end) return;
-
-        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-          const yyyy = d.getFullYear();
-          const mm = String(d.getMonth() + 1).padStart(2, '0');
-          const dd = String(d.getDate()).padStart(2, '0');
-          const key = `${yyyy}-${mm}-${dd}`;
-          const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
-          const dayName = dayNames[d.getDay()];
-
-          if (!dateMap.has(key)) {
-            dateMap.set(key, { date: key, dayName, phases: [phaseLabel] });
-          } else if (!dateMap.get(key).phases.includes(phaseLabel)) {
-            dateMap.get(key).phases.push(phaseLabel);
-          }
-        }
-      };
-
-      addRange(ev.prepStartDate, ev.prepEndDate, '준비기간');
-      addRange(ev.eventStartDate, ev.eventEndDate, '행사일자');
-
-      return Array.from(dateMap.values()).sort((a, b) => a.date.localeCompare(b.date));
-    }
-
-    function calculateHours(startTime, endTime) {
-      if (!startTime || !endTime) return 0;
-      const [sh, sm] = startTime.split(':').map(Number);
-      const [eh, em] = endTime.split(':').map(Number);
-      let diff = (eh * 60 + em) - (sh * 60 + sm);
-      if (diff < 0) diff += 24 * 60;
-      return Math.round((diff / 60) * 100) / 100;
-    }
-
-    function getCurrentEvent() {
-      return state.events.find(e => e.id === state.selectedEventId) || null;
-    }
-
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const bgClass = type === 'error' ? 'bg-red-600' : 'bg-slate-900';
-      el.className = `${bgClass} text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2 transition-opacity duration-300`;
-      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check text-emerald-400'}"></i><span>${escapeHtml(message)}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 300);
-      }, 3500);
-    }
-
-    // 앱 초기화 및 인증
-    async function initApp() {
-      const fallbackTimer = setTimeout(() => {
-        if (state.isInitialLoad) {
-          state.isInitialLoad = false;
-          renderApp();
-          showToast('서버 연결이 지연되고 있습니다. Firebase 인증/DB 설정을 확인해 주세요.', 'error');
-        }
-      }, 5000);
-
-      if (!auth || !db) {
-        clearTimeout(fallbackTimer);
-        state.isInitialLoad = false;
-        renderApp();
-        return;
-      }
-
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          currentUser = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          currentUser = cred.user;
-        }
-        clearTimeout(fallbackTimer);
-        subscribeEvents();
-      } catch (err) {
-        clearTimeout(fallbackTimer);
-        console.error("인증 오류:", err);
-        state.isInitialLoad = false;
-        renderApp();
-        if (err.code === 'auth/operation-not-allowed') {
-          showToast('Firebase 콘솔 > Authentication에서 [익명 로그인]을 켜주세요.', 'error');
-        } else if (err.code === 'auth/unauthorized-domain') {
-          showToast('Firebase 콘솔 > 승인된 도메인에 현재 주소를 추가해 주세요.', 'error');
-        } else {
-          showToast('인증 연결 오류: ' + (err.message || err.code), 'error');
-        }
-      }
-    }
-
-    // 실시간 행사 구독
-    function subscribeEvents() {
-      if (!currentUser) return;
-      const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', 'events');
-
-      onSnapshot(eventsCol, async (snapshot) => {
-        const list = [];
-        snapshot.forEach(docSnap => list.push({ id: docSnap.id, ...docSnap.data() }));
-        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-        state.events = list;
-
-        if (state.isInitialLoad && state.events.length === 0) {
-          state.isInitialLoad = false;
-          await seedInitialSampleEvent();
-          return;
-        }
-
-        state.isInitialLoad = false;
-
-        if (!state.selectedEventId || !state.events.find(e => e.id === state.selectedEventId)) {
-          state.selectedEventId = state.events.length > 0 ? state.events[0].id : null;
-          if (state.selectedEventId) subscribeLogs(state.selectedEventId);
-        }
-
-        renderApp();
-      }, (error) => {
-        console.error("행사 구독 오류:", error);
-        state.isInitialLoad = false;
-        renderApp();
-        showToast('Firestore 권한 또는 네트워크 상태를 확인해 주세요.', 'error');
-      });
-    }
-
-    function subscribeLogs(eventId) {
-      if (state.unsubscribeLogs) state.unsubscribeLogs();
-      if (!currentUser || !eventId) {
-        state.workLogs = [];
-        return;
-      }
-      const logsCol = collection(db, 'artifacts', appId, 'public', 'data', `workLogs_${eventId}`);
-      state.unsubscribeLogs = onSnapshot(logsCol, (snapshot) => {
-        const logs = [];
-        snapshot.forEach(d => logs.push({ id: d.id, ...d.data() }));
-        logs.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-        state.workLogs = logs;
-        if (state.screenStep === 'workspace') {
-          if (state.mode === 'admin' && state.adminTab === 'settlement') renderSettlementTab();
-          if (state.mode === 'staff') renderStaffMyLogs();
-        }
-      });
-    }
-
-    async function seedInitialSampleEvent() {
-      if (!currentUser) return;
-      const sample = {
-        clientName: '전주시 문화관광재단',
-        eventName: '2026 전주 전통문화 페스티벌',
-        location: '전주',
-        prepStartDate: '2026-12-10',
-        prepEndDate: '2026-12-11',
-        eventStartDate: '2026-12-12',
-        eventEndDate: '2026-12-13',
-        revenue: 15000000,
-        depositDate: '2026-12-20',
-        accountHolder: '(주)이미유스튜디오',
-        todosByDate: {
-          '2026-12-10': '무대 트러스 및 음향/조명 반입 체크, 현장 동선 점검',
-          '2026-12-11': '리허설 진행 및 출연진 대기실 세팅',
-          '2026-12-12': '개막식 본행사 운영 및 VIP 의전',
-          '2026-12-13': '폐막 공연 운영 및 장비 철수 마감'
-        },
-        staffByDate: {
-          '2026-12-12': [
-            { id: 'stf_1', name: '김민수', role: '디렉터', payType: '디렉팅 수당', rate: 700000 },
-            { id: 'stf_2', name: '이지은', role: '파트너스', payType: '일당', rate: 200000 },
-            { id: 'stf_3', name: '박현우', role: '일용직', payType: '시급', rate: 15000 }
-          ]
-        },
-        createdAt: Date.now()
-      };
-      try {
-        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'events'), sample);
-      } catch (e) {
-        console.error("샘플 생성 오류:", e);
-      }
-    }
-
-    // =========================================================================
-    // 핵심 화면 전환 및 렌더링 컨트롤러
-    // =========================================================================
-    function renderApp() {
-      const loadingScreen = document.getElementById('loading-screen');
-      const globalHeader = document.getElementById('global-header');
-      const landingView = document.getElementById('landing-view');
-      const eventHubView = document.getElementById('event-hub-view');
-      const adminView = document.getElementById('admin-view');
-      const staffView = document.getElementById('staff-view');
-
-      if (state.isInitialLoad) {
-        loadingScreen.classList.remove('hidden');
-        globalHeader.classList.add('hidden');
-        landingView.classList.add('hidden');
-        eventHubView.classList.add('hidden');
-        adminView.classList.add('hidden');
-        staffView.classList.add('hidden');
-        return;
-      }
-
-      loadingScreen.classList.add('hidden');
-      renderEventSelector();
-
-      // 1단계: 첫 화면 (관리자 모드 / 스태프 모드 선택)
-      if (state.screenStep === 'landing') {
-        globalHeader.classList.add('hidden');
-        landingView.classList.remove('hidden');
-        eventHubView.classList.add('hidden');
-        adminView.classList.add('hidden');
-        staffView.classList.add('hidden');
-        return;
-      }
-
-      // 2단계 이후: 상단 헤더 표시
-      globalHeader.classList.remove('hidden');
-      landingView.classList.add('hidden');
-      updateModeHeaderButtons();
-
-      // 2단계: 행사 선택 허브 (저장된 행사 불러오기 vs 새 행사 입력)
-      if (state.screenStep === 'hub') {
-        eventHubView.classList.remove('hidden');
-        adminView.classList.add('hidden');
-        staffView.classList.add('hidden');
-        renderEventHub();
-        return;
-      }
-
-      // 3단계: 선택된 행사 작업 화면 (관리자 대시보드 or 스태프 화면)
-      eventHubView.classList.add('hidden');
-      if (state.mode === 'admin') {
-        adminView.classList.remove('hidden');
-        staffView.classList.add('hidden');
-        renderAdminView();
-      } else {
-        adminView.classList.add('hidden');
-        staffView.classList.remove('hidden');
-        renderStaffView();
-      }
-    }
-
-    function updateModeHeaderButtons() {
-      const adminBtn = document.getElementById('mode-admin-btn');
-      const staffBtn = document.getElementById('mode-staff-btn');
-      const headerNewBtn = document.getElementById('header-new-event-btn');
-
-      if (state.mode === 'admin') {
-        adminBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-blue-600 shadow-xs';
-        staffBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
-        headerNewBtn.classList.remove('hidden');
-      } else {
-        staffBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-emerald-600 shadow-xs';
-        adminBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
-        headerNewBtn.classList.add('hidden');
-      }
-    }
-
-    function renderEventSelector() {
-      const sel = document.getElementById('event-selector');
-      if (state.events.length === 0) {
-        sel.innerHTML = `<option value="">저장된 행사 없음</option>`;
-        return;
-      }
-      sel.innerHTML = state.events.map(ev =>
-        `<option value="${ev.id}" ${ev.id === state.selectedEventId ? 'selected' : ''}>[${escapeHtml(ev.clientName)}] ${escapeHtml(ev.eventName)}</option>`
-      ).join('');
-    }
-
-    // 2단계 허브 화면 렌더링
-    function renderEventHub() {
-      const isAdmin = state.mode === 'admin';
-      const roleBadge = document.getElementById('hub-role-badge');
-      const titleEl = document.getElementById('hub-title');
-      const subtitleEl = document.getElementById('hub-subtitle');
-      const createBtn = document.getElementById('hub-create-btn');
-      const countEl = document.getElementById('hub-event-count');
-      const listEl = document.getElementById('hub-event-list');
-
-      if (isAdmin) {
-        roleBadge.textContent = '관리자 모드';
-        roleBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-700';
-        titleEl.textContent = '저장된 행사를 불러오거나 새 행사를 입력하세요';
-        subtitleEl.textContent = '기존 행사를 선택하면 일정·인력 배정 및 정산 대시보드로 이동합니다.';
-        createBtn.classList.remove('hidden');
-      } else {
-        roleBadge.textContent = '스태프 모드';
-        roleBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700';
-        titleEl.textContent = '참여 중인 행사를 불러와 주세요';
-        subtitleEl.textContent = '행사를 선택한 다음 본인의 이름을 선택해 출퇴근 및 경비 내역을 입력할 수 있습니다.';
-        createBtn.classList.add('hidden');
-      }
-
-      countEl.textContent = state.events.length;
-
-      if (state.events.length === 0) {
-        listEl.innerHTML = `
-          <div class="md:col-span-2 bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
-            <p class="text-slate-600 font-semibold mb-1">현재 저장된 행사가 없습니다.</p>
-            <p class="text-xs text-slate-400 mb-4">${isAdmin ? '우측 상단 [새 행사 입력하기] 버튼을 눌러 첫 행사를 등록해 주세요.' : '관리자가 행사를 등록하면 이곳에 목록이 표시됩니다.'}</p>
-            ${isAdmin ? `<button onclick="openNewEventModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl transition"><i class="fa-solid fa-plus mr-1"></i>새 행사 입력하기</button>` : ''}
-          </div>
-        `;
-        return;
-      }
-
-      listEl.innerHTML = state.events.map(ev => {
-        const isLocal = isNonSeoulLocation(ev.location);
-        const hoverBorder = isAdmin ? 'hover:border-blue-500 hover:bg-blue-50/30' : 'hover:border-emerald-500 hover:bg-emerald-50/30';
-        const linkColor = isAdmin ? 'text-blue-600' : 'text-emerald-600';
-
-        return `
-          <div onclick="enterEventWorkspace('${ev.id}')" class="cursor-pointer bg-white border border-slate-200 ${hoverBorder} rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-4">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">${escapeHtml(ev.clientName)}</span>
-                <span class="px-2.5 py-0.5 ${isLocal ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-50 text-slate-600 border border-slate-200'} rounded-md text-xs font-medium">
-                  <i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(ev.location)}
-                </span>
-              </div>
-              <h4 class="text-lg font-bold text-slate-900">${escapeHtml(ev.eventName)}</h4>
-              <div class="text-xs text-slate-500 mt-2 space-y-1">
-                <div><i class="fa-regular fa-calendar mr-1.5 text-slate-400"></i>준비기간: ${ev.prepStartDate || '-'} ~ ${ev.prepEndDate || '-'}</div>
-                <div><i class="fa-solid fa-flag-checkered mr-1.5 text-slate-400"></i>행사기간: ${ev.eventStartDate || '-'} ~ ${ev.eventEndDate || '-'}</div>
-              </div>
-            </div>
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-              <span class="text-xs text-slate-400">${isAdmin ? `매출액: ${formatCurrency(ev.revenue)}` : '클릭하여 본인 이름 선택'}</span>
-              <span class="text-xs font-bold ${linkColor} flex items-center gap-1">
-                <span>행사 불러오기</span>
-                <i class="fa-solid fa-chevron-right"></i>
-              </span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // 네비게이션 핸들러
-    window.goToLanding = function() {
-      state.screenStep = 'landing';
-      renderApp();
-    };
-
-    window.selectRole = function(mode) {
-      state.mode = mode;
-      state.screenStep = 'hub';
-      state.selectedStaffName = '';
-      renderApp();
-    };
-
-    window.backToEventHub = function() {
-      state.screenStep = 'hub';
-      state.selectedStaffName = '';
-      renderApp();
-    };
-
-    window.enterEventWorkspace = function(eventId) {
-      state.selectedEventId = eventId;
-      state.selectedStaffName = '';
-      state.screenStep = 'workspace';
-      subscribeLogs(eventId);
-      renderApp();
-    };
-
-    window.handleEventChange = function(eventId) {
-      if (!eventId) return;
-      enterEventWorkspace(eventId);
-    };
-
-    window.copyShareLink = function() {
-      const url = window.location.href;
-      const text = `[EventPay Pro 행사 일정/정산 공유]\n접속 후 [스태프 모드]를 선택하고 참여 중인 행사를 불러와 본인의 출퇴근 및 경비를 입력해 주세요.\n링크: ${url}`;
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      showToast('스태프 공유 안내와 링크가 클립보드에 복사되었습니다.');
-    };
-
-    // =========================================================================
-    // 관리자 뷰 렌더링 & 로직
-    // =========================================================================
-    function renderAdminView() {
-      const ev = getCurrentEvent();
-      if (!ev) return;
-
-      document.getElementById('admin-badge-client').textContent = ev.clientName;
-      document.getElementById('admin-badge-location').textContent = `지역: ${ev.location}`;
-      document.getElementById('admin-header-title').textContent = ev.eventName;
-      document.getElementById('admin-header-dates').textContent =
-        `준비기간: ${ev.prepStartDate} ~ ${ev.prepEndDate}  |  행사일자: ${ev.eventStartDate} ~ ${ev.eventEndDate}`;
-
-      // 탭 버튼 상태
-      ['info', 'schedule', 'settlement'].forEach(t => {
-        const btn = document.getElementById(`tab-btn-${t}`);
-        const panel = document.getElementById(`admin-tab-${t}`);
-        if (state.adminTab === t) {
-          btn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-600 shadow-xs transition';
-          panel.classList.remove('hidden');
-        } else {
-          btn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
-          panel.classList.add('hidden');
-        }
-      });
-
-      if (state.adminTab === 'info') renderAdminInfoTab(ev);
-      if (state.adminTab === 'schedule') renderAdminScheduleTab(ev);
-      if (state.adminTab === 'settlement') renderSettlementTab();
-    }
-
-    window.switchAdminTab = function(tab) {
-      state.adminTab = tab;
-      renderAdminView();
-    };
-
+// ... existing code ... -->
     function renderAdminInfoTab(ev) {
       document.getElementById('info-clientName').value = ev.clientName || '';
       document.getElementById('info-eventName').value = ev.eventName || '';
@@ -1104,7 +714,7 @@
       document.getElementById('info-prepEndDate').value = ev.prepEndDate || '';
       document.getElementById('info-eventStartDate').value = ev.eventStartDate || '';
       document.getElementById('info-eventEndDate').value = ev.eventEndDate || '';
-      document.getElementById('info-revenue').value = ev.revenue || 0;
+      document.getElementById('info-revenue').value = ev.revenue ? Number(ev.revenue).toLocaleString('ko-KR') : '';
       document.getElementById('info-depositDate').value = ev.depositDate || '';
       document.getElementById('info-accountHolder').value = ev.accountHolder || '';
     }
@@ -1122,7 +732,7 @@
         prepEndDate: document.getElementById('info-prepEndDate').value,
         eventStartDate: document.getElementById('info-eventStartDate').value,
         eventEndDate: document.getElementById('info-eventEndDate').value,
-        revenue: Number(document.getElementById('info-revenue').value) || 0,
+        revenue: parseFormattedNumber(document.getElementById('info-revenue').value),
         depositDate: document.getElementById('info-depositDate').value,
         accountHolder: document.getElementById('info-accountHolder').value.trim()
       };
@@ -1135,557 +745,7 @@
         showToast('저장 중 오류가 발생했습니다.', 'error');
       }
     };
-
-    window.deleteCurrentEvent = async function() {
-      const ev = getCurrentEvent();
-      if (!ev || !currentUser) return;
-      try {
-        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id));
-        state.selectedEventId = null;
-        state.screenStep = 'hub';
-        showToast('행사가 삭제되었습니다.');
-      } catch (err) {
-        console.error(err);
-        showToast('삭제 중 오류가 발생했습니다.', 'error');
-      }
-    };
-
-    // 날짜별 할 일 & 인력 배정 탭 렌더링
-    function renderAdminScheduleTab(ev) {
-      const dates = getUnifiedEventDates(ev);
-      const isNonSeoul = isNonSeoulLocation(ev.location);
-
-      document.getElementById('schedule-location-label').textContent = ev.location || '미지정';
-      document.getElementById('schedule-perdiem-status').textContent = isNonSeoul
-        ? '서울 외 지역이므로 일용직을 제외한 디렉터/파트너스에게 일비 30,000원이 자동 합산됩니다.'
-        : '서울 지역이므로 별도 지방 일비(30,000원)가 발생하지 않습니다.';
-
-      const container = document.getElementById('schedule-days-container');
-      if (dates.length === 0) {
-        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">행사준비기간 또는 행사일자를 먼저 설정해 주세요.</div>`;
-        return;
-      }
-
-      const todosByDate = ev.todosByDate || {};
-      const staffByDate = ev.staffByDate || {};
-
-      container.innerHTML = dates.map(dObj => {
-        const dStr = dObj.date;
-        const todoVal = todosByDate[dStr] || '';
-        const assignedList = staffByDate[dStr] || [];
-
-        const phaseBadges = dObj.phases.map(p =>
-          p === '행사일자'
-            ? `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-700">행사일자</span>`
-            : `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-amber-100 text-amber-800">준비기간</span>`
-        ).join(' ');
-
-        const assignedHtml = assignedList.length === 0
-          ? `<p class="text-xs text-slate-400 py-2">배정된 인력이 없습니다. 아래에서 추가해 주세요.</p>`
-          : assignedList.map(stf => {
-              const perDiem = (isNonSeoul && stf.role !== '일용직') ? 30000 : 0;
-              return `
-                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-bold text-slate-900">${escapeHtml(stf.name)}</span>
-                    <span class="px-2 py-0.5 rounded-md text-xs font-semibold ${
-                      stf.role === '디렉터' ? 'bg-purple-100 text-purple-700' :
-                      stf.role === '파트너스' ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-700'
-                    }">${escapeHtml(stf.role)}</span>
-                    <span class="text-slate-600 font-medium">${escapeHtml(stf.payType)}: <strong>${formatCurrency(stf.rate)}</strong></span>
-                    ${perDiem > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">+ 일비 30,000원</span>` : ''}
-                  </div>
-                  <button onclick="removeAssignedStaff('${dStr}', '${stf.id}')" class="text-slate-400 hover:text-red-600 px-2 py-1 rounded-lg transition" title="삭제">
-                    <i class="fa-solid fa-trash-can"></i>
-                  </button>
-                </div>
-              `;
-            }).join('');
-
-        return `
-          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div class="flex items-center gap-2.5">
-                <span class="text-base font-extrabold text-slate-900">${dStr} (${dObj.dayName})</span>
-                ${phaseBadges}
-              </div>
-            </div>
-
-            <!-- 날짜별 해야 할 일 -->
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">해야 할 일 (스태프 화면에 공유됨)</label>
-              <div class="flex gap-2">
-                <input type="text" id="todo-input-${dStr}" value="${escapeHtml(todoVal)}" placeholder="해당 날짜의 주요 업무 및 체크리스트를 입력하세요" class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-                <button onclick="saveDateTodo('${dStr}')" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition shrink-0">저장</button>
-              </div>
-            </div>
-
-            <!-- 인력 배정 목록 및 추가 폼 -->
-            <div class="pt-2">
-              <label class="block text-xs font-bold text-slate-700 mb-2">근무 인력 배정 및 인건비 설정</label>
-              <div class="space-y-2 mb-3">${assignedHtml}</div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
-                <input type="text" id="stf-name-${dStr}" placeholder="이름 (예: 홍길동)" class="sm:col-span-3 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm outline-none" />
-                <select id="stf-role-${dStr}" class="sm:col-span-2 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-medium outline-none">
-                  <option value="디렉터">디렉터</option>
-                  <option value="파트너스">파트너스</option>
-                  <option value="일용직">일용직</option>
-                </select>
-                <select id="stf-paytype-${dStr}" onchange="updateRateOptions('${dStr}')" class="sm:col-span-3 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-medium outline-none">
-                  <option value="디렉팅 수당">디렉팅 수당</option>
-                  <option value="일당">일당</option>
-                  <option value="시급">시급</option>
-                </select>
-                <select id="stf-rate-${dStr}" class="sm:col-span-2 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-bold text-blue-700 outline-none">
-                  <option value="700000">정규모 700,000원</option>
-                  <option value="500000">소규모 500,000원</option>
-                </select>
-                <button onclick="addAssignedStaff('${dStr}')" class="sm:col-span-2 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
-                  <i class="fa-solid fa-plus mr-1"></i>배정
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.updateRateOptions = function(dStr) {
-      const payType = document.getElementById(`stf-paytype-${dStr}`).value;
-      const rateSel = document.getElementById(`stf-rate-${dStr}`);
-      if (payType === '디렉팅 수당') {
-        rateSel.innerHTML = `
-          <option value="700000">정규모 700,000원</option>
-          <option value="500000">소규모 500,000원</option>
-        `;
-      } else if (payType === '일당') {
-        rateSel.innerHTML = `
-          <option value="100000">100,000원</option>
-          <option value="150000">150,000원</option>
-          <option value="200000">200,000원</option>
-          <option value="500000">500,000원</option>
-          <option value="700000">700,000원</option>
-        `;
-      } else {
-        rateSel.innerHTML = `
-          <option value="13000">시급 13,000원</option>
-          <option value="15000">시급 15,000원</option>
-        `;
-      }
-    };
-
-    window.saveDateTodo = async function(dStr) {
-      const ev = getCurrentEvent();
-      if (!ev || !currentUser) return;
-      const val = document.getElementById(`todo-input-${dStr}`).value.trim();
-      const updatedTodos = { ...(ev.todosByDate || {}), [dStr]: val };
-      try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { todosByDate: updatedTodos });
-        showToast(`${dStr} 할 일이 저장되었습니다.`);
-      } catch (err) {
-        console.error(err);
-        showToast('저장 중 오류가 발생했습니다.', 'error');
-      }
-    };
-
-    window.addAssignedStaff = async function(dStr) {
-      const ev = getCurrentEvent();
-      if (!ev || !currentUser) return;
-      const name = document.getElementById(`stf-name-${dStr}`).value.trim();
-      if (!name) {
-        showToast('배정할 인원의 성명을 입력해 주세요.', 'error');
-        return;
-      }
-      const role = document.getElementById(`stf-role-${dStr}`).value;
-      const payType = document.getElementById(`stf-paytype-${dStr}`).value;
-      const rate = Number(document.getElementById(`stf-rate-${dStr}`).value);
-
-      const staffByDate = { ...(ev.staffByDate || {}) };
-      const currentList = [...(staffByDate[dStr] || [])];
-      currentList.push({
-        id: 'stf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        name, role, payType, rate
-      });
-      staffByDate[dStr] = currentList;
-
-      try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
-        showToast(`${name}님이 ${dStr} 일정에 배정되었습니다.`);
-      } catch (err) {
-        console.error(err);
-        showToast('인력 배정 중 오류가 발생했습니다.', 'error');
-      }
-    };
-
-    window.removeAssignedStaff = async function(dStr, staffId) {
-      const ev = getCurrentEvent();
-      if (!ev || !currentUser) return;
-      const staffByDate = { ...(ev.staffByDate || {}) };
-      staffByDate[dStr] = (staffByDate[dStr] || []).filter(s => s.id !== staffId);
-      try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
-        showToast('배정 인력이 삭제되었습니다.');
-      } catch (err) {
-        console.error(err);
-        showToast('삭제 중 오류가 발생했습니다.', 'error');
-      }
-    };
-
-    // =========================================================================
-    // 정산 및 개인결재 대시보드 계산
-    // =========================================================================
-    function renderSettlementTab() {
-      const ev = getCurrentEvent();
-      if (!ev) return;
-
-      const isNonSeoul = isNonSeoulLocation(ev.location);
-      const staffByDate = ev.staffByDate || {};
-      const personMap = new Map();
-
-      const getOrInitPerson = (name, role = '파트너스') => {
-        if (!personMap.has(name)) {
-          personMap.set(name, {
-            name,
-            role,
-            daysCount: 0,
-            laborPay: 0,
-            perDiemPay: 0,
-            expensePay: 0,
-            details: []
-          });
-        }
-        return personMap.get(name);
-      };
-
-      // 1) 관리자 배정 내역 기준 인건비 및 일비 계산
-      Object.entries(staffByDate).forEach(([dateStr, list]) => {
-        (list || []).forEach(stf => {
-          const p = getOrInitPerson(stf.name, stf.role);
-          p.role = stf.role;
-          p.daysCount += 1;
-
-          // 해당 날짜 스태프 출퇴근 로그 찾기
-          const matchingLog = state.workLogs.find(l => l.date === dateStr && l.staffName === stf.name);
-
-          let dayLabor = 0;
-          if (stf.payType === '시급') {
-            const hrs = matchingLog ? calculateHours(matchingLog.startTime, matchingLog.endTime) : 0;
-            dayLabor = Math.round(stf.rate * hrs);
-            p.details.push(`${dateStr} 시급(${hrs}h)`);
-          } else {
-            dayLabor = stf.rate;
-            p.details.push(`${dateStr} ${stf.payType}`);
-          }
-
-          p.laborPay += dayLabor;
-          if (isNonSeoul && stf.role !== '일용직') {
-            p.perDiemPay += 30000;
-          }
-        });
-      });
-
-      // 2) 스태프 제출 경비 및 미배정 추가 근무 반영
-      state.workLogs.forEach(log => {
-        const p = getOrInitPerson(log.staffName, log.role || '파트너스');
-        const expSum = (Number(log.transport) || 0) + (Number(log.taxi) || 0) +
-                       (Number(log.meal) || 0) + (Number(log.snack) || 0) +
-                       (Number(log.lodging) || 0) + (Number(log.etc) || 0);
-        p.expensePay += expSum;
-      });
-
-      const persons = Array.from(personMap.values());
-      const totalLabor = persons.reduce((acc, p) => acc + p.laborPay, 0);
-      const totalPerDiem = persons.reduce((acc, p) => acc + p.perDiemPay, 0);
-      const totalExpense = persons.reduce((acc, p) => acc + p.expensePay, 0);
-      const grandTotalPay = totalLabor + totalPerDiem + totalExpense;
-      const revenue = Number(ev.revenue) || 0;
-      const netProfit = revenue - grandTotalPay;
-
-      // KPI 카드 렌더링
-      document.getElementById('settlement-kpi-cards').innerHTML = `
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-          <p class="text-xs font-bold text-slate-500">행사 매출액</p>
-          <p class="text-xl font-extrabold text-slate-900 mt-1">${formatCurrency(revenue)}</p>
-          <p class="text-xs text-slate-400 mt-1">입금예정: ${ev.depositDate || '미정'}</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-          <p class="text-xs font-bold text-slate-500">총 인건비 + 지방일비</p>
-          <p class="text-xl font-extrabold text-blue-600 mt-1">${formatCurrency(totalLabor + totalPerDiem)}</p>
-          <p class="text-xs text-slate-400 mt-1">일비 합계: ${formatCurrency(totalPerDiem)}</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-          <p class="text-xs font-bold text-slate-500">스태프 경비 청구합계</p>
-          <p class="text-xl font-extrabold text-emerald-600 mt-1">${formatCurrency(totalExpense)}</p>
-          <p class="text-xs text-slate-400 mt-1">교통·식대·숙박·기타</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-          <p class="text-xs font-bold text-slate-500">총 지출 / 예상 순수익</p>
-          <p class="text-xl font-extrabold ${netProfit >= 0 ? 'text-slate-900' : 'text-red-600'} mt-1">${formatCurrency(netProfit)}</p>
-          <p class="text-xs text-slate-400 mt-1">총 지출: ${formatCurrency(grandTotalPay)}</p>
-        </div>
-      `;
-
-      // 개인별 정산 테이블
-      const tbody = document.getElementById('settlement-person-tbody');
-      if (persons.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">배정된 인력이나 제출된 근무/경비 내역이 없습니다.</td></tr>`;
-      } else {
-        tbody.innerHTML = persons.map(p => {
-          const finalTotal = p.laborPay + p.perDiemPay + p.expensePay;
-          return `
-            <tr class="hover:bg-slate-50/80">
-              <td class="py-3.5 px-4">
-                <div class="font-bold text-slate-900">${escapeHtml(p.name)}</div>
-                <div class="text-xs text-slate-500">${escapeHtml(p.role)}</div>
-              </td>
-              <td class="py-3.5 px-4 text-right font-medium text-slate-700">${p.daysCount}일</td>
-              <td class="py-3.5 px-4 text-right font-medium text-slate-800">${formatCurrency(p.laborPay)}</td>
-              <td class="py-3.5 px-4 text-right font-medium text-amber-700">${formatCurrency(p.perDiemPay)}</td>
-              <td class="py-3.5 px-4 text-right font-medium text-emerald-700">${formatCurrency(p.expensePay)}</td>
-              <td class="py-3.5 px-4 text-right font-extrabold text-blue-700">${formatCurrency(finalTotal)}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      // 상세 로그 테이블
-      const logsTbody = document.getElementById('settlement-logs-tbody');
-      if (state.workLogs.length === 0) {
-        logsTbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400 text-sm">스태프가 입력한 출퇴근 및 경비 내역이 아직 없습니다.</td></tr>`;
-      } else {
-        logsTbody.innerHTML = state.workLogs.map(l => {
-          const hrs = calculateHours(l.startTime, l.endTime);
-          return `
-            <tr class="hover:bg-slate-50/80">
-              <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${l.date}</td>
-              <td class="py-3 px-4 whitespace-nowrap"><strong>${escapeHtml(l.staffName)}</strong> <span class="text-xs text-slate-500">(${escapeHtml(l.role)})</span></td>
-              <td class="py-3 px-4 whitespace-nowrap text-slate-700">${l.startTime} ~ ${l.endTime} <span class="text-xs font-bold text-blue-600">(${hrs}h)</span></td>
-              <td class="py-3 px-4 text-right">${(Number(l.transport) || 0).toLocaleString()}</td>
-              <td class="py-3 px-4 text-right">${(Number(l.taxi) || 0).toLocaleString()}</td>
-              <td class="py-3 px-4 text-right">${(Number(l.meal) || 0).toLocaleString()}</td>
-              <td class="py-3 px-4 text-right">${(Number(l.snack) || 0).toLocaleString()}</td>
-              <td class="py-3 px-4 text-right">${(Number(l.lodging) || 0).toLocaleString()}</td>
-              <td class="py-3 px-4 text-right">${(Number(l.etc) || 0).toLocaleString()}</td>
-              <td class="py-3 px-4 text-slate-600 max-w-xs truncate">${escapeHtml(l.memo || '-')}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-    }
-
-    // =========================================================================
-    // 스태프 뷰 (디렉터 / 파트너 / 일용직) 렌더링 & 로직
-    // =========================================================================
-    function renderStaffView() {
-      const ev = getCurrentEvent();
-      if (!ev) return;
-
-      document.getElementById('staff-event-title').textContent = ev.eventName;
-      document.getElementById('staff-event-location').textContent = `장소: ${ev.location}`;
-      document.getElementById('staff-event-period').textContent =
-        `준비기간: ${ev.prepStartDate} ~ ${ev.prepEndDate}  |  행사일자: ${ev.eventStartDate} ~ ${ev.eventEndDate}`;
-
-      // 배정된 인원 + 기존 로그 작성자 이름 추출
-      const nameSet = new Set();
-      Object.values(ev.staffByDate || {}).forEach(list => {
-        (list || []).forEach(s => { if (s.name) nameSet.add(s.name); });
-      });
-      state.workLogs.forEach(l => { if (l.staffName) nameSet.add(l.staffName); });
-
-      const sel = document.getElementById('staff-name-select');
-      const names = Array.from(nameSet);
-      sel.innerHTML = `<option value="">-- 본인 이름을 선택하세요 --</option>` +
-        names.map(n => `<option value="${escapeHtml(n)}" ${n === state.selectedStaffName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
-
-      const notice = document.getElementById('staff-unselected-notice');
-      const content = document.getElementById('staff-workspace-content');
-
-      if (!state.selectedStaffName) {
-        notice.classList.remove('hidden');
-        content.classList.add('hidden');
-        return;
-      }
-
-      notice.classList.add('hidden');
-      content.classList.remove('hidden');
-      document.getElementById('staff-current-user-badge').textContent = state.selectedStaffName;
-
-      // 날짜별 해야 할 일 렌더링
-      const dates = getUnifiedEventDates(ev);
-      const todosByDate = ev.todosByDate || {};
-      const todosContainer = document.getElementById('staff-todos-list');
-
-      if (dates.length === 0) {
-        todosContainer.innerHTML = `<p class="text-xs text-slate-400">등록된 행사 일정이 없습니다.</p>`;
-      } else {
-        todosContainer.innerHTML = dates.map(dObj => {
-          const todoText = todosByDate[dObj.date] || '등록된 상세 업무 공지가 없습니다.';
-          return `
-            <div onclick="selectDateForLog('${dObj.date}')" class="cursor-pointer p-3.5 rounded-xl bg-slate-50 hover:bg-emerald-50/60 border border-slate-200 hover:border-emerald-300 transition">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-xs font-extrabold text-slate-900">${dObj.date} (${dObj.dayName})</span>
-                <span class="text-[11px] font-semibold text-emerald-700">${dObj.phases.join(' · ')}</span>
-              </div>
-              <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(todoText)}</p>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // 날짜 선택 드롭다운 채우기
-      const dateSel = document.getElementById('log-date-select');
-      const prevSelectedDate = dateSel.value;
-      dateSel.innerHTML = dates.map(dObj =>
-        `<option value="${dObj.date}">${dObj.date} (${dObj.dayName}) - ${dObj.phases.join('/')}</option>`
-      ).join('');
-      if (prevSelectedDate && dates.some(d => d.date === prevSelectedDate)) {
-        dateSel.value = prevSelectedDate;
-      }
-
-      // 배정된 직군 자동 세팅
-      let detectedRole = '파트너스';
-      Object.values(ev.staffByDate || {}).forEach(list => {
-        const found = (list || []).find(s => s.name === state.selectedStaffName);
-        if (found) detectedRole = found.role;
-      });
-      document.getElementById('log-role-select').value = detectedRole;
-
-      loadExistingLogForDate();
-      renderStaffMyLogs();
-    }
-
-    window.handleStaffNameSelect = function(name) {
-      state.selectedStaffName = name;
-      renderStaffView();
-    };
-
-    window.applyCustomStaffName = function() {
-      const val = document.getElementById('staff-custom-name').value.trim();
-      if (!val) {
-        showToast('성명을 입력해 주세요.', 'error');
-        return;
-      }
-      state.selectedStaffName = val;
-      document.getElementById('staff-custom-name').value = '';
-      renderStaffView();
-    };
-
-    window.selectDateForLog = function(dateStr) {
-      const dateSel = document.getElementById('log-date-select');
-      dateSel.value = dateStr;
-      loadExistingLogForDate();
-      showToast(`${dateStr} 날짜가 선택되었습니다.`);
-    };
-
-    window.loadExistingLogForDate = function() {
-      const dateStr = document.getElementById('log-date-select').value;
-      const existing = state.workLogs.find(l => l.date === dateStr && l.staffName === state.selectedStaffName);
-
-      if (existing) {
-        document.getElementById('log-role-select').value = existing.role || '파트너스';
-        document.getElementById('log-start-time').value = existing.startTime || '09:00';
-        document.getElementById('log-end-time').value = existing.endTime || '18:00';
-        document.getElementById('exp-transport').value = existing.transport || '';
-        document.getElementById('exp-taxi').value = existing.taxi || '';
-        document.getElementById('exp-meal').value = existing.meal || '';
-        document.getElementById('exp-snack').value = existing.snack || '';
-        document.getElementById('exp-lodging').value = existing.lodging || '';
-        document.getElementById('exp-etc').value = existing.etc || '';
-        document.getElementById('log-memo').value = existing.memo || '';
-      } else {
-        document.getElementById('log-start-time').value = '09:00';
-        document.getElementById('log-end-time').value = '18:00';
-        document.getElementById('exp-transport').value = '';
-        document.getElementById('exp-taxi').value = '';
-        document.getElementById('exp-meal').value = '';
-        document.getElementById('exp-snack').value = '';
-        document.getElementById('exp-lodging').value = '';
-        document.getElementById('exp-etc').value = '';
-        document.getElementById('log-memo').value = '';
-      }
-    };
-
-    window.saveStaffWorkLog = async function(e) {
-      e.preventDefault();
-      const ev = getCurrentEvent();
-      if (!ev || !currentUser || !state.selectedStaffName) return;
-
-      const dateStr = document.getElementById('log-date-select').value;
-      const logDocId = `${dateStr}_${encodeURIComponent(state.selectedStaffName)}`;
-
-      const payload = {
-        date: dateStr,
-        staffName: state.selectedStaffName,
-        role: document.getElementById('log-role-select').value,
-        startTime: document.getElementById('log-start-time').value,
-        endTime: document.getElementById('log-end-time').value,
-        transport: Number(document.getElementById('exp-transport').value) || 0,
-        taxi: Number(document.getElementById('exp-taxi').value) || 0,
-        meal: Number(document.getElementById('exp-meal').value) || 0,
-        snack: Number(document.getElementById('exp-snack').value) || 0,
-        lodging: Number(document.getElementById('exp-lodging').value) || 0,
-        etc: Number(document.getElementById('exp-etc').value) || 0,
-        memo: document.getElementById('log-memo').value.trim(),
-        updatedAt: Date.now()
-      };
-
-      try {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, logDocId), payload);
-        showToast(`${dateStr} 출퇴근 및 경비 내역이 저장되었습니다.`);
-      } catch (err) {
-        console.error(err);
-        showToast('저장 중 오류가 발생했습니다.', 'error');
-      }
-    };
-
-    function renderStaffMyLogs() {
-      const container = document.getElementById('staff-my-logs-list');
-      const myLogs = state.workLogs.filter(l => l.staffName === state.selectedStaffName);
-
-      if (myLogs.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 py-3">아직 저장한 내역이 없습니다.</p>`;
-        return;
-      }
-
-      container.innerHTML = myLogs.map(l => {
-        const hrs = calculateHours(l.startTime, l.endTime);
-        const expSum = (Number(l.transport) || 0) + (Number(l.taxi) || 0) +
-                       (Number(l.meal) || 0) + (Number(l.snack) || 0) +
-                       (Number(l.lodging) || 0) + (Number(l.etc) || 0);
-        return `
-          <div onclick="selectDateForLog('${l.date}')" class="cursor-pointer p-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex flex-wrap items-center justify-between gap-2 transition">
-            <div>
-              <span class="text-xs font-extrabold text-slate-900 mr-2">${l.date}</span>
-              <span class="text-xs text-slate-600">${l.startTime} ~ ${l.endTime} (${hrs}시간)</span>
-              ${l.memo ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(l.memo)}</p>` : ''}
-            </div>
-            <div class="text-right">
-              <span class="text-xs font-bold text-emerald-700">경비 합계: ${formatCurrency(expSum)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // =========================================================================
-    // 모달 제어 (새 행사 생성)
-    // =========================================================================
-    window.openNewEventModal = function() {
-      document.getElementById('new-event-modal').classList.remove('hidden');
-    };
-
-    window.closeNewEventModal = function() {
-      document.getElementById('new-event-modal').classList.add('hidden');
-    };
-
-    window.createNewEvent = async function(e) {
-      e.preventDefault();
-      if (!currentUser) {
-        showToast('데이터베이스 연결 중입니다. 잠시 후 다시 시도해 주세요.', 'error');
-        return;
-      }
-
+// ... existing code ... -->
       const newEventData = {
         clientName: document.getElementById('new-clientName').value.trim(),
         eventName: document.getElementById('new-eventName').value.trim(),
@@ -1694,7 +754,7 @@
         prepEndDate: document.getElementById('new-prepEndDate').value,
         eventStartDate: document.getElementById('new-eventStartDate').value,
         eventEndDate: document.getElementById('new-eventEndDate').value,
-        revenue: Number(document.getElementById('new-revenue').value) || 0,
+        revenue: parseFormattedNumber(document.getElementById('new-revenue').value),
         depositDate: document.getElementById('new-depositDate').value,
         accountHolder: document.getElementById('new-accountHolder').value.trim(),
         todosByDate: {},
@@ -1718,7 +778,8 @@
       }
     };
 
-    // 앱 시작
+    // 날짜 입력 향상 기능 활성화 및 앱 시작
+    setupDateInputsEnhancement();
     initApp();
   </script>
 </body>
