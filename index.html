@@ -1,142 +1,17 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>행사 정산 및 인력 관리 시스템 (Event Settlement & HR)</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans KR -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    body {
-      font-family: 'Noto Sans KR', 'Inter', sans-serif;
-      background-color: #f8fafc;
-      color: #1e293b;
-    }
-    /* 커스텀 스크롤바 */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-    .tab-active {
-      border-bottom: 2px solid #2563eb;
-      color: #2563eb;
-      font-weight: 600;
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- 알림 메시지 토스트 (alert 대체) -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- 커스텀 확인 모달 (confirm 대체) -->
-  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 transform transition-all">
-      <div class="flex items-center gap-3 text-amber-600 mb-3">
-        <i class="fa-solid fa-circle-exclamation text-2xl"></i>
-        <h3 class="text-lg font-bold text-slate-900" id="confirm-title">확인</h3>
-      </div>
-      <p class="text-slate-600 text-sm mb-6" id="confirm-message">정말 진행하시겠습니까?</p>
-      <div class="flex justify-end gap-2">
-        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">취소</button>
-        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 transition">확인</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 새 행사 생성 모달 -->
-  <div id="new-event-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
-        <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-calendar-plus text-blue-600 mr-2"></i>새 행사 등록</h3>
-        <button onclick="closeNewEventModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
-      </div>
-      <form id="new-event-form" class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">거래처명 *</label>
-            <input type="text" id="new-clientName" required placeholder="예: (주)미래테크" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">행사명 *</label>
-            <input type="text" id="new-eventName" required placeholder="예: 2026 신제품 런칭쇼" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">행사장소(지역) * <span class="text-blue-600 font-normal">(비서울 일비 자동적용)</span></label>
-            <input type="text" id="new-location" required placeholder="예: 서울 코엑스 / 전주 한옥마을" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">매출액 (원)</label>
-            <input type="number" id="new-revenue" value="10000000" min="0" step="10000" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">행사준비 시작일 *</label>
-            <input type="date" id="new-prepStartDate" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">행사준비 종료일 *</label>
-            <input type="date" id="new-prepEndDate" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">행사 시작일 *</label>
-            <input type="date" id="new-eventStartDate" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">행사 종료일 *</label>
-            <input type="date" id="new-eventEndDate" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">입금예정일</label>
-            <input type="date" id="new-depositDate" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">예금주</label>
-            <input type="text" id="new-accountHolder" placeholder="예: (주)이벤트프로" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
-          <button type="button" onclick="closeNewEventModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">취소</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition">행사 생성하기</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
+<!-- ... existing code ... -->
   <!-- 상단 글로벌 헤더 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+  <header id="global-header" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs hidden">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
         
         <!-- 로고 및 프로젝트 선택기 -->
         <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2 text-blue-600 font-bold text-lg tracking-tight">
+          <button onclick="goToLanding()" title="첫 화면(모드 선택)으로 이동" class="flex items-center gap-2 text-blue-600 font-bold text-lg tracking-tight hover:opacity-80 transition">
             <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs">
               <i class="fa-solid fa-calculator text-sm"></i>
             </div>
             <span>EventPay<span class="text-slate-800 font-extrabold">Pro</span></span>
-          </div>
+          </button>
 
           <div class="h-5 w-[1px] bg-slate-200 hidden sm:block"></div>
 
@@ -145,7 +20,7 @@
             <select id="event-selector" onchange="handleEventChange(this.value)" class="bg-slate-50 border border-slate-200 text-slate-800 text-sm font-semibold rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none min-w-[200px] max-w-[280px] truncate">
               <option value="">행사 로딩 중...</option>
             </select>
-            <button onclick="openNewEventModal()" title="새 행사 추가" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shrink-0 shadow-2xs">
+            <button id="header-new-event-btn" onclick="openNewEventModal()" title="새 행사 추가" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shrink-0 shadow-2xs">
               <i class="fa-solid fa-plus"></i>
               <span class="hidden sm:inline">새 행사</span>
             </button>
@@ -156,14 +31,18 @@
           </div>
         </div>
 
-        <!-- 모드 전환 스위치 (관리자 vs 스태프) -->
-        <div class="flex items-center justify-between md:justify-end gap-3">
-          <div class="bg-slate-100 p-1 rounded-xl flex items-center w-full md:w-auto">
-            <button id="mode-admin-btn" onclick="switchMode('admin')" class="flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-blue-600 shadow-2xs">
+        <!-- 모드 전환 스위치 (관리자 vs 스태프 vs 첫화면) -->
+        <div class="flex items-center justify-between md:justify-end gap-2">
+          <button onclick="goToLanding()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-house"></i>
+            <span>첫 화면</span>
+          </button>
+          <div class="bg-slate-100 p-1 rounded-xl flex items-center flex-1 md:w-auto">
+            <button id="mode-admin-btn" onclick="selectRole('admin')" class="flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-blue-600 shadow-2xs">
               <i class="fa-solid fa-user-tie"></i>
               <span>관리자 모드</span>
             </button>
-            <button id="mode-staff-btn" onclick="switchMode('staff')" class="flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
+            <button id="mode-staff-btn" onclick="selectRole('staff')" class="flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
               <i class="fa-solid fa-id-badge"></i>
               <span>스태프 모드 <span class="text-xs font-normal opacity-80">(디렉터/파트너/일용)</span></span>
             </button>
@@ -178,466 +57,78 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
     
     <!-- 로딩 스피너 -->
-    <div id="loading-screen" class="flex flex-col items-center justify-center py-20">
+    <div id="loading-screen" class="flex flex-col items-center justify-center py-24">
       <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
       <p class="text-slate-500 text-sm font-medium">실시간 행사 데이터를 동기화하고 있습니다...</p>
     </div>
 
-    <!-- 데이터가 없을 때 안내 -->
-    <div id="empty-state" class="hidden text-center py-20 bg-white rounded-2xl border border-slate-200 shadow-2xs">
-      <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl">
-        <i class="fa-regular fa-folder-open"></i>
-      </div>
-      <h3 class="text-lg font-bold text-slate-800 mb-1">등록된 행사가 없습니다</h3>
-      <p class="text-slate-500 text-sm mb-6">새 행사를 등록하여 인력 배정과 실시간 정산을 시작해보세요.</p>
-      <button onclick="openNewEventModal()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
-        <i class="fa-solid fa-plus mr-1.5"></i>첫 번째 행사 등록하기
-      </button>
-    </div>
-
     <!-- ===================================================================== -->
-    <!-- 1. 관리자 모드 (ADMIN VIEW) -->
+    <!-- 0. 첫 화면: 역할 선택 랜딩 뷰 (LANDING VIEW) -->
     <!-- ===================================================================== -->
-    <div id="admin-view" class="hidden space-y-6">
-      
-      <!-- 행사 요약 배너 -->
-      <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <span id="banner-client" class="px-2.5 py-0.5 bg-blue-500/20 border border-blue-400/30 text-blue-300 rounded-md text-xs font-semibold">거래처</span>
-            <span id="banner-location-badge" class="px-2.5 py-0.5 bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 rounded-md text-xs font-semibold">
-              <i class="fa-solid fa-location-dot mr-1"></i><span id="banner-location">지역</span>
-            </span>
-            <span id="banner-allowance-notice" class="px-2.5 py-0.5 bg-amber-500/20 border border-amber-400/30 text-amber-300 rounded-md text-xs font-semibold hidden">
-              <i class="fa-solid fa-coins mr-1"></i>지방 일비(30,000원/일) 자동적용 대상
-            </span>
+    <div id="landing-view" class="hidden max-w-4xl mx-auto py-8 sm:py-16">
+      <div class="text-center mb-10">
+        <div class="inline-flex items-center gap-2.5 text-blue-600 font-bold text-2xl sm:text-3xl tracking-tight mb-3">
+          <div class="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md">
+            <i class="fa-solid fa-calculator text-lg"></i>
           </div>
-          <h1 id="banner-title" class="text-xl sm:text-2xl font-bold tracking-tight">행사명</h1>
-          <p class="text-slate-300 text-xs sm:text-sm mt-1 flex flex-wrap gap-x-4 gap-y-1">
-            <span><i class="fa-regular fa-calendar mr-1.5 text-slate-400"></i>준비기간: <strong id="banner-prep-dates" class="text-white font-medium">-</strong></span>
-            <span><i class="fa-solid fa-flag-checkered mr-1.5 text-slate-400"></i>행사기간: <strong id="banner-event-dates" class="text-white font-medium">-</strong></span>
-          </p>
+          <span>EventPay<span class="text-slate-900 font-extrabold">Pro</span></span>
         </div>
-        <div class="flex items-center gap-3 bg-white/10 backdrop-blur-xs px-4 py-3 rounded-xl border border-white/10 shrink-0">
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-800 mt-2">접속하실 모드를 선택해 주세요</h1>
+        <p class="text-slate-500 text-sm mt-1.5">행사 일정 및 인력 정산 관리 시스템입니다. 역할에 맞는 화면을 선택하여 진행하세요.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 관리자 모드 선택 카드 -->
+        <button onclick="selectRole('admin')" class="group text-left bg-white hover:bg-blue-50/40 border-2 border-slate-200 hover:border-blue-500 rounded-3xl p-7 sm:p-8 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
           <div>
-            <div class="text-xs text-slate-300">계약 매출액</div>
-            <div id="banner-revenue" class="text-lg sm:text-xl font-bold text-white">0원</div>
+            <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center text-2xl mb-5 transition-colors">
+              <i class="fa-solid fa-user-tie"></i>
+            </div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xl font-extrabold text-slate-900">관리자 모드</h2>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-600">총괄 / PM</span>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed mb-6">
+              새 행사를 등록하거나 저장된 행사를 불러와 날짜별 할 일, 인력 배정, 인건비 및 개인결재 정산 내역을 관리합니다.
+            </p>
           </div>
-          <div class="h-8 w-[1px] bg-white/20 mx-1"></div>
+          <div class="flex items-center text-blue-600 font-bold text-sm group-hover:translate-x-1 transition-transform">
+            <span>관리자 모드로 시작하기</span>
+            <i class="fa-solid fa-arrow-right ml-2"></i>
+          </div>
+        </button>
+
+        <!-- 스태프 모드 선택 카드 -->
+        <button onclick="selectRole('staff')" class="group text-left bg-white hover:bg-emerald-50/40 border-2 border-slate-200 hover:border-emerald-500 rounded-3xl p-7 sm:p-8 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between">
           <div>
-            <div class="text-xs text-slate-300">입금예정 / 예금주</div>
-            <div id="banner-deposit" class="text-xs sm:text-sm font-medium text-slate-200">-</div>
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center text-2xl mb-5 transition-colors">
+              <i class="fa-solid fa-id-badge"></i>
+            </div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xl font-extrabold text-slate-900">스태프 모드</h2>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">디렉터 · 파트너 · 일용직</span>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed mb-6">
+              참여 중인 행사를 불러와 본인의 이름을 선택한 후, 날짜별 해야 할 일을 확인하고 출퇴근 시간과 경비 사용내역을 입력합니다.
+            </p>
           </div>
-        </div>
-      </div>
-
-      <!-- 관리자 서브 탭 네비게이션 -->
-      <div class="bg-white rounded-2xl border border-slate-200 px-4 pt-2 shadow-2xs flex overflow-x-auto gap-6">
-        <button onclick="switchAdminSubTab('settlement')" id="subtab-btn-settlement" class="py-3 text-sm whitespace-nowrap tab-active flex items-center gap-2">
-          <i class="fa-solid fa-file-invoice-dollar"></i>
-          <span>정산 및 개인결재 산정 대시보드</span>
-        </button>
-        <button onclick="switchAdminSubTab('schedule')" id="subtab-btn-schedule" class="py-3 text-sm whitespace-nowrap text-slate-500 hover:text-slate-800 font-medium flex items-center gap-2">
-          <i class="fa-solid fa-users-gear"></i>
-          <span>날짜별 할 일 & 인력 배정</span>
-        </button>
-        <button onclick="switchAdminSubTab('info')" id="subtab-btn-info" class="py-3 text-sm whitespace-nowrap text-slate-500 hover:text-slate-800 font-medium flex items-center gap-2">
-          <i class="fa-solid fa-pen-to-square"></i>
-          <span>행사 기본정보 수정</span>
+          <div class="flex items-center text-emerald-600 font-bold text-sm group-hover:translate-x-1 transition-transform">
+            <span>스태프 모드로 시작하기</span>
+            <i class="fa-solid fa-arrow-right ml-2"></i>
+          </div>
         </button>
       </div>
 
-      <!-- [관리자 탭 1] 정산 및 개인결재 산정 대시보드 -->
-      <div id="admin-subtab-settlement" class="space-y-6">
-        
-        <!-- 재무 요약 카드 4개 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
-              <span>총 매출액</span>
-              <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-won-sign"></i></span>
-            </div>
-            <div id="stat-revenue" class="text-2xl font-bold text-slate-900">0원</div>
-            <div class="text-xs text-slate-400 mt-1">계약 기준 총 매출</div>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
-              <span>총 인건비 + 지방일비</span>
-              <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
-            </div>
-            <div id="stat-labor" class="text-2xl font-bold text-indigo-600">0원</div>
-            <div id="stat-labor-sub" class="text-xs text-slate-400 mt-1">인건비 0원 + 일비 0원</div>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
-              <span>총 현장 경비 사용액</span>
-              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-receipt"></i></span>
-            </div>
-            <div id="stat-expense" class="text-2xl font-bold text-amber-600">0원</div>
-            <div class="text-xs text-slate-400 mt-1">교통/식사/숙박/기타 합계</div>
-          </div>
-
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-            <div class="flex items-center justify-between text-slate-500 text-xs font-semibold mb-2">
-              <span>예상 순수익 (마진)</span>
-              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></span>
-            </div>
-            <div id="stat-profit" class="text-2xl font-bold text-emerald-600">0원</div>
-            <div id="stat-profit-rate" class="text-xs text-slate-400 mt-1">수익률 0%</div>
-          </div>
-        </div>
-
-        <!-- 인원별 최종 개인결재 정산표 -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">인원별 최종 정산 및 개인결재 산정표</h2>
-              <p class="text-xs text-slate-500 mt-0.5">관리자 배정 급여, 출퇴근 기록 기반 시급 계산, 지방 일비(비서울 3만원), 스태프 경비 청구액이 자동 합산됩니다.</p>
-            </div>
-            <span class="text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg font-medium self-start sm:self-auto">
-              <i class="fa-solid fa-rotate mr-1"></i>실시간 자동 계산됨
-            </span>
-          </div>
-          
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                  <th class="py-3.5 px-4">성명</th>
-                  <th class="py-3.5 px-4">구분</th>
-                  <th class="py-3.5 px-4">급여 기준</th>
-                  <th class="py-3.5 px-4 text-right">배정일 / 실근무</th>
-                  <th class="py-3.5 px-4 text-right">산출 인건비</th>
-                  <th class="py-3.5 px-4 text-right">지방 일비</th>
-                  <th class="py-3.5 px-4 text-right">경비 합계</th>
-                  <th class="py-3.5 px-4 text-right bg-blue-50/50 text-blue-900">최종 개인결재 금액</th>
-                  <th class="py-3.5 px-4 text-center">상세</th>
-                </tr>
-              </thead>
-              <tbody id="settlement-table-body" class="divide-y divide-slate-100 text-sm">
-                <!-- JS 렌더링 -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- 스태프 제출 출퇴근 및 경비 상세 내역 로그 -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
-          <div class="p-5 border-b border-slate-100">
-            <h2 class="text-base font-bold text-slate-900">스태프 제출 출퇴근 및 경비 사용 상세 내역</h2>
-            <p class="text-xs text-slate-500 mt-0.5">스태프 화면에서 입력한 날짜별 출퇴근 시간과 항목별 영수증 경비 내역입니다.</p>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                  <th class="py-3 px-4">날짜</th>
-                  <th class="py-3 px-4">이름</th>
-                  <th class="py-3 px-4">출퇴근 (근무시간)</th>
-                  <th class="py-3 px-4 text-right">교통(고속/KTX)</th>
-                  <th class="py-3 px-4 text-right">택시</th>
-                  <th class="py-3 px-4 text-right">식사</th>
-                  <th class="py-3 px-4 text-right">간식</th>
-                  <th class="py-3 px-4 text-right">숙박비</th>
-                  <th class="py-3 px-4 text-right">기타</th>
-                  <th class="py-3 px-4 text-right font-bold text-slate-800">경비 소계</th>
-                  <th class="py-3 px-4">메모</th>
-                </tr>
-              </thead>
-              <tbody id="all-logs-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
-                <!-- JS 렌더링 -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
+      <div class="mt-8 text-center">
+        <button onclick="copyShareLink()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 shadow-2xs transition">
+          <i class="fa-solid fa-share-nodes text-emerald-600"></i>
+          <span>스태프에게 공유 링크/안내 복사하기</span>
+        </button>
       </div>
-
-      <!-- [관리자 탭 2] 날짜별 할 일 & 인력 배정 -->
-      <div id="admin-subtab-schedule" class="hidden space-y-6">
-        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-start sm:items-center gap-3">
-            <i class="fa-solid fa-circle-info text-blue-600 text-lg mt-0.5 sm:mt-0"></i>
-            <div class="text-xs sm:text-sm text-blue-900">
-              <strong>자동 일정 생성:</strong> 행사준비기간과 행사일자를 통합한 전체 날짜가 표시됩니다. 각 날짜별 업무(To-Do)와 투입 인력을 지정하세요.
-              <span id="schedule-allowance-hint" class="block sm:inline font-semibold text-blue-700 mt-1 sm:mt-0"></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 날짜별 카드 컨테이너 -->
-        <div id="daily-schedule-container" class="space-y-5">
-          <!-- JS에서 날짜별로 카드 생성 -->
-        </div>
-      </div>
-
-      <!-- [관리자 탭 3] 행사 기본정보 수정 -->
-      <div id="admin-subtab-info" class="hidden">
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs max-w-3xl">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
-            <div>
-              <h2 class="text-lg font-bold text-slate-900">행사 기본정보 및 정산 기준 수정</h2>
-              <p class="text-xs text-slate-500 mt-0.5">행사장소에 '서울'이 포함되지 않으면 디렉터/파트너스에게 일비 30,000원이 자동 적용됩니다.</p>
-            </div>
-            <button type="button" onclick="deleteCurrentEvent()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-semibold transition">
-              <i class="fa-solid fa-trash-can mr-1"></i>행사 삭제
-            </button>
-          </div>
-
-          <form id="edit-event-form" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">거래처명 *</label>
-                <input type="text" id="edit-clientName" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">행사명 *</label>
-                <input type="text" id="edit-eventName" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">행사장소(지역) *</label>
-                <input type="text" id="edit-location" required placeholder="예: 서울 강남구 / 전북 전주시" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">매출액 (원)</label>
-                <input type="number" id="edit-revenue" min="0" step="1000" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">행사준비 시작일 *</label>
-                <input type="date" id="edit-prepStartDate" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">행사준비 종료일 *</label>
-                <input type="date" id="edit-prepEndDate" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">행사 시작일 *</label>
-                <input type="date" id="edit-eventStartDate" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">행사 종료일 *</label>
-                <input type="date" id="edit-eventEndDate" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">입금일자</label>
-                <input type="date" id="edit-depositDate" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">예금주</label>
-                <input type="text" id="edit-accountHolder" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-            </div>
-
-            <div class="pt-4 border-t border-slate-100 flex justify-end">
-              <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
-                <i class="fa-solid fa-check mr-1.5"></i>변경사항 저장하기
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 2. 스태프 모드 (STAFF VIEW - 디렉터, 파트너스, 일용직) -->
-    <!-- ===================================================================== -->
-    <div id="staff-view" class="hidden space-y-6">
-      
-      <!-- 스태프 본인 선택 바 -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">Staff Portal</span>
-          <h1 id="staff-event-title" class="text-xl font-bold text-slate-900 mt-0.5">행사명</h1>
-          <p id="staff-event-meta" class="text-xs text-slate-500 mt-1">장소 및 일정 정보</p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <label class="text-xs font-bold text-slate-700 whitespace-nowrap"><i class="fa-solid fa-user-check text-blue-600 mr-1.5"></i>본인 성명 선택:</label>
-          <select id="staff-name-select" onchange="handleStaffNameChange(this.value)" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none min-w-[160px]">
-            <option value="">-- 이름 선택 --</option>
-          </select>
-          <input type="text" id="staff-custom-name" placeholder="목록에 없으면 직접 입력" onchange="handleCustomStaffName(this.value)" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
-        </div>
-      </div>
-
-      <!-- 이름이 선택되지 않았을 때 안내 -->
-      <div id="staff-unselected-notice" class="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center">
-        <i class="fa-solid fa-hand-pointer text-amber-500 text-2xl mb-2"></i>
-        <h3 class="text-base font-bold text-amber-900">상단에서 본인의 이름을 선택하거나 입력해주세요</h3>
-        <p class="text-xs text-amber-700 mt-1">이름을 선택하면 배정된 일정, 해야 할 일(To-Do), 출퇴근 및 경비 청구 내역을 입력하고 확인할 수 있습니다.</p>
-      </div>
-
-      <!-- 스태프 메인 작업 영역 (이름 선택 시 표시) -->
-      <div id="staff-workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- 좌측(5컬럼): 날짜별 해야 할 일(To-Do) 안내 -->
-        <div class="lg:col-span-5 space-y-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
-              <i class="fa-solid fa-list-check text-blue-600"></i>
-              <span>전체 일정 및 날짜별 해야 할 일</span>
-            </h2>
-            <p class="text-xs text-slate-500 mt-2 mb-4">날짜를 클릭하면 우측 입력 폼에 해당 날짜가 자동 선택됩니다.</p>
-            
-            <div id="staff-todo-list" class="space-y-3 max-h-[620px] overflow-y-auto pr-1">
-              <!-- JS 렌더링 -->
-            </div>
-          </div>
-        </div>
-
-        <!-- 우측(7컬럼): 출퇴근 및 경비 입력 폼 + 내 제출 내역 -->
-        <div class="lg:col-span-7 space-y-6">
-          
-          <!-- 출퇴근 및 경비 입력 카드 -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
-              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                <i class="fa-solid fa-clock text-emerald-600"></i>
-                <span>출퇴근 시간 및 경비 사용내역 입력</span>
-              </h2>
-              <span id="staff-role-badge" class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">스태프</span>
-            </div>
-
-            <form id="staff-log-form" class="space-y-5">
-              <!-- 날짜 및 출퇴근 시간 -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">근무 날짜 선택 *</label>
-                  <select id="log-date" required onchange="loadExistingLogForDate()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
-                    <!-- JS 렌더링 -->
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">출근시간 *</label>
-                  <input type="time" id="log-startTime" value="09:00" required onchange="calculateWorkHoursPreview()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">퇴근시간 *</label>
-                  <input type="time" id="log-endTime" value="18:00" required onchange="calculateWorkHoursPreview()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
-                </div>
-                <div class="sm:col-span-3 flex items-center justify-between pt-2 border-t border-slate-200/60 text-xs">
-                  <span class="text-slate-500">자동 계산 근무시간:</span>
-                  <span id="log-hours-preview" class="font-bold text-blue-600 text-sm">9.0시간</span>
-                </div>
-              </div>
-
-              <!-- 경비 6개 항목 입력 -->
-              <div>
-                <div class="flex items-center justify-between mb-2">
-                  <label class="text-xs font-bold text-slate-700"><i class="fa-solid fa-receipt text-amber-500 mr-1.5"></i>경비 사용내역 입력 (원)</label>
-                  <span id="log-expense-total-preview" class="text-xs font-bold text-amber-600">경비 합계: 0원</span>
-                </div>
-                
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label class="block text-xs text-slate-500 mb-1">교통비 (고속, KTX)</label>
-                    <input type="number" id="exp-transport" min="0" step="100" placeholder="0" oninput="updateExpensePreview()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 outline-none">
-                  </div>
-                  <div>
-                    <label class="block text-xs text-slate-500 mb-1">택시</label>
-                    <input type="number" id="exp-taxi" min="0" step="100" placeholder="0" oninput="updateExpensePreview()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 outline-none">
-                  </div>
-                  <div>
-                    <label class="block text-xs text-slate-500 mb-1">식사</label>
-                    <input type="number" id="exp-meal" min="0" step="100" placeholder="0" oninput="updateExpensePreview()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 outline-none">
-                  </div>
-                  <div>
-                    <label class="block text-xs text-slate-500 mb-1">간식</label>
-                    <input type="number" id="exp-snack" min="0" step="100" placeholder="0" oninput="updateExpensePreview()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 outline-none">
-                  </div>
-                  <div>
-                    <label class="block text-xs text-slate-500 mb-1">숙박비</label>
-                    <input type="number" id="exp-lodging" min="0" step="100" placeholder="0" oninput="updateExpensePreview()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 outline-none">
-                  </div>
-                  <div>
-                    <label class="block text-xs text-slate-500 mb-1">기타 사용내역</label>
-                    <input type="number" id="exp-etc" min="0" step="100" placeholder="0" oninput="updateExpensePreview()" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm text-right font-medium focus:ring-2 focus:ring-blue-500 outline-none">
-                  </div>
-                </div>
-              </div>
-
-              <!-- 메모 -->
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">사용내역 상세 메모 (선택)</label>
-                <input type="text" id="log-memo" placeholder="예: 서울-전주 KTX 왕복, 스태프 3인 중식대 등" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-              </div>
-
-              <div class="pt-2 flex justify-end">
-                <button type="submit" class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-                  <i class="fa-solid fa-cloud-arrow-up"></i>
-                  <span>출퇴근 및 경비 저장하기</span>
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- 내 정산 요약 및 제출 내역 리스트 -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
-              <div>
-                <h3 class="text-base font-bold text-slate-900">나의 제출 내역 및 예상 수령액</h3>
-                <p class="text-xs text-slate-500">관리자 배정 급여와 내가 입력한 근무시간/경비를 합산한 금액입니다.</p>
-              </div>
-              <div class="bg-blue-50 px-4 py-2 rounded-xl border border-blue-100 text-right">
-                <div class="text-[11px] font-semibold text-blue-600">예상 개인결재 합계</div>
-                <div id="staff-my-total-pay" class="text-lg font-extrabold text-blue-900">0원</div>
-              </div>
-            </div>
-
-            <div id="staff-my-logs-list" class="divide-y divide-slate-100 mt-2">
-              <!-- JS 렌더링 -->
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-    </div>
-
-  </main>
-
-  <!-- 개인별 상세 정산 내역 모달 -->
-  <div id="person-detail-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900" id="detail-person-name">홍길동 상세 정산서</h3>
-          <p class="text-xs text-slate-500" id="detail-person-role">구분 및 급여 기준</p>
-        </div>
-        <button onclick="closePersonDetailModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
-      </div>
-      <div id="person-detail-content" class="space-y-4 text-sm">
-        <!-- JS 렌더링 -->
-      </div>
-      <div class="flex justify-end pt-4 border-t border-slate-100 mt-5">
-        <button onclick="closePersonDetailModal()" class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-slate-800 hover:bg-slate-900 transition">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase SDK & Application Script -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // 1. Firebase 초기화 및 인증 설정 (GitHub Pages 및 외부 호스팅용 설정 반영)
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'imyoo-studio-event-1643c';
+    // 1. Firebase 초기화 (사용자 제공 imyoo-studio-event-1643c 프로젝트 설정 적용)
     const defaultFirebaseConfig = {
       apiKey: "AIzaSyDvE9gAeRD5uCYdDkR379t8TnU-OVkOp8s",
       authDomain: "imyoo-studio-event-1643c.firebaseapp.com",
@@ -647,8 +138,298 @@
       appId: "1:183427770770:web:2046021c6ffadbe9b2794b",
       measurementId: "G-24EL05YD02"
     };
-    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
 
-    let app, auth, db;
-    let currentUser = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'imyoo-studio-event';
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : defaultFirebaseConfig;
+
+    let app, db, auth, currentUser = null;
+    try {
+      app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      auth = getAuth(app);
+    } catch (e) {
+      console.error("Firebase 초기화 실패:", e);
+    }
 // ... existing code ... -->
+    // 3. 인증 및 실시간 데이터 구독 시작
+    async function initApp() {
+      // 6초 이상 응답이 없으면 무한 로딩을 방지하고 첫 화면으로 전환
+      const fallbackTimer = setTimeout(() => {
+        if (state.isInitialLoad) {
+          state.isInitialLoad = false;
+          renderApp();
+          showToast('서버 연결이 지연되고 있습니다. Firebase 인증/DB 설정을 확인해 주세요.', 'error');
+        }
+      }, 6000);
+
+      if (!auth || !db) {
+        clearTimeout(fallbackTimer);
+        state.isInitialLoad = false;
+        renderApp();
+        showToast('Firebase 초기화에 실패했습니다.', 'error');
+        return;
+      }
+
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+        clearTimeout(fallbackTimer);
+        subscribeEvents();
+      } catch (err) {
+        clearTimeout(fallbackTimer);
+        console.error("인증 오류:", err);
+        state.isInitialLoad = false;
+        renderApp();
+        if (err.code === 'auth/operation-not-allowed') {
+          showToast('Firebase 콘솔 > Authentication에서 [익명 로그인]을 사용 설정해 주세요.', 'error');
+        } else if (err.code === 'auth/unauthorized-domain') {
+          showToast('Firebase 콘솔 > 승인된 도메인에 jaeyounryoo.github.io를 추가해 주세요.', 'error');
+        } else {
+          showToast('인증 연결 오류: ' + (err.message || err.code), 'error');
+        }
+      }
+    }
+
+    // 행사 목록 실시간 구독
+    function subscribeEvents() {
+      if (!currentUser) return;
+      const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', 'events');
+      
+      onSnapshot(eventsCol, async (snapshot) => {
+        const list = [];
+        snapshot.forEach(docSnap => {
+          list.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        // 최신 생성순 정렬
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        state.events = list;
+
+        // 최초 실행 시 데이터가 하나도 없으면 샘플 행사 자동 생성
+        if (state.isInitialLoad && state.events.length === 0) {
+          state.isInitialLoad = false;
+          await seedInitialSampleEvent();
+          return;
+        }
+
+        state.isInitialLoad = false;
+
+        // 현재 선택된 행사가 없거나 삭제되었다면 첫 번째 행사 지정
+        if (!state.selectedEventId || !state.events.find(e => e.id === state.selectedEventId)) {
+          state.selectedEventId = state.events.length > 0 ? state.events[0].id : null;
+          if (state.selectedEventId) {
+            subscribeLogs(state.selectedEventId);
+          }
+        }
+
+        renderApp();
+      }, (error) => {
+        console.error("행사 데이터 구독 오류:", error);
+        state.isInitialLoad = false;
+        renderApp();
+        if (error.code === 'permission-denied') {
+          showToast('Firestore 권한 오류입니다. Firebase 콘솔에서 보안 규칙을 확인해 주세요.', 'error');
+        } else {
+          showToast('데이터 동기화 중 오류가 발생했습니다.', 'error');
+        }
+      });
+    }
+
+      loadingScreen.classList.add('hidden');
+      renderEventSelector();
+
+      // 1) 첫 화면: 관리자 모드 / 스태프 모드 선택
+      if (state.screenStep === 'landing') {
+        globalHeader.classList.add('hidden');
+        landingView.classList.remove('hidden');
+        eventHubView.classList.add('hidden');
+        emptyState.classList.add('hidden');
+        adminView.classList.add('hidden');
+        staffView.classList.add('hidden');
+        return;
+      }
+
+      // 상단 헤더 표시 및 모드 버튼 스타일 업데이트
+      globalHeader.classList.remove('hidden');
+      landingView.classList.add('hidden');
+      updateModeHeaderButtons();
+
+      // 2) 행사 선택 허브 화면 (관리자: 저장된 행사 불러오기 vs 새 행사 입력 / 스태프: 행사 불러오기)
+      if (state.screenStep === 'hub') {
+        eventHubView.classList.remove('hidden');
+        emptyState.classList.add('hidden');
+        adminView.classList.add('hidden');
+        staffView.classList.add('hidden');
+        renderEventHub();
+        return;
+      }
+
+      // 3) 실제 작업 화면 (workspace)
+      eventHubView.classList.add('hidden');
+
+      if (state.events.length === 0 || !getCurrentEvent()) {
+        emptyState.classList.remove('hidden');
+        adminView.classList.add('hidden');
+        staffView.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      if (state.mode === 'admin') {
+        adminView.classList.remove('hidden');
+        staffView.classList.add('hidden');
+        renderAdminView();
+      } else {
+        adminView.classList.add('hidden');
+        staffView.classList.remove('hidden');
+        renderStaffView();
+      }
+    }
+
+    function updateModeHeaderButtons() {
+      const adminBtn = document.getElementById('mode-admin-btn');
+      const staffBtn = document.getElementById('mode-staff-btn');
+      const headerNewBtn = document.getElementById('header-new-event-btn');
+
+      if (state.mode === 'admin') {
+        adminBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-blue-600 shadow-2xs';
+        staffBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        if (headerNewBtn) headerNewBtn.classList.remove('hidden');
+      } else {
+        staffBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 bg-white text-emerald-600 shadow-2xs';
+        adminBtn.className = 'flex-1 md:flex-initial px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900';
+        if (headerNewBtn) headerNewBtn.classList.add('hidden');
+      }
+    }
+
+    function renderEventHub() {
+      const isAdmin = state.mode === 'admin';
+      const roleBadge = document.getElementById('hub-role-badge');
+      const titleEl = document.getElementById('hub-title');
+      const subtitleEl = document.getElementById('hub-subtitle');
+      const createBtn = document.getElementById('hub-create-btn');
+      const countEl = document.getElementById('hub-event-count');
+      const listEl = document.getElementById('hub-event-list');
+
+      if (isAdmin) {
+        roleBadge.textContent = '관리자 모드';
+        roleBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-700';
+        titleEl.textContent = '저장된 행사를 불러오거나 새 행사를 입력하세요';
+        subtitleEl.textContent = '기존 행사를 선택하면 일정·인력 배정 및 정산 대시보드로 이동합니다.';
+        createBtn.classList.remove('hidden');
+      } else {
+        roleBadge.textContent = '스태프 모드';
+        roleBadge.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700';
+        titleEl.textContent = '참여 중인 행사를 불러와 주세요';
+        subtitleEl.textContent = '행사를 선택한 다음 본인의 이름을 선택해 출퇴근 및 경비 내역을 입력할 수 있습니다.';
+        createBtn.classList.add('hidden');
+      }
+
+      countEl.textContent = state.events.length;
+
+      if (state.events.length === 0) {
+        listEl.innerHTML = `
+          <div class="md:col-span-2 bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+            <p class="text-slate-600 font-semibold mb-1">현재 저장된 행사가 없습니다.</p>
+            <p class="text-xs text-slate-400 mb-4">${isAdmin ? '우측 상단 [새 행사 입력하기] 버튼을 눌러 첫 행사를 등록해 주세요.' : '관리자가 행사를 등록하면 이곳에 목록이 표시됩니다.'}</p>
+            ${isAdmin ? `<button onclick="openNewEventModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl transition"><i class="fa-solid fa-plus mr-1"></i>새 행사 입력하기</button>` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = state.events.map(ev => {
+        const isLocal = isNonSeoulLocation(ev.location);
+        const accentClass = isAdmin
+          ? 'hover:border-blue-500 hover:bg-blue-50/30'
+          : 'hover:border-emerald-500 hover:bg-emerald-50/30';
+        const btnTextClass = isAdmin ? 'text-blue-600' : 'text-emerald-600';
+
+        return `
+          <div onclick="enterEventWorkspace('${ev.id}')" class="cursor-pointer bg-white border border-slate-200 ${accentClass} rounded-2xl p-5 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">${escapeHtml(ev.clientName)}</span>
+                <span class="px-2.5 py-0.5 ${isLocal ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-50 text-slate-600 border border-slate-200'} rounded-md text-xs font-medium">
+                  <i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(ev.location)}
+                </span>
+              </div>
+              <h4 class="text-lg font-bold text-slate-900">${escapeHtml(ev.eventName)}</h4>
+              <div class="text-xs text-slate-500 mt-2 space-y-1">
+                <div><i class="fa-regular fa-calendar mr-1.5 text-slate-400"></i>준비기간: ${ev.prepStartDate || '-'} ~ ${ev.prepEndDate || '-'}</div>
+                <div><i class="fa-solid fa-flag-checkered mr-1.5 text-slate-400"></i>행사기간: ${ev.eventStartDate || '-'} ~ ${ev.eventEndDate || '-'}</div>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-xs text-slate-400">${isAdmin ? `매출액: ${formatCurrency(ev.revenue)}` : '클릭하여 본인 이름 선택'}</span>
+              <span class="text-xs font-bold ${btnTextClass} flex items-center gap-1">
+                <span>행사 불러오기</span>
+                <i class="fa-solid fa-chevron-right"></i>
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 네비게이션 및 모드 전환 핸들러
+    window.goToLanding = function() {
+      state.screenStep = 'landing';
+      renderApp();
+    };
+
+    window.selectRole = function(mode) {
+      state.mode = mode;
+      state.screenStep = 'hub';
+      state.selectedStaffName = '';
+      renderApp();
+    };
+
+    window.backToEventHub = function() {
+      state.screenStep = 'hub';
+      state.selectedStaffName = '';
+      renderApp();
+    };
+
+    window.enterEventWorkspace = function(eventId) {
+      state.selectedEventId = eventId;
+      state.selectedStaffName = '';
+      state.screenStep = 'workspace';
+      subscribeLogs(eventId);
+      renderApp();
+    };
+
+    window.switchMode = function(mode) {
+      selectRole(mode);
+    };
+
+    window.handleEventChange = function(eventId) {
+      if (!eventId) return;
+      state.selectedEventId = eventId;
+      state.selectedStaffName = '';
+      state.screenStep = 'workspace';
+      subscribeLogs(eventId);
+      renderApp();
+    };
+// ... existing code ...
+      try {
+        const docRef = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'events'), newEventData);
+        state.selectedEventId = docRef.id;
+        state.mode = 'admin';
+        state.screenStep = 'workspace';
+        subscribeLogs(docRef.id);
+        closeNewEventModal();
+        showToast('새 행사가 등록되었습니다.');
+        renderApp();
+      } catch (error) {
+        console.error(error);
+        showToast('행사 생성 중 오류가 발생했습니다.', 'error');
+      }
+// ... existing code ...
