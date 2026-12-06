@@ -166,7 +166,7 @@
           <p id="hub-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">기존 행사를 선택하면 관리 대시보드로 이동합니다.</p>
         </div>
 
-        <!-- 관리자 버튼 그룹: 관리자 비밀번호 변경 / 스태프 개인 비밀번호 관리 / 새 행사 입력하기 -->
+        <!-- 관리자 버튼 그룹: 관리자 비밀번호 변경 / 스태프 개인 비밀번호 관리 / 전체 행사 CSV 저장 / 새 행사 입력하기 -->
         <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 shrink-0">
           <button id="hub-admin-pw-btn" onclick="openChangeAdminPwModal()" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-key text-blue-600"></i>
@@ -175,6 +175,10 @@
           <button id="hub-staff-pw-btn" onclick="openStaffPwManageModal()" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-user-shield text-blue-600"></i>
             <span>스태프 개인 비밀번호 관리</span>
+          </button>
+          <button id="hub-export-all-csv-btn" onclick="exportAllHubEventsToCSV()" class="px-4 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>전체 행사 CSV 저장</span>
           </button>
           <button id="hub-create-btn" onclick="openNewEventModal()" class="px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-plus"></i>
@@ -464,43 +468,51 @@
             </div>
 
             <form id="staff-worklog-form" onsubmit="saveStaffWorkLog(event)" class="space-y-5">
-              <!-- 근무 날짜 선택 (본인 근무일만 활성) 및 해당일 수당/일당 표시 -->
+              <!-- 근무 날짜 선택 (본인 근무일만 활성) 및 파트너 일당 표시 -->
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">근무 날짜 선택 (본인 배정 근무일) *</label>
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2">
                   <select id="staff-work-date" onchange="loadExistingLogForDate(this.value)" required class="flex-1 px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
                     <!-- JS 렌더링 -->
                   </select>
-                  <div id="staff-selected-date-pay-badge" class="hidden px-3.5 py-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center justify-center sm:justify-start gap-1.5">
-                    <!-- 선택된 날짜의 수당/일당 정보 렌더링 -->
+                  <div id="staff-selected-date-pay-badge" class="hidden px-3.5 py-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5">
+                    <!-- 파트너 일당 정보 렌더링 -->
                   </div>
                 </div>
               </div>
 
-              <!-- 시급제 인력 전용 출퇴근 시간 입력 (24시간제 & +1 다음날 표시) -->
+              <!-- 시급제 인력 전용 출퇴근 시간 입력 (24시간제 시/분 분리 & +1 다음날 표시) -->
               <div id="staff-hourly-time-section" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3.5">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-blue-900 leading-relaxed">
-                    <i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (24시간제 · 4시간당 30분 휴게시간 자동 제외)
+                    <i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (24시간제 시/분 선택 · 4시간당 30분 휴게시간 자동 제외)
                   </span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">출근시간 (24시간) *</label>
-                    <select id="staff-start-time" onchange="updateWorkTimePreview()" class="w-full px-3.5 py-3 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
-                    </select>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">출근시간 (시 / 분) *</label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <select id="staff-start-hour" onchange="updateWorkTimePreview()" aria-label="출근 시" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                      </select>
+                      <select id="staff-start-min" onchange="updateWorkTimePreview()" aria-label="출근 분" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                      </select>
+                    </div>
                   </div>
                   <div>
                     <div class="flex items-center justify-between mb-1.5">
-                      <label class="block text-xs font-semibold text-slate-700">퇴근시간 (24시간) *</label>
+                      <label class="block text-xs font-semibold text-slate-700">퇴근시간 (시 / 분) *</label>
                       <span id="staff-next-day-badge" class="hidden px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-extrabold">+1 (다음날)</span>
                     </div>
-                    <select id="staff-end-time" onchange="updateWorkTimePreview()" class="w-full px-3.5 py-3 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
-                    </select>
+                    <div class="grid grid-cols-2 gap-2">
+                      <select id="staff-end-hour" onchange="updateWorkTimePreview()" aria-label="퇴근 시" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                      </select>
+                      <select id="staff-end-min" onchange="updateWorkTimePreview()" aria-label="퇴근 분" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                      </select>
+                    </div>
                   </div>
                 </div>
                 <div id="staff-work-hours-preview" class="text-xs font-bold text-blue-800 bg-white/95 rounded-xl px-3.5 py-3 border border-blue-100 leading-relaxed">
-                  출퇴근 시간을 입력하면 실근무시간과 당일 예상 임금이 자동 계산됩니다.
+                  출퇴근 시와 분을 선택하면 실근무시간과 당일 예상 임금이 자동 계산됩니다.
                 </div>
               </div>
 
@@ -729,17 +741,25 @@
 
         <div id="admin-edit-time-section" class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">출근시간 (24시간)</label>
-            <select id="admin-edit-start-time" onchange="updateAdminEditNextDayBadge()" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
-            </select>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">출근시간 (시 / 분)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="admin-edit-start-hour" onchange="updateAdminEditNextDayBadge()" aria-label="수정 출근 시" class="w-full px-2.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+              <select id="admin-edit-start-min" onchange="updateAdminEditNextDayBadge()" aria-label="수정 출근 분" class="w-full px-2.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+            </div>
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs font-bold text-slate-700">퇴근시간 (24시간)</label>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-700">퇴근시간 (시 / 분)</label>
               <span id="admin-edit-next-day-badge" class="hidden px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-extrabold">+1 (다음날)</span>
             </div>
-            <select id="admin-edit-end-time" onchange="updateAdminEditNextDayBadge()" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
-            </select>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="admin-edit-end-hour" onchange="updateAdminEditNextDayBadge()" aria-label="수정 퇴근 시" class="w-full px-2.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+              <select id="admin-edit-end-min" onchange="updateAdminEditNextDayBadge()" aria-label="수정 퇴근 분" class="w-full px-2.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+              </select>
+            </div>
           </div>
         </div>
 
@@ -748,27 +768,27 @@
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">교통비 (고속, KTX)</label>
-              <input type="text" inputmode="numeric" id="admin-edit-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+              <input type="text" inputmode="numeric" id="admin-edit-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">택시</label>
-              <input type="text" inputmode="numeric" id="admin-edit-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+              <input type="text" inputmode="numeric" id="admin-edit-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">식사</label>
-              <input type="text" inputmode="numeric" id="admin-edit-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+              <input type="text" inputmode="numeric" id="admin-edit-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">간식</label>
-              <input type="text" inputmode="numeric" id="admin-edit-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+              <input type="text" inputmode="numeric" id="admin-edit-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">숙박비</label>
-              <input type="text" inputmode="numeric" id="admin-edit-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+              <input type="text" inputmode="numeric" id="admin-edit-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">기타</label>
-              <input type="text" inputmode="numeric" id="admin-edit-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+              <input type="text" inputmode="numeric" id="admin-edit-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
           </div>
         </div>
@@ -933,11 +953,11 @@
       inputEl.value = Number(rawDigits).toLocaleString('ko-KR');
     };
 
-    function parseFormattedNumber(val) {
+    window.parseFormattedNumber = function(val) {
       if (val === null || val === undefined || val === '') return 0;
       const digits = String(val).replace(/[^\d]/g, '');
       return Number(digits) || 0;
-    }
+    };
 
     function setupDateInputsEnhancement() {
       const dateInputs = document.querySelectorAll('input[type="date"]');
@@ -1075,25 +1095,54 @@
     }
 
     function populate24HourTimeSelects() {
-      const options = ['<option value="">-- 시간 선택 --</option>'];
+      const hourOptions = ['<option value="">시 선택</option>'];
       for (let h = 0; h < 24; h++) {
-        for (let m = 0; m < 60; m += 10) {
-          const hh = String(h).padStart(2, '0');
-          const mm = String(m).padStart(2, '0');
-          const val = `${hh}:${mm}`;
-          options.push(`<option value="${val}">${val}</option>`);
-        }
+        const hh = String(h).padStart(2, '0');
+        hourOptions.push(`<option value="${hh}">${hh}시</option>`);
       }
-      const html = options.join('');
-      ['staff-start-time', 'staff-end-time', 'admin-edit-start-time', 'admin-edit-end-time'].forEach(id => {
+      const hourHtml = hourOptions.join('');
+
+      const minOptions = ['<option value="">분 선택</option>'];
+      for (let m = 0; m < 60; m += 10) {
+        const mm = String(m).padStart(2, '0');
+        minOptions.push(`<option value="${mm}">${mm}분</option>`);
+      }
+      const minHtml = minOptions.join('');
+
+      ['staff-start-hour', 'staff-end-hour', 'admin-edit-start-hour', 'admin-edit-end-hour'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.innerHTML = html;
+        if (el) el.innerHTML = hourHtml;
+      });
+      ['staff-start-min', 'staff-end-min', 'admin-edit-start-min', 'admin-edit-end-min'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = minHtml;
       });
     }
 
+    function getSplitTimeValue(hourId, minId) {
+      const hEl = document.getElementById(hourId);
+      const mEl = document.getElementById(minId);
+      if (!hEl || !mEl || !hEl.value || !mEl.value) return '';
+      return `${hEl.value}:${mEl.value}`;
+    }
+
+    function setSplitTimeValue(hourId, minId, timeStr) {
+      const hEl = document.getElementById(hourId);
+      const mEl = document.getElementById(minId);
+      if (!hEl || !mEl) return;
+      if (!timeStr || !timeStr.includes(':')) {
+        hEl.value = '';
+        mEl.value = '';
+        return;
+      }
+      const [hh, mm] = timeStr.split(':');
+      hEl.value = hh || '';
+      mEl.value = mm || '';
+    }
+
     window.updateAdminEditNextDayBadge = function() {
-      const start = document.getElementById('admin-edit-start-time').value;
-      const end = document.getElementById('admin-edit-end-time').value;
+      const start = getSplitTimeValue('admin-edit-start-hour', 'admin-edit-start-min');
+      const end = getSplitTimeValue('admin-edit-end-hour', 'admin-edit-end-min');
       const badge = document.getElementById('admin-edit-next-day-badge');
       if (!badge) return;
       if (start && end && getWorkTimeBreakdown(start, end).isNextDay) {
@@ -1539,6 +1588,7 @@
       const subtitleEl = document.getElementById('hub-subtitle');
       const pwBtn = document.getElementById('hub-admin-pw-btn');
       const staffPwBtn = document.getElementById('hub-staff-pw-btn');
+      const exportAllBtn = document.getElementById('hub-export-all-csv-btn');
       const createBtn = document.getElementById('hub-create-btn');
       const countEl = document.getElementById('hub-event-count');
       const listEl = document.getElementById('hub-event-list');
@@ -1550,6 +1600,7 @@
         subtitleEl.textContent = '기존 행사를 선택하면 행사 정보, 날짜별 인력 배정 및 정산 대시보드로 이동합니다.';
         pwBtn.classList.remove('hidden');
         staffPwBtn.classList.remove('hidden');
+        exportAllBtn.classList.remove('hidden');
         createBtn.classList.remove('hidden');
       } else {
         badgeEl.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700';
@@ -1558,6 +1609,7 @@
         subtitleEl.textContent = '행사를 불러온 뒤 본인의 성명을 선택하고 비밀번호 인증 후 출퇴근 및 경비를 입력할 수 있습니다.';
         pwBtn.classList.add('hidden');
         staffPwBtn.classList.add('hidden');
+        exportAllBtn.classList.add('hidden');
         createBtn.classList.add('hidden');
       }
 
@@ -1565,7 +1617,7 @@
 
       if (state.events.length === 0) {
         listEl.innerHTML = `
-          <div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 sm:p-10 text-center">
+          <div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
             <p class="text-sm font-bold text-slate-700">등록된 행사가 아직 없습니다.</p>
             <p class="text-xs text-slate-500 mt-1">${isAdmin ? '상단의 [새 행사 입력하기] 버튼을 눌러 첫 행사를 등록해 주세요.' : '관리자가 행사를 등록하면 이곳에 표시됩니다.'}</p>
           </div>
@@ -1578,13 +1630,13 @@
         return `
           <div onclick="openEventFromHub('${ev.id}')" class="cursor-pointer group bg-white border border-slate-200 hover:border-${isAdmin ? 'blue' : 'emerald'}-500 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-2.5">
-                <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold truncate">${escapeHtml(ev.clientName)}</span>
-                <span class="px-2.5 py-0.5 ${nonSeoul ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} rounded-md text-xs font-semibold shrink-0">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">${escapeHtml(ev.clientName)}</span>
+                <span class="px-2.5 py-0.5 ${nonSeoul ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} rounded-md text-xs font-semibold">
                   <i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(ev.location)}
                 </span>
               </div>
-              <h4 class="text-base font-extrabold text-slate-900 group-hover:text-${isAdmin ? 'blue' : 'emerald'}-600 transition-colors leading-snug">${escapeHtml(ev.eventName)}</h4>
+              <h4 class="text-base font-extrabold text-slate-900 group-hover:text-${isAdmin ? 'blue' : 'emerald'}-600 transition-colors">${escapeHtml(ev.eventName)}</h4>
               <div class="mt-2.5 space-y-1 text-xs text-slate-500">
                 <p><span class="font-semibold text-slate-600">준비기간:</span> ${ev.prepStartDate || '-'} ~ ${ev.prepEndDate || '-'}</p>
                 <p><span class="font-semibold text-slate-600">행사일자:</span> ${ev.eventStartDate || '-'} ~ ${ev.eventEndDate || '-'}</p>
@@ -1697,7 +1749,7 @@
     };
 
     // =========================================================================
-    // TAB 2: 날짜별 할 일 및 인력 배정
+    // TAB 2: 날짜별 할 일 및 인력 배정 (단가 선택 + 직접 입력)
     // =========================================================================
     function renderScheduleTab() {
       const ev = getCurrentEvent();
@@ -1757,28 +1809,32 @@
                 </ul>
               </div>
 
-              <!-- 우측: 날짜별 일할 사람 지정 및 단가 수정 -->
+              <!-- 우측: 날짜별 일할 사람 지정 및 단가 수정 (직접 입력 지원) -->
               <div class="lg:col-span-7 space-y-3">
                 <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                   <i class="fa-solid fa-users text-blue-600"></i>
-                  <span>근무 인력 배정 및 인건비 설정</span>
+                  <span>근무 인력 배정 및 인건비 설정 (선택 또는 직접 입력)</span>
                 </h4>
 
                 <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                  <input type="text" id="staff-name-${day.date}" placeholder="성명 입력" class="col-span-2 sm:col-span-3 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
-                  <select id="staff-role-${day.date}" onchange="handleAssignRoleChange('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                  <input type="text" id="staff-name-${day.date}" placeholder="성명 입력" class="col-span-2 sm:col-span-3 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+                  <select id="staff-role-${day.date}" onchange="handleAssignRoleChange('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
                     <option value="디렉터">디렉터</option>
                     <option value="파트너" selected>파트너</option>
                     <option value="일용직">일용직</option>
                   </select>
-                  <select id="staff-paytype-${day.date}" onchange="updateRateSelectOptions('${day.date}')" class="col-span-1 sm:col-span-3 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                  <select id="staff-paytype-${day.date}" onchange="updateRateSelectOptions('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
                     <option value="디렉팅 수당">디렉팅 수당</option>
                     <option value="일당" selected>일당</option>
                     <option value="시급">시급</option>
                   </select>
-                  <select id="staff-rate-${day.date}" class="col-span-2 sm:col-span-3 px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
-                    ${RATE_OPTIONS['일당'].map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
-                  </select>
+                  <div class="col-span-2 sm:col-span-4 flex items-center gap-1.5">
+                    <select id="staff-rate-preset-${day.date}" onchange="applyRatePreset('${day.date}')" class="w-1/2 px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                      ${RATE_OPTIONS['일당'].map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
+                      <option value="custom">직접 입력</option>
+                    </select>
+                    <input type="text" inputmode="numeric" id="staff-rate-${day.date}" value="100,000" oninput="onCustomRateInput('${day.date}', this)" placeholder="금액 입력" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
                   <button type="button" onclick="assignStaffToDate('${day.date}')" class="col-span-2 sm:col-span-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
                     <i class="fa-solid fa-plus"></i>
                     <span class="sm:hidden">배정</span>
@@ -1792,6 +1848,8 @@
                         const displayRole = st.role === '파트너스' ? '파트너' : st.role;
                         const hasPerDiem = nonSeoul && displayRole !== '일용직';
                         const rateOpts = RATE_OPTIONS[st.payType] || RATE_OPTIONS['일당'];
+                        const currentRateNum = Number(st.rate) || 0;
+                        const isPresetMatch = rateOpts.some(opt => opt.value === currentRateNum);
                         return `
                           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs">
                             <div class="flex items-center gap-2 flex-wrap">
@@ -1800,15 +1858,20 @@
                               ${hasPerDiem ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold">+일비 30,000원</span>` : ''}
                             </div>
                             <div class="flex items-center gap-1.5 flex-wrap">
-                              <select onchange="updateAssignedStaffPay('${day.date}', '${st.id}', this.value, null)" class="flex-1 sm:flex-initial px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
+                              <select onchange="updateAssignedStaffPay('${day.date}', '${st.id}', this.value, null)" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
                                 <option value="디렉팅 수당" ${st.payType === '디렉팅 수당' ? 'selected' : ''}>디렉팅 수당</option>
                                 <option value="일당" ${st.payType === '일당' ? 'selected' : ''}>일당</option>
                                 <option value="시급" ${st.payType === '시급' ? 'selected' : ''}>시급</option>
                               </select>
-                              <select onchange="updateAssignedStaffPay('${day.date}', '${st.id}', null, Number(this.value))" class="flex-1 sm:flex-initial px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
-                                ${rateOpts.map(opt => `<option value="${opt.value}" ${Number(st.rate) === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
+                              <select onchange="if(this.value !== 'custom'){ updateAssignedStaffPay('${day.date}', '${st.id}', null, Number(this.value)); }" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
+                                ${rateOpts.map(opt => `<option value="${opt.value}" ${currentRateNum === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
+                                <option value="custom" ${!isPresetMatch ? 'selected' : ''}>직접 입력</option>
                               </select>
-                              <button type="button" onclick="removeAssignedStaff('${day.date}', '${st.id}')" title="배정 삭제" class="text-slate-400 hover:text-red-500 px-2 py-1.5">
+                              <div class="relative flex items-center">
+                                <input type="text" inputmode="numeric" value="${currentRateNum.toLocaleString('ko-KR')}" oninput="formatCurrencyInput(this)" onchange="updateAssignedStaffPay('${day.date}', '${st.id}', null, parseFormattedNumber(this.value))" aria-label="단가 직접 입력" class="w-24 sm:w-28 px-2.5 py-2 pr-6 bg-white border border-slate-300 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
+                                <span class="absolute right-2 text-[11px] text-slate-400 pointer-events-none">원</span>
+                              </div>
+                              <button type="button" onclick="removeAssignedStaff('${day.date}', '${st.id}')" title="배정 삭제" class="text-slate-400 hover:text-red-500 px-2 py-2">
                                 <i class="fa-solid fa-trash-can"></i>
                               </button>
                             </div>
@@ -1834,14 +1897,44 @@
       } else if (roleEl.value === '일용직') {
         payTypeEl.value = '시급';
         updateRateSelectOptions(dateStr);
+      } else {
+        payTypeEl.value = '일당';
+        updateRateSelectOptions(dateStr);
       }
     };
 
     window.updateRateSelectOptions = function(dateStr) {
       const payType = document.getElementById(`staff-paytype-${dateStr}`).value;
-      const rateSelect = document.getElementById(`staff-rate-${dateStr}`);
+      const presetSelect = document.getElementById(`staff-rate-preset-${dateStr}`);
+      const rateInput = document.getElementById(`staff-rate-${dateStr}`);
       const opts = RATE_OPTIONS[payType] || [];
-      rateSelect.innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+      presetSelect.innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join('') +
+        `<option value="custom">직접 입력</option>`;
+      if (opts.length > 0 && rateInput) {
+        rateInput.value = Number(opts[0].value).toLocaleString('ko-KR');
+      }
+    };
+
+    window.applyRatePreset = function(dateStr) {
+      const presetSelect = document.getElementById(`staff-rate-preset-${dateStr}`);
+      const rateInput = document.getElementById(`staff-rate-${dateStr}`);
+      if (!presetSelect || !rateInput) return;
+      if (presetSelect.value === 'custom') {
+        rateInput.focus();
+        rateInput.select();
+      } else {
+        rateInput.value = Number(presetSelect.value).toLocaleString('ko-KR');
+      }
+    };
+
+    window.onCustomRateInput = function(dateStr, inputEl) {
+      window.formatCurrencyInput(inputEl);
+      const presetSelect = document.getElementById(`staff-rate-preset-${dateStr}`);
+      if (presetSelect) {
+        const numericVal = parseFormattedNumber(inputEl.value);
+        const matchingOption = Array.from(presetSelect.options).find(opt => opt.value !== 'custom' && Number(opt.value) === numericVal);
+        presetSelect.value = matchingOption ? String(matchingOption.value) : 'custom';
+      }
     };
 
     window.addTodoItem = async function(dateStr) {
@@ -1893,7 +1986,7 @@
 
       const role = document.getElementById(`staff-role-${dateStr}`).value;
       const payType = document.getElementById(`staff-paytype-${dateStr}`).value;
-      const rate = Number(document.getElementById(`staff-rate-${dateStr}`).value) || 0;
+      const rate = parseFormattedNumber(document.getElementById(`staff-rate-${dateStr}`).value);
 
       const staffByDate = { ...(ev.staffByDate || {}) };
 
@@ -2188,13 +2281,13 @@
       const timeSection = document.getElementById('admin-edit-time-section');
       if (isHourly) {
         timeSection.classList.remove('hidden');
-        document.getElementById('admin-edit-start-time').value = log.startTime || '';
-        document.getElementById('admin-edit-end-time').value = log.endTime || '';
+        setSplitTimeValue('admin-edit-start-hour', 'admin-edit-start-min', log.startTime || '');
+        setSplitTimeValue('admin-edit-end-hour', 'admin-edit-end-min', log.endTime || '');
         updateAdminEditNextDayBadge();
       } else {
         timeSection.classList.add('hidden');
-        document.getElementById('admin-edit-start-time').value = '';
-        document.getElementById('admin-edit-end-time').value = '';
+        setSplitTimeValue('admin-edit-start-hour', 'admin-edit-start-min', '');
+        setSplitTimeValue('admin-edit-end-hour', 'admin-edit-end-min', '');
         document.getElementById('admin-edit-next-day-badge').classList.add('hidden');
       }
 
@@ -2222,8 +2315,8 @@
 
       const isHourly = log.isHourly !== undefined ? log.isHourly : isStaffHourlyOnDate(ev, log.staffName, log.date);
       const updatedFields = {
-        startTime: isHourly ? document.getElementById('admin-edit-start-time').value : '',
-        endTime: isHourly ? document.getElementById('admin-edit-end-time').value : '',
+        startTime: isHourly ? getSplitTimeValue('admin-edit-start-hour', 'admin-edit-start-min') : '',
+        endTime: isHourly ? getSplitTimeValue('admin-edit-end-hour', 'admin-edit-end-min') : '',
         transport: parseFormattedNumber(document.getElementById('admin-edit-transport').value),
         taxi: parseFormattedNumber(document.getElementById('admin-edit-taxi').value),
         meal: parseFormattedNumber(document.getElementById('admin-edit-meal').value),
@@ -2435,6 +2528,15 @@
           });
         }
       });
+      addRow([]);
+
+      addRow(['[5. 스태프 개인 비밀번호 현황]']);
+      addRow(['스태프 성명', '설정된 개인 비밀번호']);
+      const staffNamesForPw = new Set(persons.map(p => p.name));
+      Object.keys(state.staffPasswords || {}).forEach(k => staffNamesForPw.add(k));
+      Array.from(staffNamesForPw).sort().forEach(name => {
+        addRow([name, state.staffPasswords[name] || '미설정']);
+      });
 
       const csvContent = '\uFEFF' + rows.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -2450,6 +2552,91 @@
       URL.revokeObjectURL(url);
 
       showToast('행사 및 스태프 전체 데이터가 CSV 파일로 저장되었습니다.');
+    };
+
+    // 전체 등록 행사 목록 및 배정/일정 통합 CSV 내보내기
+    window.exportAllHubEventsToCSV = function() {
+      if (!state.events || state.events.length === 0) {
+        showToast('저장할 행사 데이터가 없습니다.', 'warning');
+        return;
+      }
+
+      const csvEscape = (val) => {
+        if (val === null || val === undefined) return '""';
+        const str = String(val).replace(/"/g, '""');
+        return `"${str}"`;
+      };
+
+      const rows = [];
+      const addRow = (cells) => rows.push(cells.map(csvEscape).join(','));
+
+      addRow(['[전체 등록 행사 기본정보 목록]']);
+      addRow(['거래처명', '행사명', '행사장소', '준비시작일', '준비종료일', '행사시작일', '행사종료일', '매출액(원)', '입금일자', '예금주']);
+      state.events.forEach(ev => {
+        addRow([
+          ev.clientName || '',
+          ev.eventName || '',
+          ev.location || '',
+          ev.prepStartDate || '',
+          ev.prepEndDate || '',
+          ev.eventStartDate || '',
+          ev.eventEndDate || '',
+          Number(ev.revenue) || 0,
+          ev.depositDate || '',
+          ev.accountHolder || ''
+        ]);
+      });
+      addRow([]);
+
+      addRow(['[전체 행사 날짜별 할 일 및 인력 배정 통합 내역]']);
+      addRow(['행사명', '거래처명', '장소', '날짜', '일정구분', '해야 할 일 (To-Do)', '배정인원 성명', '직군구분', '인건비구분', '설정단가(원)']);
+      state.events.forEach(ev => {
+        const allDates = getAllEventDates(ev);
+        allDates.forEach(d => {
+          const todos = ((ev.todosByDate && ev.todosByDate[d.date]) || []).map(t => t.text).join(' / ');
+          const staffList = (ev.staffByDate && ev.staffByDate[d.date]) || [];
+          if (staffList.length === 0) {
+            addRow([ev.eventName || '', ev.clientName || '', ev.location || '', d.date, d.phase, todos || '-', '-', '-', '-', 0]);
+          } else {
+            staffList.forEach((st, idx) => {
+              const normalizedRole = st.role === '파트너스' ? '파트너' : (st.role || '');
+              addRow([
+                ev.eventName || '',
+                ev.clientName || '',
+                ev.location || '',
+                d.date,
+                d.phase,
+                idx === 0 ? (todos || '-') : '(상동)',
+                st.name || '',
+                normalizedRole,
+                st.payType || '',
+                Number(st.rate) || 0
+              ]);
+            });
+          }
+        });
+      });
+      addRow([]);
+
+      addRow(['[스태프 개인 비밀번호 현황]']);
+      addRow(['스태프 성명', '설정된 개인 비밀번호']);
+      Object.keys(state.staffPasswords || {}).sort().forEach(name => {
+        addRow([name, state.staffPasswords[name] || '미설정']);
+      });
+
+      const csvContent = '\uFEFF' + rows.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const todayStr = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `ImyooStudio_전체행사통합내역_${todayStr}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('전체 행사 및 인력 배정 통합 내역이 CSV 파일로 저장되었습니다.');
     };
 
     // =========================================================================
@@ -2780,8 +2967,8 @@
       }
 
       const existing = state.workLogs.find(l => l.staffName === staffName && l.date === dateStr);
-      document.getElementById('staff-start-time').value = (isHourly && existing?.startTime) ? existing.startTime : '';
-      document.getElementById('staff-end-time').value = (isHourly && existing?.endTime) ? existing.endTime : '';
+      setSplitTimeValue('staff-start-hour', 'staff-start-min', (isHourly && existing?.startTime) ? existing.startTime : '');
+      setSplitTimeValue('staff-end-hour', 'staff-end-min', (isHourly && existing?.endTime) ? existing.endTime : '');
       document.getElementById('exp-transport').value = (canExpense && existing?.transport) ? Number(existing.transport).toLocaleString('ko-KR') : '';
       document.getElementById('exp-taxi').value = (canExpense && existing?.taxi) ? Number(existing.taxi).toLocaleString('ko-KR') : '';
       document.getElementById('exp-meal').value = (canExpense && existing?.meal) ? Number(existing.meal).toLocaleString('ko-KR') : '';
@@ -2799,14 +2986,14 @@
       const ev = getCurrentEvent();
       const staffName = state.authenticatedStaffName;
       const dateStr = document.getElementById('staff-work-date').value;
-      const start = document.getElementById('staff-start-time').value;
-      const end = document.getElementById('staff-end-time').value;
+      const start = getSplitTimeValue('staff-start-hour', 'staff-start-min');
+      const end = getSplitTimeValue('staff-end-hour', 'staff-end-min');
       const previewEl = document.getElementById('staff-work-hours-preview');
       const nextDayBadge = document.getElementById('staff-next-day-badge');
 
       if (!start || !end) {
         if (nextDayBadge) nextDayBadge.classList.add('hidden');
-        previewEl.innerHTML = '출퇴근 시간을 입력하면 실근무시간과 당일 예상 임금이 자동 계산됩니다.';
+        previewEl.innerHTML = '출퇴근 시와 분을 모두 선택하면 실근무시간과 당일 예상 임금이 자동 계산됩니다.';
         return;
       }
 
@@ -2847,11 +3034,11 @@
       const isHourly = assignedEntry.payType === '시급';
       const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
 
-      const startTime = isHourly ? document.getElementById('staff-start-time').value : '';
-      const endTime = isHourly ? document.getElementById('staff-end-time').value : '';
+      const startTime = isHourly ? getSplitTimeValue('staff-start-hour', 'staff-start-min') : '';
+      const endTime = isHourly ? getSplitTimeValue('staff-end-hour', 'staff-end-min') : '';
 
       if (isHourly && (!startTime || !endTime)) {
-        showToast('시급제 근무자는 출근시간과 퇴근시간을 모두 입력해 주세요.', 'warning');
+        showToast('시급제 근무자는 출근시간(시/분)과 퇴근시간(시/분)을 모두 선택해 주세요.', 'warning');
         return;
       }
 
