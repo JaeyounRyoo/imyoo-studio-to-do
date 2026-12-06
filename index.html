@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Imyoo Studio Project Pro - 행사 정산 및 인력 관리 시스템</title>
+  <title>Imyoo Studio 행사 준비 및 인력관리 시스템</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans KR -->
@@ -31,11 +31,11 @@
         
         <!-- 로고 및 프로젝트 선택기 -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button onclick="goToLanding()" title="첫 화면(모드 선택)으로 이동" class="flex items-center gap-2 text-blue-600 font-bold text-base sm:text-lg tracking-tight hover:opacity-80 transition py-1">
+          <button onclick="goToLanding()" title="첫 화면(모드 선택)으로 이동" class="flex items-center gap-2 text-blue-600 font-bold text-sm sm:text-base lg:text-lg tracking-tight hover:opacity-80 transition py-1">
             <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
               <i class="fa-solid fa-calculator text-sm"></i>
             </div>
-            <span class="truncate">Imyoo Studio <span class="text-slate-800 font-extrabold">Project Pro</span></span>
+            <span class="truncate">Imyoo Studio <span class="text-slate-800 font-extrabold">행사 준비 및 인력관리 시스템</span></span>
           </button>
 
           <div class="h-5 w-[1px] bg-slate-200 hidden sm:block"></div>
@@ -92,11 +92,11 @@
     <!-- ===================================================================== -->
     <section id="landing-view" class="hidden max-w-4xl mx-auto py-6 sm:py-16">
       <div class="text-center mb-8 sm:mb-10 px-2">
-        <div class="inline-flex items-center gap-2.5 text-blue-600 font-bold text-xl sm:text-3xl tracking-tight mb-3">
+        <div class="inline-flex items-center justify-center gap-2.5 text-blue-600 font-bold text-lg sm:text-2xl lg:text-3xl tracking-tight mb-3 flex-wrap">
           <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-md shrink-0">
             <i class="fa-solid fa-calculator text-base sm:text-lg"></i>
           </div>
-          <span>Imyoo Studio <span class="text-slate-900 font-extrabold">Project Pro</span></span>
+          <span class="break-keep">Imyoo Studio <span class="text-slate-900 font-extrabold">행사 준비 및 인력관리 시스템</span></span>
         </div>
         <h1 class="text-lg sm:text-2xl font-bold text-slate-800 mt-2">접속하실 모드를 선택해 주세요</h1>
         <p class="text-slate-500 text-xs sm:text-sm mt-1.5 leading-relaxed">행사 일정 및 인력 정산 관리 시스템입니다. 역할에 맞는 화면을 선택하여 진행하세요.</p>
@@ -842,7 +842,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot
+      getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // 사용자 지정 Firebase 프로젝트 설정 (imyoo-studio-event-1643c)
@@ -1366,7 +1366,7 @@
     };
 
     window.copyShareLink = function() {
-      const shareText = `[Imyoo Studio Project Pro] 행사 일정 및 출퇴근·경비 정산 시스템\n접속 주소: ${window.location.href}\n※ 접속 후 [스태프 모드]를 선택하고 본인 이름을 선택해 출퇴근 시간과 경비 내역을 입력해 주세요.`;
+      const shareText = `[Imyoo Studio 행사 준비 및 인력관리 시스템] 행사 일정 및 출퇴근·경비 정산 시스템\n접속 주소: ${window.location.href}\n※ 접속 후 [스태프 모드]를 선택하고 본인 이름을 선택해 출퇴근 시간과 경비 내역을 입력해 주세요.`;
       const tempInput = document.createElement('textarea');
       tempInput.value = shareText;
       document.body.appendChild(tempInput);
@@ -1642,9 +1642,17 @@
                 <p><span class="font-semibold text-slate-600">행사일자:</span> ${ev.eventStartDate || '-'} ~ ${ev.eventEndDate || '-'}</p>
               </div>
             </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-${isAdmin ? 'blue' : 'emerald'}-600">
-              <span>${isAdmin ? '행사 관리 및 정산 열기' : '행사 불러오기 및 출퇴근·경비 입력'}</span>
-              <i class="fa-solid fa-chevron-right group-hover:translate-x-1 transition-transform"></i>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-bold text-${isAdmin ? 'blue' : 'emerald'}-600">
+              <span class="flex items-center gap-1">
+                <span>${isAdmin ? '행사 관리 및 정산 열기' : '행사 불러오기 및 출퇴근·경비 입력'}</span>
+                <i class="fa-solid fa-chevron-right group-hover:translate-x-1 transition-transform"></i>
+              </span>
+              ${isAdmin ? `
+                <button type="button" onclick="event.stopPropagation(); exportEventByIdToCSV('${ev.id}');" title="이 행사의 전체 데이터를 CSV 파일로 저장" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                  <i class="fa-solid fa-file-csv"></i>
+                  <span>CSV 저장</span>
+                </button>
+              ` : ''}
             </div>
           </div>
         `;
@@ -2352,10 +2360,9 @@
     };
 
     // =========================================================================
-    // 전체 행사 및 스태프 데이터 CSV 내보내기
+    // 전체 행사 및 스태프 데이터 CSV 내보내기 (개별 행사 및 전체 행사 통합)
     // =========================================================================
-    window.exportAllEventDataToCSV = function() {
-      const ev = getCurrentEvent();
+    function generateAndDownloadEventCSV(ev, logsList) {
       if (!ev) {
         showToast('선택된 행사가 없습니다.', 'warning');
         return;
@@ -2400,7 +2407,7 @@
             p.totalPerDiem += 30000;
           }
           if (st.payType === '시급') {
-            const log = state.workLogs.find(l => l.staffName === st.name && l.date === d.date);
+            const log = logsList.find(l => l.staffName === st.name && l.date === d.date);
             if (log && log.startTime && log.endTime) {
               const netHours = calculateWorkedHours(log.startTime, log.endTime);
               p.totalWorkedHours += netHours;
@@ -2412,7 +2419,7 @@
         });
       });
 
-      state.workLogs.forEach(log => {
+      logsList.forEach(log => {
         const normalizedRole = log.role === '파트너스' ? '파트너' : (log.role || '파트너');
         const p = ensurePerson(log.staffName, normalizedRole);
         if (normalizedRole === '디렉터' || normalizedRole === '파트너') {
@@ -2473,7 +2480,7 @@
 
       addRow(['[3. 일자별 스태프 근무 및 경비 상세 내역]']);
       addRow(['날짜', '성명', '직군구분', '출근시간', '퇴근시간', '익일여부', '휴게차감(시간)', '실근무시간(시간)', '교통비_고속KTX(원)', '택시(원)', '식사(원)', '간식(원)', '숙박비(원)', '기타(원)', '경비일계(원)', '메모']);
-      state.workLogs.forEach(l => {
+      logsList.forEach(l => {
         const normalizedRole = l.role === '파트너스' ? '파트너' : (l.role || '');
         const isHourly = l.isHourly !== undefined ? l.isHourly : isStaffHourlyOnDate(ev, l.staffName, l.date);
         const { breakHours, netHours, isNextDay } = getWorkTimeBreakdown(l.startTime, l.endTime);
@@ -2551,12 +2558,40 @@
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      showToast('행사 및 스태프 전체 데이터가 CSV 파일로 저장되었습니다.');
+      showToast(`[${ev.eventName}] 전체 정산 데이터가 CSV 파일로 저장되었습니다.`);
+    }
+
+    window.exportAllEventDataToCSV = function() {
+      const ev = getCurrentEvent();
+      generateAndDownloadEventCSV(ev, state.workLogs);
     };
 
-    // 전체 등록 행사 목록 및 배정/일정 통합 CSV 내보내기
+    window.exportEventByIdToCSV = async function(eventId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (!ev) {
+        showToast('행사 정보를 찾을 수 없습니다.', 'warning');
+        return;
+      }
+      try {
+        let logsList = [];
+        if (state.selectedEventId === eventId && state.workLogs.length > 0) {
+          logsList = state.workLogs;
+        } else if (db) {
+          const logsCol = collection(db, 'artifacts', appId, 'public', 'data', `workLogs_${eventId}`);
+          const snap = await getDocs(logsCol);
+          logsList = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        }
+        generateAndDownloadEventCSV(ev, logsList);
+      } catch (err) {
+        console.error(err);
+        showToast('행사 CSV 데이터를 불러오는 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
     window.exportAllHubEventsToCSV = function() {
-      if (!state.events || state.events.length === 0) {
+      if (state.events.length === 0) {
         showToast('저장할 행사 데이터가 없습니다.', 'warning');
         return;
       }
@@ -2570,54 +2605,27 @@
       const rows = [];
       const addRow = (cells) => rows.push(cells.map(csvEscape).join(','));
 
-      addRow(['[전체 등록 행사 기본정보 목록]']);
-      addRow(['거래처명', '행사명', '행사장소', '준비시작일', '준비종료일', '행사시작일', '행사종료일', '매출액(원)', '입금일자', '예금주']);
+      addRow(['[전체 등록 행사 통합 목록]']);
+      addRow(['거래처명', '행사명', '행사장소', '행사준비기간', '행사일자', '매출액(원)', '입금일자', '예금주', '배정인원 목록']);
       state.events.forEach(ev => {
+        const names = new Set();
+        Object.values(ev.staffByDate || {}).forEach(list => {
+          (list || []).forEach(st => { if (st.name) names.add(`${st.name}(${st.role})`); });
+        });
         addRow([
           ev.clientName || '',
           ev.eventName || '',
           ev.location || '',
-          ev.prepStartDate || '',
-          ev.prepEndDate || '',
-          ev.eventStartDate || '',
-          ev.eventEndDate || '',
+          `${ev.prepStartDate || ''} ~ ${ev.prepEndDate || ''}`,
+          `${ev.eventStartDate || ''} ~ ${ev.eventEndDate || ''}`,
           Number(ev.revenue) || 0,
           ev.depositDate || '',
-          ev.accountHolder || ''
+          ev.accountHolder || '',
+          Array.from(names).join(', ') || '-'
         ]);
       });
-      addRow([]);
 
-      addRow(['[전체 행사 날짜별 할 일 및 인력 배정 통합 내역]']);
-      addRow(['행사명', '거래처명', '장소', '날짜', '일정구분', '해야 할 일 (To-Do)', '배정인원 성명', '직군구분', '인건비구분', '설정단가(원)']);
-      state.events.forEach(ev => {
-        const allDates = getAllEventDates(ev);
-        allDates.forEach(d => {
-          const todos = ((ev.todosByDate && ev.todosByDate[d.date]) || []).map(t => t.text).join(' / ');
-          const staffList = (ev.staffByDate && ev.staffByDate[d.date]) || [];
-          if (staffList.length === 0) {
-            addRow([ev.eventName || '', ev.clientName || '', ev.location || '', d.date, d.phase, todos || '-', '-', '-', '-', 0]);
-          } else {
-            staffList.forEach((st, idx) => {
-              const normalizedRole = st.role === '파트너스' ? '파트너' : (st.role || '');
-              addRow([
-                ev.eventName || '',
-                ev.clientName || '',
-                ev.location || '',
-                d.date,
-                d.phase,
-                idx === 0 ? (todos || '-') : '(상동)',
-                st.name || '',
-                normalizedRole,
-                st.payType || '',
-                Number(st.rate) || 0
-              ]);
-            });
-          }
-        });
-      });
       addRow([]);
-
       addRow(['[스태프 개인 비밀번호 현황]']);
       addRow(['스태프 성명', '설정된 개인 비밀번호']);
       Object.keys(state.staffPasswords || {}).sort().forEach(name => {
@@ -2630,13 +2638,13 @@
       const link = document.createElement('a');
       const todayStr = new Date().toISOString().slice(0, 10);
       link.href = url;
-      link.download = `ImyooStudio_전체행사통합내역_${todayStr}.csv`;
+      link.download = `ImyooStudio_전체행사목록_${todayStr}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      showToast('전체 행사 및 인력 배정 통합 내역이 CSV 파일로 저장되었습니다.');
+      showToast('전체 행사 통합 목록이 CSV 파일로 저장되었습니다.');
     };
 
     // =========================================================================
@@ -2687,26 +2695,37 @@
       const allDates = getAllEventDates(ev);
       const assignedDates = allDates.filter(d => Boolean(getAssignedStaffEntry(ev, staffName, d.date)));
 
-      // 좌측: 행사 준비기간 & 행사일자 카드 (모바일 가독성을 높인 해야 할 일 UI)
       const scheduleCardsEl = document.getElementById('staff-schedule-cards');
       scheduleCardsEl.innerHTML = allDates.map(d => {
         const assignedEntry = getAssignedStaffEntry(ev, staffName, d.date);
         const isAssigned = Boolean(assignedEntry);
         const todos = (ev.todosByDate && ev.todosByDate[d.date]) || [];
 
+        const todoListHtml = todos.length === 0
+          ? `<div class="text-xs text-slate-400 bg-slate-50/80 rounded-xl px-3 py-2.5">등록된 해야 할 일이 없습니다.</div>`
+          : `<div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3 space-y-2">
+              <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                <i class="fa-solid fa-list-check text-emerald-600"></i>
+                <span>이날 해야 할 일 (${todos.length}건)</span>
+              </p>
+              <ul class="space-y-1.5">
+                ${todos.map(t => `
+                  <li class="flex items-start gap-2 text-xs sm:text-[13px] text-slate-800 leading-relaxed">
+                    <i class="fa-regular fa-square-check text-emerald-600 mt-0.5 shrink-0"></i>
+                    <span class="font-medium">${escapeHtml(t.text)}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>`;
+
         if (!isAssigned) {
           return `
-            <div class="bg-slate-50/80 border border-slate-200/70 rounded-2xl p-4 opacity-60 cursor-not-allowed select-none">
-              <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="bg-slate-50/60 border border-slate-200/70 rounded-2xl p-4 opacity-60 cursor-not-allowed select-none space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-xs sm:text-sm font-bold text-slate-500">${d.label}</span>
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/80 text-slate-500">미배정 (선택 불가)</span>
+                <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/70 text-slate-500">미배정 (선택 불가)</span>
               </div>
-              <div class="bg-white/70 rounded-xl p-3 border border-slate-200/60">
-                <p class="text-[11px] font-bold text-slate-400 mb-1.5"><i class="fa-solid fa-list-check mr-1"></i>해야 할 일</p>
-                <ul class="space-y-1 text-xs text-slate-400 leading-relaxed">
-                  ${todos.length === 0 ? `<li>등록된 일정 없음</li>` : todos.map(t => `<li class="flex items-start gap-1.5"><span class="mt-0.5">•</span><span>${escapeHtml(t.text)}</span></li>`).join('')}
-                </ul>
-              </div>
+              ${todoListHtml}
             </div>
           `;
         }
@@ -2717,36 +2736,19 @@
           : `${assignedEntry.payType} ${rateVal.toLocaleString()}원`;
 
         return `
-          <div onclick="selectStaffWorkDate('${d.date}')" class="cursor-pointer bg-white hover:bg-emerald-50/40 active:bg-emerald-50/70 border-2 border-emerald-200 hover:border-emerald-500 rounded-2xl p-4 transition shadow-2xs">
-            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+          <div onclick="selectStaffWorkDate('${d.date}')" class="cursor-pointer bg-white hover:bg-emerald-50/40 border-2 border-emerald-200 hover:border-emerald-500 rounded-2xl p-4 transition space-y-2.5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="text-sm font-extrabold text-slate-900">${d.label}</span>
-              <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700">${escapeHtml(paySummary)}</span>
                 <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700">${d.phase}</span>
               </div>
             </div>
-            <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3">
-              <div class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-800 mb-2">
-                <i class="fa-solid fa-clipboard-check text-emerald-600"></i>
-                <span>해야 할 일 (To-Do)</span>
-              </div>
-              <ul class="space-y-1.5 text-xs sm:text-[13px] font-medium text-slate-800">
-                ${todos.length === 0
-                  ? `<li class="text-slate-400 font-normal text-xs">등록된 할 일이 없습니다.</li>`
-                  : todos.map(t => `
-                    <li class="flex items-start gap-2 bg-white px-3 py-2 rounded-lg border border-emerald-100 shadow-2xs">
-                      <i class="fa-solid fa-check text-emerald-600 text-[11px] mt-1 shrink-0"></i>
-                      <span class="leading-relaxed break-keep">${escapeHtml(t.text)}</span>
-                    </li>
-                  `).join('')
-                }
-              </ul>
-            </div>
+            ${todoListHtml}
           </div>
         `;
       }).join('');
 
-      // 우측 근무 날짜 드롭다운
       const dateSelect = document.getElementById('staff-work-date');
       const prevSelectedDate = dateSelect.value;
       dateSelect.innerHTML = allDates.map(d => {
