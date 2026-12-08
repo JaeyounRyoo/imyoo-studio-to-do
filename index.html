@@ -131,7 +131,7 @@
             </div>
             <div class="flex items-center justify-between mb-2">
               <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">스태프 모드</h2>
-              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">디렉터 · 파트너 · 일용직</span>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">디렉터 · 파트너 · 플로리스트 · 일용직</span>
             </div>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-5 sm:mb-6">
               참여 중인 행사를 불러와 본인의 이름을 선택한 후, 날짜별 해야 할 일을 확인하고 출퇴근 시간과 경비 사용내역을 입력합니다.
@@ -481,10 +481,10 @@
                 </div>
               </div>
 
-              <!-- 시급제 인력 전용 출퇴근 시간 입력 (24시간제 시/분 분리 & +1 다음날 표시) -->
+              <!-- 시급제 및 플로리스트 전용 출퇴근 시간 입력 (24시간제 시/분 분리 & +1 다음날 표시) -->
               <div id="staff-hourly-time-section" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-blue-900 leading-relaxed">
+                  <span id="staff-time-section-title" class="text-xs font-bold text-blue-900 leading-relaxed">
                     <i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (24시간제 시/분 선택 · 4시간당 30분 휴게시간 자동 제외)
                   </span>
                 </div>
@@ -898,11 +898,29 @@
         { label: '500,000원', value: 500000 },
         { label: '700,000원', value: 700000 }
       ],
+      '수준별 일급': [
+        { label: '150,000원 (10h 기준)', value: 150000 },
+        { label: '200,000원 (10h 기준)', value: 200000 },
+        { label: '250,000원 (10h 기준)', value: 250000 },
+        { label: '300,000원 (10h 기준)', value: 300000 }
+      ],
       '시급': [
         { label: '13,000원 / 시간', value: 13000 },
         { label: '15,000원 / 시간', value: 15000 }
       ]
     };
+
+    const ROLE_SORT_ORDER = {
+      '디렉터': 1,
+      '파트너': 2,
+      '파트너스': 2,
+      '플로리스트': 3,
+      '일용직': 4
+    };
+
+    function getRoleOrder(role) {
+      return ROLE_SORT_ORDER[role] || 99;
+    }
 
     // =========================================================================
     // 유틸리티 함수
@@ -1094,6 +1112,128 @@
       return { totalHours, breakHours, netHours, isNextDay };
     }
 
+    /**
+     * 플로리스트 수준별 일급 + 초과근무 수당 계산 규칙
+     * - 수준별 1일(10시간 기준) 일급 기본 책정
+     * - 총 체류시간 기준 4시간당 30분 휴게시간 제외
+     * - 실근무시간이 10시간 초과이고 22시 이전 초과분은 15,000원/시,
+     *   10시간 초과이면서 22시 이후 근무분은 15,000원/시 * 1.5 (22,500원/시) 적용
+     *   (실근무 10시간 이하일 경우 22시 초과 여부와 무관하게 초과시급 미지급)
+     */
+    function calculateFloristPay(baseDailyRate, startTime, endTime) {
+      const basePay = Number(baseDailyRate) || 0;
+      if (!startTime || !endTime) {
+        return {
+          basePay,
+          overtimeRegularHours: 0,
+          overtimeNightHours: 0,
+          overtimePay: 0,
+          totalPay: basePay,
+          netHours: 0,
+          totalHours: 0,
+          breakHours: 0,
+          isNextDay: false
+        };
+      }
+
+      const [sh, sm] = startTime.split(':').map(Number);
+      const [eh, em] = endTime.split(':').map(Number);
+      let startMin = sh * 60 + sm;
+      let endMin = eh * 60 + em;
+      const isNextDay = endMin < startMin;
+      if (isNextDay) endMin += 24 * 60;
+
+      const totalMinutes = Math.max(0, endMin - startMin);
+      const totalHours = totalMinutes / 60;
+      const breakHours = Math.floor(totalHours / 4) * 0.5;
+      const netHours = Math.max(0, totalHours - breakHours);
+
+      if (netHours <= 10 || totalMinutes === 0) {
+        return {
+          basePay,
+          overtimeRegularHours: 0,
+          overtimeNightHours: 0,
+          overtimePay: 0,
+          totalPay: basePay,
+          netHours,
+          totalHours,
+          breakHours,
+          isNextDay
+        };
+      }
+
+      // 총 체류시간 대비 실근무 비율로 각 구간의 실근무 시간 산출
+      const effectiveRatio = netHours / totalHours;
+      let currentMin = startMin;
+      let accumulatedNetHours = 0;
+      let overtimeRegularHours = 0;
+      let overtimeNightHours = 0;
+
+      while (currentMin < endMin) {
+        const nextStep = Math.min(currentMin + 10, endMin);
+        const stepHours = (nextStep - currentMin) / 60;
+        const stepNetHours = stepHours * effectiveRatio;
+        const minuteOfDay = currentMin % (24 * 60);
+        // 22:00 (1320분) ~ 익일 06:00 (360분) 구간을 야간(22시 초과)으로 판정
+        const isNight = (minuteOfDay >= 22 * 60) || (minuteOfDay < 6 * 60);
+
+        const prevNet = accumulatedNetHours;
+        accumulatedNetHours += stepNetHours;
+
+        if (accumulatedNetHours > 10) {
+          const otPart = prevNet >= 10 ? stepNetHours : (accumulatedNetHours - 10);
+          if (isNight) {
+            overtimeNightHours += otPart;
+          } else {
+            overtimeRegularHours += otPart;
+          }
+        }
+        currentMin = nextStep;
+      }
+
+      const overtimePay = Math.round(overtimeRegularHours * 15000 + overtimeNightHours * 15000 * 1.5);
+      return {
+        basePay,
+        overtimeRegularHours,
+        overtimeNightHours,
+        overtimePay,
+        totalPay: basePay + overtimePay,
+        netHours,
+        totalHours,
+        breakHours,
+        isNextDay
+      };
+    }
+
+    function needsTimeInputForEntry(entry) {
+      if (!entry) return false;
+      const normalizedRole = entry.role === '파트너스' ? '파트너' : entry.role;
+      return entry.payType === '시급' || normalizedRole === '플로리스트' || entry.payType === '수준별 일급';
+    }
+
+    function calculateEntryLaborPay(entry, log) {
+      if (!entry) return 0;
+      const normalizedRole = entry.role === '파트너스' ? '파트너' : entry.role;
+      const rate = Number(entry.rate) || 0;
+
+      if (normalizedRole === '플로리스트' || entry.payType === '수준별 일급') {
+        if (log && log.startTime && log.endTime) {
+          return calculateFloristPay(rate, log.startTime, log.endTime).totalPay;
+        }
+        return rate;
+      }
+
+      if (entry.payType === '시급') {
+        if (log && log.startTime && log.endTime) {
+          const netHours = calculateWorkedHours(log.startTime, log.endTime);
+          return Math.round(netHours * rate);
+        }
+        return 0;
+      }
+
+      return rate;
+    }
+
     function populate24HourTimeSelects() {
       const hourOptions = ['<option value="">시 선택</option>'];
       for (let h = 0; h < 24; h++) {
@@ -1160,7 +1300,7 @@
       if (!ev || !staffName || !dateStr) return false;
       const dayList = (ev.staffByDate && ev.staffByDate[dateStr]) || [];
       const found = dayList.find(s => s.name === staffName);
-      return found ? found.payType === '시급' : false;
+      return found ? needsTimeInputForEntry(found) : false;
     }
 
     function getAssignedStaffEntry(ev, staffName, dateStr) {
@@ -1779,7 +1919,8 @@
 
       container.innerHTML = days.map(day => {
         const todos = (ev.todosByDate && ev.todosByDate[day.date]) || [];
-        const staffList = (ev.staffByDate && ev.staffByDate[day.date]) || [];
+        const rawStaffList = (ev.staffByDate && ev.staffByDate[day.date]) || [];
+        const staffList = [...rawStaffList].sort((a, b) => getRoleOrder(a.role) - getRoleOrder(b.role));
 
         return `
           <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-5">
@@ -1827,21 +1968,23 @@
                 <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
                   <input type="text" id="staff-name-${day.date}" placeholder="성명 입력" class="col-span-2 sm:col-span-3 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
                   <select id="staff-role-${day.date}" onchange="handleAssignRoleChange('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
-                    <option value="디렉터">디렉터</option>
-                    <option value="파트너" selected>파트너</option>
+                    <option value="디렉터" selected>디렉터</option>
+                    <option value="파트너">파트너</option>
+                    <option value="플로리스트">플로리스트</option>
                     <option value="일용직">일용직</option>
                   </select>
                   <select id="staff-paytype-${day.date}" onchange="updateRateSelectOptions('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
-                    <option value="디렉팅 수당">디렉팅 수당</option>
-                    <option value="일당" selected>일당</option>
+                    <option value="디렉팅 수당" selected>디렉팅 수당</option>
+                    <option value="일당">일당</option>
+                    <option value="수준별 일급">수준별 일급</option>
                     <option value="시급">시급</option>
                   </select>
                   <div class="col-span-2 sm:col-span-4 flex items-center gap-1.5">
                     <select id="staff-rate-preset-${day.date}" onchange="applyRatePreset('${day.date}')" class="w-1/2 px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
-                      ${RATE_OPTIONS['일당'].map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
+                      ${RATE_OPTIONS['디렉팅 수당'].map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
                       <option value="custom">직접 입력</option>
                     </select>
-                    <input type="text" inputmode="numeric" id="staff-rate-${day.date}" value="100,000" oninput="onCustomRateInput('${day.date}', this)" placeholder="금액 입력" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input type="text" inputmode="numeric" id="staff-rate-${day.date}" value="700,000" oninput="onCustomRateInput('${day.date}', this)" placeholder="금액 입력" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                   <button type="button" onclick="assignStaffToDate('${day.date}')" class="col-span-2 sm:col-span-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
                     <i class="fa-solid fa-plus"></i>
@@ -1858,17 +2001,25 @@
                         const rateOpts = RATE_OPTIONS[st.payType] || RATE_OPTIONS['일당'];
                         const currentRateNum = Number(st.rate) || 0;
                         const isPresetMatch = rateOpts.some(opt => opt.value === currentRateNum);
+                        const roleBadgeClass = displayRole === '디렉터'
+                          ? 'bg-purple-100 text-purple-700'
+                          : displayRole === '파트너'
+                          ? 'bg-blue-100 text-blue-700'
+                          : displayRole === '플로리스트'
+                          ? 'bg-pink-100 text-pink-700'
+                          : 'bg-amber-100 text-amber-700';
                         return `
                           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs">
                             <div class="flex items-center gap-2 flex-wrap">
                               <span class="font-bold text-slate-900">${escapeHtml(st.name)}</span>
-                              <span class="px-2 py-0.5 rounded-md font-semibold ${displayRole === '디렉터' ? 'bg-purple-100 text-purple-700' : displayRole === '파트너' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}">${displayRole}</span>
+                              <span class="px-2 py-0.5 rounded-md font-semibold ${roleBadgeClass}">${displayRole}</span>
                               ${hasPerDiem ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold">+일비 30,000원</span>` : ''}
                             </div>
                             <div class="flex items-center gap-1.5 flex-wrap">
                               <select onchange="updateAssignedStaffPay('${day.date}', '${st.id}', this.value, null)" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
                                 <option value="디렉팅 수당" ${st.payType === '디렉팅 수당' ? 'selected' : ''}>디렉팅 수당</option>
                                 <option value="일당" ${st.payType === '일당' ? 'selected' : ''}>일당</option>
+                                <option value="수준별 일급" ${st.payType === '수준별 일급' ? 'selected' : ''}>수준별 일급</option>
                                 <option value="시급" ${st.payType === '시급' ? 'selected' : ''}>시급</option>
                               </select>
                               <select onchange="if(this.value !== 'custom'){ updateAssignedStaffPay('${day.date}', '${st.id}', null, Number(this.value)); }" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
@@ -1901,6 +2052,9 @@
       if (!roleEl || !payTypeEl) return;
       if (roleEl.value === '디렉터') {
         payTypeEl.value = '디렉팅 수당';
+        updateRateSelectOptions(dateStr);
+      } else if (roleEl.value === '플로리스트') {
+        payTypeEl.value = '수준별 일급';
         updateRateSelectOptions(dateStr);
       } else if (roleEl.value === '일용직') {
         payTypeEl.value = '시급';
@@ -2151,23 +2305,18 @@
             p.totalPerDiem += 30000;
           }
 
-          if (st.payType === '시급') {
-            const log = state.workLogs.find(l => l.staffName === st.name && l.date === d.date);
-            if (log && log.startTime && log.endTime) {
-              const netHours = calculateWorkedHours(log.startTime, log.endTime);
-              p.totalWorkedHours += netHours;
-              p.totalLabor += Math.round(netHours * (Number(st.rate) || 0));
-            }
-          } else {
-            p.totalLabor += (Number(st.rate) || 0);
+          const log = state.workLogs.find(l => l.staffName === st.name && l.date === d.date);
+          if (needsTimeInputForEntry(st) && log && log.startTime && log.endTime) {
+            p.totalWorkedHours += calculateWorkedHours(log.startTime, log.endTime);
           }
+          p.totalLabor += calculateEntryLaborPay(st, log);
         });
       });
 
       state.workLogs.forEach(log => {
         const normalizedRole = log.role === '파트너스' ? '파트너' : (log.role || '파트너');
         const p = ensurePerson(log.staffName, normalizedRole);
-        const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
+        const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너' || normalizedRole === '플로리스트');
         if (canExpense) {
           const expSum =
             (Number(log.transport) || 0) +
@@ -2180,7 +2329,7 @@
         }
       });
 
-      const persons = Array.from(personMap.values());
+      const persons = Array.from(personMap.values()).sort((a, b) => getRoleOrder(a.role) - getRoleOrder(b.role));
       const grandLabor = persons.reduce((acc, p) => acc + p.totalLabor, 0);
       const grandPerDiem = persons.reduce((acc, p) => acc + p.totalPerDiem, 0);
       const grandExpense = persons.reduce((acc, p) => acc + p.totalExpense, 0);
@@ -2241,8 +2390,15 @@
       } else {
         logsTbody.innerHTML = state.workLogs.map(l => {
           const normalizedRole = l.role === '파트너스' ? '파트너' : (l.role || '-');
-          const isHourly = l.isHourly !== undefined ? l.isHourly : isStaffHourlyOnDate(ev, l.staffName, l.date);
+          const assignedEntry = getAssignedStaffEntry(ev, l.staffName, l.date);
+          const isTimeTracked = assignedEntry
+            ? needsTimeInputForEntry(assignedEntry)
+            : (l.isHourly !== undefined ? l.isHourly : (normalizedRole === '플로리스트' || normalizedRole === '일용직'));
           const { breakHours, netHours, isNextDay } = getWorkTimeBreakdown(l.startTime, l.endTime);
+          const isFlorist = normalizedRole === '플로리스트' || assignedEntry?.payType === '수준별 일급';
+          const floristCalc = (isFlorist && assignedEntry && l.startTime && l.endTime)
+            ? calculateFloristPay(assignedEntry.rate, l.startTime, l.endTime)
+            : null;
 
           return `
             <tr class="hover:bg-slate-50/70">
@@ -2252,8 +2408,8 @@
                 <span class="text-xs text-slate-500">(${escapeHtml(normalizedRole)})</span>
               </td>
               <td class="py-3 px-4 whitespace-nowrap text-slate-600">
-                ${isHourly && l.startTime && l.endTime
-                  ? `${l.startTime}~${l.endTime}${isNextDay ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-extrabold">+1 (다음날)</span>' : ''} <span class="text-blue-600 font-semibold">(실 ${netHours.toFixed(1)}h${breakHours > 0 ? `, 휴게 -${breakHours.toFixed(1)}h` : ''})</span>`
+                ${isTimeTracked && l.startTime && l.endTime
+                  ? `${l.startTime}~${l.endTime}${isNextDay ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-extrabold">+1 (다음날)</span>' : ''} <span class="text-blue-600 font-semibold">(실 ${netHours.toFixed(1)}h${breakHours > 0 ? `, 휴게 -${breakHours.toFixed(1)}h` : ''})</span>${floristCalc && floristCalc.overtimePay > 0 ? ` <span class="text-pink-600 font-bold">[초과 +${floristCalc.overtimePay.toLocaleString()}원]</span>` : ''}`
                   : `<span class="text-slate-400">수당/일당</span>`
                 }
               </td>
@@ -2406,23 +2562,18 @@
           if (nonSeoul && normalizedRole !== '일용직') {
             p.totalPerDiem += 30000;
           }
-          if (st.payType === '시급') {
-            const log = logsList.find(l => l.staffName === st.name && l.date === d.date);
-            if (log && log.startTime && log.endTime) {
-              const netHours = calculateWorkedHours(log.startTime, log.endTime);
-              p.totalWorkedHours += netHours;
-              p.totalLabor += Math.round(netHours * (Number(st.rate) || 0));
-            }
-          } else {
-            p.totalLabor += (Number(st.rate) || 0);
+          const log = logsList.find(l => l.staffName === st.name && l.date === d.date);
+          if (needsTimeInputForEntry(st) && log && log.startTime && log.endTime) {
+            p.totalWorkedHours += calculateWorkedHours(log.startTime, log.endTime);
           }
+          p.totalLabor += calculateEntryLaborPay(st, log);
         });
       });
 
       logsList.forEach(log => {
         const normalizedRole = log.role === '파트너스' ? '파트너' : (log.role || '파트너');
         const p = ensurePerson(log.staffName, normalizedRole);
-        if (normalizedRole === '디렉터' || normalizedRole === '파트너') {
+        if (normalizedRole === '디렉터' || normalizedRole === '파트너' || normalizedRole === '플로리스트') {
           const expSum =
             (Number(log.transport) || 0) +
             (Number(log.taxi) || 0) +
@@ -2434,7 +2585,7 @@
         }
       });
 
-      const persons = Array.from(personMap.values());
+      const persons = Array.from(personMap.values()).sort((a, b) => getRoleOrder(a.role) - getRoleOrder(b.role));
       const grandLabor = persons.reduce((acc, p) => acc + p.totalLabor, 0);
       const grandPerDiem = persons.reduce((acc, p) => acc + p.totalPerDiem, 0);
       const grandExpense = persons.reduce((acc, p) => acc + p.totalExpense, 0);
@@ -2535,15 +2686,6 @@
           });
         }
       });
-      addRow([]);
-
-      addRow(['[5. 스태프 개인 비밀번호 현황]']);
-      addRow(['스태프 성명', '설정된 개인 비밀번호']);
-      const staffNamesForPw = new Set(persons.map(p => p.name));
-      Object.keys(state.staffPasswords || {}).forEach(k => staffNamesForPw.add(k));
-      Array.from(staffNamesForPw).sort().forEach(name => {
-        addRow([name, state.staffPasswords[name] || '미설정']);
-      });
 
       const csvContent = '\uFEFF' + rows.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -2625,13 +2767,6 @@
         ]);
       });
 
-      addRow([]);
-      addRow(['[스태프 개인 비밀번호 현황]']);
-      addRow(['스태프 성명', '설정된 개인 비밀번호']);
-      Object.keys(state.staffPasswords || {}).sort().forEach(name => {
-        addRow([name, state.staffPasswords[name] || '미설정']);
-      });
-
       const csvContent = '\uFEFF' + rows.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -2662,15 +2797,22 @@
       document.getElementById('staff-event-dates').textContent =
         `준비기간: ${ev.prepStartDate} ~ ${ev.prepEndDate}  |  행사일자: ${ev.eventStartDate} ~ ${ev.eventEndDate}`;
 
-      const nameSet = new Set();
+      // 행사에 배정된 인원을 디렉터 → 파트너 → 플로리스트 → 일용직 순으로 정렬
+      const staffRoleMap = new Map();
       Object.values(ev.staffByDate || {}).forEach(list => {
         (list || []).forEach(st => {
-          if (st.name) nameSet.add(st.name);
+          if (st.name) {
+            const currentOrder = staffRoleMap.has(st.name) ? staffRoleMap.get(st.name) : 99;
+            staffRoleMap.set(st.name, Math.min(currentOrder, getRoleOrder(st.role)));
+          }
         });
       });
 
       const userSelect = document.getElementById('staff-user-select');
-      const sortedNames = Array.from(nameSet).sort();
+      const sortedNames = Array.from(staffRoleMap.keys()).sort((a, b) => {
+        const diff = staffRoleMap.get(a) - staffRoleMap.get(b);
+        return diff !== 0 ? diff : a.localeCompare(b, 'ko');
+      });
       userSelect.innerHTML = `<option value="">-- 성명 선택 --</option>` +
         sortedNames.map(n => `<option value="${escapeHtml(n)}" ${n === state.authenticatedStaffName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
 
@@ -2678,7 +2820,7 @@
       const workspaceEl = document.getElementById('staff-workspace-content');
       const changePwBtn = document.getElementById('staff-change-pw-btn');
 
-      if (!state.authenticatedStaffName || !nameSet.has(state.authenticatedStaffName)) {
+      if (!state.authenticatedStaffName || !staffRoleMap.has(state.authenticatedStaffName)) {
         guideEl.classList.remove('hidden');
         workspaceEl.classList.add('hidden');
         changePwBtn.classList.add('hidden');
@@ -2909,8 +3051,9 @@
       }
 
       const normalizedRole = assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role;
-      const isHourly = assignedEntry.payType === '시급';
-      const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
+      const isFlorist = normalizedRole === '플로리스트' || assignedEntry.payType === '수준별 일급';
+      const isTimeRequired = needsTimeInputForEntry(assignedEntry);
+      const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너' || normalizedRole === '플로리스트');
 
       const directorBadgeEl = document.getElementById('staff-director-allowance-badge');
       const payBadgeEl = document.getElementById('staff-selected-date-pay-badge');
@@ -2935,6 +3078,11 @@
 
         payBadgeEl.classList.remove('hidden');
         payBadgeEl.innerHTML = `<i class="fa-solid fa-won-sign text-blue-600"></i><span>${escapeHtml(assignedEntry.payType || '일당')}: ${formatCurrency(rateAmount)}</span>`;
+      } else if (isFlorist) {
+        directorBadgeEl.classList.add('hidden');
+
+        payBadgeEl.classList.remove('hidden');
+        payBadgeEl.innerHTML = `<i class="fa-solid fa-won-sign text-pink-600"></i><span>수준별 일급(10h 기준): ${formatCurrency(rateAmount)}</span>`;
       } else {
         directorBadgeEl.classList.add('hidden');
 
@@ -2955,8 +3103,14 @@
       }
 
       const hourlySection = document.getElementById('staff-hourly-time-section');
-      if (isHourly) {
+      const timeSectionTitle = document.getElementById('staff-time-section-title');
+      if (isTimeRequired) {
         hourlySection.classList.remove('hidden');
+        if (timeSectionTitle) {
+          timeSectionTitle.innerHTML = isFlorist
+            ? `<i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (플로리스트 10h 기준 · 4시간당 30분 휴게 제외 · 10h 초과 시 초과수당 자동 산정)`
+            : `<i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (24시간제 시/분 선택 · 4시간당 30분 휴게시간 자동 제외)`;
+        }
       } else {
         hourlySection.classList.add('hidden');
       }
@@ -2969,8 +3123,8 @@
       }
 
       const existing = state.workLogs.find(l => l.staffName === staffName && l.date === dateStr);
-      setSplitTimeValue('staff-start-hour', 'staff-start-min', (isHourly && existing?.startTime) ? existing.startTime : '');
-      setSplitTimeValue('staff-end-hour', 'staff-end-min', (isHourly && existing?.endTime) ? existing.endTime : '');
+      setSplitTimeValue('staff-start-hour', 'staff-start-min', (isTimeRequired && existing?.startTime) ? existing.startTime : '');
+      setSplitTimeValue('staff-end-hour', 'staff-end-min', (isTimeRequired && existing?.endTime) ? existing.endTime : '');
       document.getElementById('exp-transport').value = (canExpense && existing?.transport) ? Number(existing.transport).toLocaleString('ko-KR') : '';
       document.getElementById('exp-taxi').value = (canExpense && existing?.taxi) ? Number(existing.taxi).toLocaleString('ko-KR') : '';
       document.getElementById('exp-meal').value = (canExpense && existing?.meal) ? Number(existing.meal).toLocaleString('ko-KR') : '';
@@ -2979,7 +3133,7 @@
       document.getElementById('exp-etc').value = (canExpense && existing?.etc) ? Number(existing.etc).toLocaleString('ko-KR') : '';
       document.getElementById('staff-memo').value = existing?.memo || '';
 
-      if (isHourly) {
+      if (isTimeRequired) {
         updateWorkTimePreview();
       }
     };
@@ -2999,13 +3153,46 @@
         return;
       }
 
+      const assignedEntry = getAssignedStaffEntry(ev, staffName, dateStr);
+      const normalizedRole = assignedEntry ? (assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role) : '';
+      const isFlorist = normalizedRole === '플로리스트' || assignedEntry?.payType === '수준별 일급';
+
+      if (isFlorist) {
+        const calc = calculateFloristPay(assignedEntry?.rate || 0, start, end);
+        if (nextDayBadge) {
+          if (calc.isNextDay) nextDayBadge.classList.remove('hidden');
+          else nextDayBadge.classList.add('hidden');
+        }
+
+        let otDetail = '10시간 이하 근무 (초과수당 없음)';
+        if (calc.overtimePay > 0) {
+          const parts = [];
+          if (calc.overtimeRegularHours > 0) {
+            parts.push(`22시 이전 ${calc.overtimeRegularHours.toFixed(1)}h×15,000원`);
+          }
+          if (calc.overtimeNightHours > 0) {
+            parts.push(`22시 초과 ${calc.overtimeNightHours.toFixed(1)}h×22,500원`);
+          }
+          otDetail = `초과수당 +${formatCurrency(calc.overtimePay)} (${parts.join(', ')})`;
+        }
+
+        previewEl.innerHTML = `
+          ${calc.isNextDay ? '<span class="inline-block px-1.5 py-0.5 mr-1 rounded bg-amber-100 text-amber-800 font-extrabold">+1 (다음날 퇴근)</span>' : ''}
+          총 체류 <strong>${calc.totalHours.toFixed(1)}시간</strong>
+          ${calc.breakHours > 0 ? ` - 휴게시간 <strong>${calc.breakHours.toFixed(1)}시간</strong>` : ''}
+          = 실근무 <strong class="text-blue-700">${calc.netHours.toFixed(1)}시간</strong>
+          <span class="block mt-1 text-slate-600">기본 일급 ${formatCurrency(calc.basePay)} · <span class="text-pink-700 font-bold">${otDetail}</span></span>
+          <span class="block mt-1">당일 총 예상 임금: <strong class="text-emerald-700">${formatCurrency(calc.totalPay)}</strong></span>
+        `;
+        return;
+      }
+
       const { totalHours, breakHours, netHours, isNextDay } = getWorkTimeBreakdown(start, end);
       if (nextDayBadge) {
         if (isNextDay) nextDayBadge.classList.remove('hidden');
         else nextDayBadge.classList.add('hidden');
       }
 
-      const assignedEntry = getAssignedStaffEntry(ev, staffName, dateStr);
       const hourlyRate = assignedEntry ? (Number(assignedEntry.rate) || 0) : 0;
       const estimatedWage = Math.round(netHours * hourlyRate);
 
@@ -3033,14 +3220,14 @@
       }
 
       const normalizedRole = assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role;
-      const isHourly = assignedEntry.payType === '시급';
-      const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
+      const isTimeRequired = needsTimeInputForEntry(assignedEntry);
+      const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너' || normalizedRole === '플로리스트');
 
-      const startTime = isHourly ? getSplitTimeValue('staff-start-hour', 'staff-start-min') : '';
-      const endTime = isHourly ? getSplitTimeValue('staff-end-hour', 'staff-end-min') : '';
+      const startTime = isTimeRequired ? getSplitTimeValue('staff-start-hour', 'staff-start-min') : '';
+      const endTime = isTimeRequired ? getSplitTimeValue('staff-end-hour', 'staff-end-min') : '';
 
-      if (isHourly && (!startTime || !endTime)) {
-        showToast('시급제 근무자는 출근시간(시/분)과 퇴근시간(시/분)을 모두 선택해 주세요.', 'warning');
+      if (isTimeRequired && (!startTime || !endTime)) {
+        showToast('출근시간(시/분)과 퇴근시간(시/분)을 모두 선택해 주세요.', 'warning');
         return;
       }
 
@@ -3049,7 +3236,7 @@
         staffName,
         role: normalizedRole,
         date: dateStr,
-        isHourly,
+        isHourly: isTimeRequired,
         startTime,
         endTime,
         transport: canExpense ? parseFormattedNumber(document.getElementById('exp-transport').value) : 0,
@@ -3088,23 +3275,16 @@
         const normalizedRole = assignedEntry
           ? (assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role)
           : (l.role === '파트너스' ? '파트너' : (l.role || '파트너'));
-        const isHourly = assignedEntry
-          ? assignedEntry.payType === '시급'
+        const isTimeTracked = assignedEntry
+          ? needsTimeInputForEntry(assignedEntry)
           : Boolean(l.isHourly);
-        const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너');
+        const canExpense = (normalizedRole === '디렉터' || normalizedRole === '파트너' || normalizedRole === '플로리스트');
 
         let dayLaborPay = 0;
         let payTypeLabel = '';
         if (assignedEntry) {
           payTypeLabel = assignedEntry.payType || '';
-          if (assignedEntry.payType === '시급') {
-            if (l.startTime && l.endTime) {
-              const netHours = calculateWorkedHours(l.startTime, l.endTime);
-              dayLaborPay = Math.round(netHours * (Number(assignedEntry.rate) || 0));
-            }
-          } else {
-            dayLaborPay = Number(assignedEntry.rate) || 0;
-          }
+          dayLaborPay = calculateEntryLaborPay(assignedEntry, l);
         }
 
         const expSum = canExpense
@@ -3122,7 +3302,7 @@
                 <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 font-bold">
                   ${payTypeLabel ? `${payTypeLabel}: ` : '인건비: '}${formatCurrency(dayLaborPay)}
                 </span>
-                ${isHourly && l.startTime && l.endTime
+                ${isTimeTracked && l.startTime && l.endTime
                   ? `<span class="text-slate-700 font-semibold">${l.startTime}~${l.endTime}${isNextDay ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-extrabold">+1 (다음날)</span>' : ''} (실 ${netHours.toFixed(1)}h)</span>`
                   : ''
                 }
