@@ -1337,7 +1337,13 @@
         unsubscribeEvents = onSnapshot(eventsCol, async (snapshot) => {
           state.events = snapshot.docs
             .map(d => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            .sort((a, b) => {
+              const dateA = a.eventStartDate || a.prepStartDate || '';
+              const dateB = b.eventStartDate || b.prepStartDate || '';
+              const dateDiff = dateB.localeCompare(dateA);
+              if (dateDiff !== 0) return dateDiff;
+              return (b.createdAt || 0) - (a.createdAt || 0);
+            });
 
           if (state.events.length === 0 && !initialLoadDone) {
             await seedSampleEvent();
