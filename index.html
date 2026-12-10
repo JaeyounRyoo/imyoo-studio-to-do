@@ -2343,27 +2343,14 @@
 
           const isSelected = state.calendarSelectedDate === iso;
           const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[iso]) || '';
-          const staffList = [...((ev.staffByDate && ev.staffByDate[iso]) || [])].sort((a, b) => getRoleOrder(a.role) - getRoleOrder(b.role));
-          const directorStaffList = staffList.filter(s => normalizeRoleName(s.role) === '디렉터');
-          const primaryStaff = staffList.find(s => normalizeRoleName(s.role) !== '디렉터') || null;
-          const todosCount = ((ev.todosByDate && ev.todosByDate[iso]) || []).length;
 
           cellsHtml += `
-            <button type="button" onclick="selectCalendarDate('${iso}')" class="text-left rounded-xl p-1.5 sm:p-2 min-h-[82px] sm:min-h-[104px] border-2 transition flex flex-col justify-between ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
+            <button type="button" onclick="selectCalendarDate('${iso}')" class="text-left rounded-xl p-1.5 sm:p-2 min-h-[68px] sm:min-h-[84px] border-2 transition flex flex-col justify-between ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
               <div class="flex items-center justify-between gap-1 w-full">
                 <span class="text-xs font-extrabold ${isSelected ? 'text-blue-700' : 'text-slate-900'}">${dayNum}</span>
-                <span class="px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-bold truncate ${evDay.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}">
-                  ${evDay.phase.includes('본행사') ? '본행사' : '준비'}
-                </span>
               </div>
-              <div class="space-y-1 w-full mt-1">
-                ${qtyVal !== '' ? `<div class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-extrabold text-amber-800 truncate text-center">${Number(qtyVal).toLocaleString()}</div>` : ''}
-                ${directorStaffList.map(dir => `<div class="px-1.5 py-0.5 rounded bg-purple-100 text-[10px] sm:text-[11px] font-bold text-purple-800 truncate"><i class="fa-solid fa-crown text-[9px] mr-0.5"></i>${escapeHtml(dir.name)}</div>`).join('')}
-                ${primaryStaff
-                  ? `<div class="px-1.5 py-0.5 rounded bg-emerald-50 text-[10px] sm:text-[11px] font-bold text-emerald-800 truncate">${escapeHtml(primaryStaff.name)}</div>`
-                  : (directorStaffList.length === 0 ? `<div class="text-[10px] text-slate-400 truncate">미배정</div>` : '')
-                }
-                ${todosCount > 0 ? `<div class="text-[9px] sm:text-[10px] text-slate-500 truncate">할일 ${todosCount}건</div>` : ''}
+              <div class="w-full mt-1">
+                ${qtyVal !== '' ? `<div class="px-1.5 py-1 rounded bg-amber-50 border border-amber-200 text-xs sm:text-sm font-extrabold text-amber-800 truncate text-center">${Number(qtyVal).toLocaleString()}</div>` : ''}
               </div>
             </button>
           `;
@@ -3439,36 +3426,26 @@
             const isAssigned = Boolean(assignedEntry);
             const isSelected = targetDate === iso;
             const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[iso]) || '';
-            const todosCount = ((ev.todosByDate && ev.todosByDate[iso]) || []).length;
-            const dayStaffList = (ev.staffByDate && ev.staffByDate[iso]) || [];
-            const tempCount = dayStaffList.filter(s => normalizeRoleName(s.role) === '일용직').length;
 
             if (!isAssigned) {
               cellsHtml += `
-                <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-1.5 min-h-[76px] sm:min-h-[92px] opacity-60 flex flex-col justify-between select-none">
+                <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-1.5 min-h-[64px] sm:min-h-[78px] opacity-60 flex flex-col justify-between select-none">
                   <div class="flex items-center justify-between gap-0.5">
                     <span class="text-[11px] font-bold text-slate-500">${dayNum}</span>
-                    <span class="text-[9px] text-slate-400">미배정</span>
                   </div>
-                  <div class="space-y-0.5 mt-1">
-                    ${qtyVal !== '' ? `<div class="px-1 py-0.5 rounded bg-amber-50 text-[9px] font-bold text-amber-700 truncate text-center">${Number(qtyVal).toLocaleString()}</div>` : ''}
-                    ${todosCount > 0 ? `<div class="text-[9px] text-slate-400 truncate">할일 ${todosCount}</div>` : ''}
+                  <div class="w-full mt-1">
+                    ${qtyVal !== '' ? `<div class="px-1 py-0.5 rounded bg-amber-50 text-[10px] sm:text-xs font-bold text-amber-700 truncate text-center">${Number(qtyVal).toLocaleString()}</div>` : ''}
                   </div>
                 </div>
               `;
             } else {
               cellsHtml += `
-                <button type="button" onclick="selectStaffWorkDate('${iso}')" class="text-left rounded-xl p-1.5 min-h-[76px] sm:min-h-[92px] border-2 transition flex flex-col justify-between ${isSelected ? 'bg-emerald-50 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
+                <button type="button" onclick="selectStaffWorkDate('${iso}')" class="text-left rounded-xl p-1.5 min-h-[64px] sm:min-h-[78px] border-2 transition flex flex-col justify-between ${isSelected ? 'bg-emerald-50 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
                   <div class="flex items-center justify-between gap-0.5 w-full">
                     <span class="text-xs font-extrabold ${isSelected ? 'text-emerald-700' : 'text-slate-900'}">${dayNum}</span>
-                    <span class="px-1 py-0.5 rounded text-[9px] font-bold ${evDay.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}">
-                      ${evDay.phase.includes('본행사') ? '본행사' : '준비'}
-                    </span>
                   </div>
-                  <div class="space-y-0.5 w-full mt-1">
-                    ${qtyVal !== '' ? `<div class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[9px] sm:text-[10px] font-extrabold text-amber-800 truncate text-center">${Number(qtyVal).toLocaleString()}</div>` : ''}
-                    ${isDirectorUser && tempCount > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50 text-[9px] font-bold text-purple-700 truncate">일용직 ${tempCount}명</div>` : ''}
-                    ${todosCount > 0 ? `<div class="text-[9px] text-slate-600 font-semibold truncate">할일 ${todosCount}건</div>` : ''}
+                  <div class="w-full mt-1">
+                    ${qtyVal !== '' ? `<div class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] sm:text-xs font-extrabold text-amber-800 truncate text-center">${Number(qtyVal).toLocaleString()}</div>` : ''}
                   </div>
                 </button>
               `;
