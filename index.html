@@ -271,7 +271,7 @@
             <input type="date" id="info-prepEndDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">매출액 (원) <span id="info-revenue-auto-hint" class="hidden text-blue-600 font-semibold">(15일 이상: 총 수량 × 50,000원 자동 계산)</span></label>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">매출액 (원) <span id="info-revenue-auto-hint" class="hidden text-blue-600 font-semibold">(부케 배달: 총 수량 × 50,000원 자동 계산)</span></label>
             <input type="text" inputmode="numeric" id="info-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-blue-50/70 disabled:text-blue-800" />
           </div>
 
@@ -446,42 +446,42 @@
               <span>행사 준비기간 & 행사일자별 해야 할 일</span>
             </h3>
             <p class="text-xs text-slate-500 mb-4 leading-relaxed">날짜별 해야 할 일을 한눈에 확인하고, 본인이 배정된 근무 날짜를 탭하여 출퇴근 및 경비를 입력하세요.</p>
-            <div id="staff-schedule-cards" class="space-y-3.5">
-              <!-- JS 렌더링 -->
-            </div>
-          </div>
-        </div>
-
-        <!-- 우측: 출퇴근 시간 & 경비 사용내역 입력 + 내가 등록한 내역 -->
-        <div class="lg:col-span-7 space-y-5 sm:space-y-6">
-          
-          <!-- 입력 폼 카드 -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
-              <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-base font-bold text-slate-900">근무 시간 및 경비 사용내역 입력</h3>
-                  <span id="staff-director-allowance-badge" class="hidden px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-800 text-xs font-extrabold">
-                    <!-- 디렉터 수당 표시 -->
+              <!-- 디렉터 및 파트너·플로리스트 경비 사용내역 입력 (펼치기/접기 토글) -->
+              <div id="staff-expense-section" class="hidden bg-slate-50/70 border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
+                <button type="button" onclick="toggleStaffExpenseFields()" class="w-full flex items-center justify-between gap-2 text-left">
+                  <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-receipt text-emerald-600"></i>
+                    <span>경비 사용내역 입력 (단위: 원)</span>
                   </span>
-                </div>
-                <p class="text-xs text-slate-500 mt-1"><span id="staff-current-user-label" class="font-bold text-emerald-700"></span>님의 근무 기록을 등록합니다.</p>
-              </div>
-              <span id="staff-perdiem-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
-                지방 일비 30,000원 자동 적용
-              </span>
-            </div>
-
-            <form id="staff-worklog-form" onsubmit="saveStaffWorkLog(event)" class="space-y-5">
-              <!-- 근무 날짜 선택 (본인 근무일만 활성) 및 해당일 수당/일당 표시 -->
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">근무 날짜 선택 (본인 배정 근무일) *</label>
-                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                  <select id="staff-work-date" onchange="loadExistingLogForDate(this.value)" required class="flex-1 px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none">
-                    <!-- JS 렌더링 -->
-                  </select>
-                  <div id="staff-selected-date-pay-badge" class="hidden px-3.5 py-2.5 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5">
-                    <!-- 선택된 날짜의 수당/일당 정보 렌더링 -->
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-emerald-700 hover:border-emerald-300 transition">
+                    <span id="staff-expense-toggle-text">입력창 접기</span>
+                    <i id="staff-expense-toggle-icon" class="fa-solid fa-chevron-up text-[10px]"></i>
+                  </span>
+                </button>
+                <div id="staff-expense-fields-wrap" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">교통비 (고속, KTX)</label>
+                    <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">택시</label>
+                    <input type="text" inputmode="numeric" id="exp-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">식사</label>
+                    <input type="text" inputmode="numeric" id="exp-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">간식</label>
+                    <input type="text" inputmode="numeric" id="exp-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">숙박비</label>
+                    <input type="text" inputmode="numeric" id="exp-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">기타</label>
+                    <input type="text" inputmode="numeric" id="exp-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                 </div>
               </div>
@@ -990,7 +990,8 @@
       pendingStaffName: '',        // 인증/설정 모달 대기 중인 스태프 성명
       staffAuthMode: 'verify',     // 'setup' | 'verify' | 'change'
       initialWorklogSnapshot: '',  // 근무/경비 폼 초기 상태 스냅샷 (변경 감지용)
-      initialEventInfoSnapshot: '' // 관리자 행사 기본정보 초기 스냅샷 (변경 감지용)
+      initialEventInfoSnapshot: '', // 관리자 행사 기본정보 초기 스냅샷 (변경 감지용)
+      staffExpenseExpanded: true   // 스태프 모드 경비 입력란 펼침/접힘 상태
     };
 
     // Pay Type별 대표 선택 단가 옵션 (직접 입력과 함께 사용)
@@ -1946,7 +1947,7 @@
               <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold truncate">${escapeHtml(ev.clientName)}</span>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  ${totalDays >= 15 ? `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-[11px] font-bold">장기(${totalDays}일)</span>` : ''}
+                  ${totalDays >= 15 ? `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-[11px] font-bold">부케 배달(${totalDays}일)</span>` : ''}
                   <span class="px-2.5 py-0.5 ${nonSeoul ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} rounded-md text-xs font-semibold">
                     <i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(ev.location)}
                   </span>
@@ -2245,7 +2246,7 @@
           </div>
 
           ${singleStaffMode ? `
-            <!-- 15일 이상 장기 행사 전용: 날짜별 수량 입력 -->
+            <!-- 부케 배달 전용: 날짜별 수량 입력 -->
             <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div class="flex items-center gap-2">
                 <i class="fa-solid fa-boxes-stacked text-amber-600"></i>
@@ -2416,7 +2417,7 @@
         const toggleBanner = isLongEvent ? `
           <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-week mr-1.5"></i>장기간 행사(${days.length}일) 목록 보기 모드</span>
+              <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-week mr-1.5"></i>부케 배달(${days.length}일) 목록 보기 모드</span>
               <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-extrabold">기간 내 총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
             </div>
             <button type="button" onclick="setScheduleViewMode('calendar')" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition">달력 형식으로 전환</button>
@@ -2426,7 +2427,7 @@
         return;
       }
 
-      // 달력 모드 (15일 이상 장기 행사): 월별 7열 달력 + 선택 일자 상세 입력(수량, 스태프 1명, 할 일)
+      // 달력 모드 (부케 배달): 월별 7열 달력 + 선택 일자 상세 입력(수량, 스태프 1명, 할 일)
       if (!state.calendarSelectedDate || !days.some(d => d.date === state.calendarSelectedDate)) {
         state.calendarSelectedDate = days[0].date;
       }
@@ -2496,10 +2497,10 @@
       container.innerHTML = `
         <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-days mr-1.5"></i>장기간 행사(${days.length}일) 달력 보기 · 날짜별 수량 및 스태프(1명) 관리</span>
+            <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-days mr-1.5"></i>부케 배달(${days.length}일) 달력 보기 · 날짜별 수량 및 스태프(1명) 관리</span>
             <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-extrabold">기간 내 총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
           </div>
-          <button type="button" onclick="setScheduleViewMode('list')" class="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 font-bold rounded-xl transition">전체 목록으로 보기</button>
+          <button type="button" onclick="setStaffViewMode('list')" class="hidden"></button><button type="button" onclick="setScheduleViewMode('list')" class="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 font-bold rounded-xl transition">전체 목록으로 보기</button>
         </div>
         ${calendarMonthsHtml}
         <div class="pt-1">
@@ -2632,7 +2633,7 @@
       if (singleStaffMode && role !== '디렉터') {
         const existingNonDirectors = (staffByDate[dateStr] || []).filter(s => normalizeRoleName(s.role) !== '디렉터');
         if (existingNonDirectors.length >= 1) {
-          showToast('장기간 행사 달력 모드에서는 날짜당 스태프 1명만 배정할 수 있습니다.', 'warning');
+          showToast('부케 배달 달력 모드에서는 날짜당 스태프 1명만 배정할 수 있습니다.', 'warning');
           return;
         }
       }
@@ -2850,7 +2851,7 @@
 
       document.getElementById('settlement-kpi-cards').innerHTML = `
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500">행사 매출액${isLongEvent ? ' (수량×50,000원)' : ''}</p>
+          <p class="text-xs font-semibold text-slate-500">행사 매출액${isLongEvent ? ' (부케 배달: 수량×50,000원)' : ''}</p>
           <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">${formatCurrency(revenue)}</p>
           <p class="text-[11px] text-slate-400 mt-1">${isLongEvent ? `총 수량 ${totalEventQty.toLocaleString()} × 50,000원 · ` : ''}입금예정: ${ev.depositDate || '미정'}</p>
         </div>
@@ -4083,6 +4084,7 @@
       const expenseSection = document.getElementById('staff-expense-section');
       if (canExpense) {
         expenseSection.classList.remove('hidden');
+        applyStaffExpenseCollapseUI();
       } else {
         expenseSection.classList.add('hidden');
       }
@@ -4107,62 +4109,26 @@
       updateWorklogSubmitButtonState();
     };
 
-    window.updateWorkTimePreview = function() {
-      const ev = getCurrentEvent();
-      const staffName = state.authenticatedStaffName;
-      const dateStr = document.getElementById('staff-work-date').value;
-      const start = getCombinedTimeFromSelects('staff-start-hour', 'staff-start-min');
-      const end = getCombinedTimeFromSelects('staff-end-hour', 'staff-end-min');
-      const previewEl = document.getElementById('staff-work-hours-preview');
-      const nextDayBadge = document.getElementById('staff-nextday-badge');
+    function applyStaffExpenseCollapseUI() {
+      const fieldsWrap = document.getElementById('staff-expense-fields-wrap');
+      const toggleText = document.getElementById('staff-expense-toggle-text');
+      const toggleIcon = document.getElementById('staff-expense-toggle-icon');
+      if (!fieldsWrap) return;
 
-      if (isNextDayCheckout(start, end)) {
-        nextDayBadge.classList.remove('hidden');
+      if (state.staffExpenseExpanded) {
+        fieldsWrap.classList.remove('hidden');
+        if (toggleText) toggleText.textContent = '입력창 접기';
+        if (toggleIcon) toggleIcon.className = 'fa-solid fa-chevron-up text-[10px]';
       } else {
-        nextDayBadge.classList.add('hidden');
+        fieldsWrap.classList.add('hidden');
+        if (toggleText) toggleText.textContent = '입력창 펼치기';
+        if (toggleIcon) toggleIcon.className = 'fa-solid fa-chevron-down text-[10px]';
       }
+    }
 
-      if (!start || !end) {
-        previewEl.innerHTML = '출근시간과 퇴근시간(시/분)을 선택하면 실근무시간과 당일 예상 임금이 자동 계산됩니다.';
-        updateWorklogSubmitButtonState();
-        return;
-      }
-
-      const assignedEntry = getAssignedStaffEntry(ev, staffName, dateStr);
-      const role = assignedEntry ? normalizeRoleName(assignedEntry.role) : '';
-      const rate = assignedEntry ? (Number(assignedEntry.rate) || 0) : 0;
-
-      if (role === '플로리스트') {
-        const fCalc = calculateFloristPay(rate, start, end);
-        const overtimeInfo = fCalc.overtimePay > 0
-          ? `기본일급 ${formatCurrency(fCalc.basePay)} + 초과수당 ${formatCurrency(fCalc.overtimePay)} (22시전 ${fCalc.overtimeDayHours.toFixed(1)}h · 22시후 ${fCalc.overtimeNightHours.toFixed(1)}h)`
-          : `10시간 이하 근무로 기본일급 적용 (초과수당 미발생)`;
-
-        previewEl.innerHTML = `
-          <div>
-            총 체류 <strong>${fCalc.totalHours.toFixed(1)}시간</strong>${fCalc.isNextDay ? ' <span class="text-amber-700 font-extrabold">(+1 다음날)</span>' : ''}
-            ${fCalc.breakHours > 0 ? ` - 휴게시간 <strong>${fCalc.breakHours.toFixed(1)}시간</strong>` : ''}
-            = 실근무 <strong class="text-blue-700">${fCalc.netHours.toFixed(1)}시간</strong>
-          </div>
-          <div class="mt-1 pt-1 border-t border-blue-100 text-emerald-800">
-            당일 예상 임금: <strong>${formatCurrency(fCalc.totalPay)}</strong> <span class="text-[11px] font-medium text-slate-600">(${overtimeInfo})</span>
-          </div>
-        `;
-        updateWorklogSubmitButtonState();
-        return;
-      }
-
-      const { totalHours, breakHours, netHours, isNextDay } = getWorkTimeBreakdown(start, end);
-      const estimatedWage = Math.round(netHours * rate);
-
-      previewEl.innerHTML = `
-        총 체류 <strong>${totalHours.toFixed(1)}시간</strong>${isNextDay ? ' <span class="text-amber-700 font-extrabold">(+1 다음날)</span>' : ''}
-        ${breakHours > 0 ? ` - 휴게시간 <strong>${breakHours.toFixed(1)}시간</strong>` : ''}
-        = 실근무 <strong class="text-blue-700">${netHours.toFixed(1)}시간</strong>
-        <span class="mx-1.5 text-slate-300">|</span>
-        당일 예상 임금: <strong class="text-emerald-700">${formatCurrency(estimatedWage)}</strong> (시급 ${rate.toLocaleString()}원)
-      `;
-      updateWorklogSubmitButtonState();
+    window.toggleStaffExpenseFields = function() {
+      state.staffExpenseExpanded = !state.staffExpenseExpanded;
+      applyStaffExpenseCollapseUI();
     };
 
     window.saveStaffWorkLog = async function(e) {
