@@ -2500,10 +2500,29 @@
       if (!ev || !currentUser) return;
 
       const staffByDate = { ...(ev.staffByDate || {}) };
-      staffByDate[dateStr] = (staffByDate[dateStr] || []).filter(s => s.id !== staffId);
+      const targetItem = (staffByDate[dateStr] || []).find(s => s.id === staffId);
+      if (!targetItem) return;
+
+      const isPaidDirector = targetItem.role === '디렉터' &&
+        targetItem.payType === '디렉팅 수당' &&
+        Number(targetItem.rate) > 0;
+
+      if (isPaidDirector) {
+        // 수당이 책정된 디렉터 삭제 시 이후 자동 배정된 동일 디렉터(0원)도 전 일정에서 모두 삭제
+        Object.keys(staffByDate).forEach(dKey => {
+          staffByDate[dKey] = (staffByDate[dKey] || []).filter(s =>
+            !(s.name === targetItem.name && s.role === '디렉터' && (s.id === staffId || Number(s.rate) === 0))
+          );
+        });
+      } else {
+        staffByDate[dateStr] = (staffByDate[dateStr] || []).filter(s => s.id !== staffId);
+      }
 
       try {
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
+        if (isPaidDirector) {
+          showToast(`디렉터 [${targetItem.name}]님과 자동 배정된 전 일정 내역이 모두 삭제되었습니다.`);
+        }
       } catch (err) {
         console.error(err);
         showToast('배정 삭제 중 오류가 발생했습니다.', 'error');
@@ -2520,15 +2539,38 @@
       if (idx === -1) return;
 
       const currentItem = { ...list[idx] };
-      currentItem.excludePerDiem = !currentItem.excludePerDiem;
-      list[idx] = currentItem;
-      staffByDate[dateStr] = list;
+      const nextExcludeState = !currentItem.excludePerDiem;
+      const isPaidDirector = currentItem.role === '디렉터' &&
+        currentItem.payType === '디렉팅 수당' &&
+        Number(currentItem.rate) > 0;
+
+      if (isPaidDirector) {
+        // 수당이 책정된 디렉터의 일비를 삭제/복원하면 이후 자동 배정된 동일 디렉터(0원)의 일비도 모두 함께 처리
+        Object.keys(staffByDate).forEach(dKey => {
+          staffByDate[dKey] = (staffByDate[dKey] || []).map(s => {
+            if (s.name === currentItem.name && s.role === '디렉터' && (s.id === staffId || Number(s.rate) === 0)) {
+              return { ...s, excludePerDiem: nextExcludeState };
+            }
+            return s;
+          });
+        });
+      } else {
+        currentItem.excludePerDiem = nextExcludeState;
+        list[idx] = currentItem;
+        staffByDate[dateStr] = list;
+      }
 
       try {
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
-        showToast(currentItem.excludePerDiem
-          ? `${currentItem.name}님의 ${dateStr} 지방 일비가 삭제(제외)되었습니다.`
-          : `${currentItem.name}님의 ${dateStr} 지방 일비(30,000원)가 복원되었습니다.`);
+        if (isPaidDirector) {
+          showToast(nextExcludeState
+            ? `디렉터 [${currentItem.name}]님과 자동 배정된 전 일정의 지방 일비가 모두 삭제(제외)되었습니다.`
+            : `디렉터 [${currentItem.name}]님과 자동 배정된 전 일정의 지방 일비(30,000원)가 모두 복원되었습니다.`);
+        } else {
+          showToast(nextExcludeState
+            ? `${currentItem.name}님의 ${dateStr} 지방 일비가 삭제(제외)되었습니다.`
+            : `${currentItem.name}님의 ${dateStr} 지방 일비(30,000원)가 복원되었습니다.`);
+        }
       } catch (err) {
         console.error(err);
         showToast('일비 설정 변경 중 오류가 발생했습니다.', 'error');
