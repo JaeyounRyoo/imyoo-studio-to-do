@@ -434,16 +434,77 @@
       <!-- 인증 완료 후 본문 작업 영역 -->
       <div id="staff-workspace-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
         
-        <!-- 좌측: 행사 준비기간 & 행사일자별 해야 할 일 (본인 근무일만 선택 가능) -->
+        <!-- 좌측: 행사 준비기간 & 행사일자별 해야 할 일 (15일 이상 시 달력 형식 지원 + 디렉터 전용 수량/일용직 관리) -->
         <div class="lg:col-span-5 space-y-4">
           <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
-              <i class="fa-solid fa-calendar-days text-emerald-600"></i>
-              <span>행사 일정 및 날짜별 해야 할 일</span>
-            </h3>
-            <p class="text-xs text-slate-500 mb-4 leading-relaxed">본인이 배정된 근무 날짜 카드를 누르면 오른쪽 입력란에 해당 날짜가 선택됩니다.</p>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-calendar-days text-emerald-600"></i>
+                <span>행사 일정 및 날짜별 해야 할 일</span>
+              </h3>
+              <button id="staff-schedule-view-toggle-btn" type="button" onclick="toggleStaffScheduleViewMode()" class="hidden px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold rounded-lg transition shrink-0">
+                목록으로 보기
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">본인이 배정된 근무 날짜를 선택하면 오른쪽 입력란과 상세 일정이 동기화됩니다.</p>
             <div id="staff-schedule-cards" class="space-y-3.5">
               <!-- JS 렌더링 -->
+            </div>
+          </div>
+
+          <!-- 디렉터 전용: 선택 날짜 수량 수정 및 일용직 추가·삭제 카드 -->
+          <div id="staff-director-manage-panel" class="hidden bg-purple-50/60 border-2 border-purple-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+            <div class="flex items-center justify-between gap-2 border-b border-purple-200/70 pb-3">
+              <div>
+                <span class="px-2 py-0.5 rounded-md bg-purple-600 text-white text-[11px] font-bold">디렉터 전용 관리</span>
+                <h4 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">
+                  <span id="staff-director-target-date-label">선택 날짜</span> 수량 및 일용직 관리
+                </h4>
+              </div>
+            </div>
+
+            <!-- 수량 수정 -->
+            <div class="bg-white border border-purple-200/80 rounded-xl p-3.5 space-y-2">
+              <label for="staff-director-qty-input" class="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-boxes-stacked text-amber-600"></i>
+                <span>해당 일자 수량 수정</span>
+              </label>
+              <div class="flex gap-2">
+                <input type="number" inputmode="numeric" min="0" id="staff-director-qty-input" onkeydown="if(event.key==='Enter'){event.preventDefault();saveStaffDirectorQuantity();}" placeholder="수량 입력 (예: 10)" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+                <button type="button" onclick="saveStaffDirectorQuantity()" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shrink-0">
+                  수량 저장
+                </button>
+              </div>
+            </div>
+
+            <!-- 일용직 추가 및 삭제 -->
+            <div class="bg-white border border-purple-200/80 rounded-xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-user-plus text-purple-600"></i>
+                  <span>일용직 추가 및 배정 현황</span>
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                <input type="text" id="staff-director-temp-name" placeholder="일용직 성명" class="sm:col-span-5 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-purple-500" />
+                <div class="sm:col-span-5 flex items-center gap-1.5">
+                  <select id="staff-director-temp-rate-preset" onchange="applyDirectorTempRatePreset()" class="w-1/2 px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                    <option value="13000">13,000원/시</option>
+                    <option value="15000" selected>15,000원/시</option>
+                    <option value="custom">직접 입력</option>
+                  </select>
+                  <input type="text" inputmode="numeric" id="staff-director-temp-rate" value="15,000" oninput="onDirectorTempRateInput(this)" placeholder="시급" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+                </div>
+                <button type="button" onclick="addTempStaffByDirector()" class="sm:col-span-2 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
+                  <i class="fa-solid fa-plus"></i>
+                  <span>추가</span>
+                </button>
+              </div>
+
+              <div id="staff-director-temp-list" class="space-y-2">
+                <!-- 해당 날짜 배정된 일용직 목록 렌더링 -->
+              </div>
             </div>
           </div>
         </div>
@@ -874,6 +935,7 @@
       mode: 'admin',         // 'admin' | 'staff'
       adminTab: 'info',      // 'info' | 'schedule' | 'settlement'
       scheduleViewMode: 'auto', // 'auto' | 'calendar' | 'list'
+      staffScheduleViewMode: 'auto', // 'auto' | 'calendar' | 'list'
       selectedCalendarDate: '', // 달력 뷰에서 선택된 날짜 (YYYY-MM-DD)
       adminAuthenticated: false,
       adminPassword: '123456',
@@ -1839,7 +1901,7 @@
           if (state.mode === 'admin' && state.adminTab === 'settlement') {
             renderSettlementTab();
           } else if (state.mode === 'staff') {
-            renderStaffMyLogs();
+            renderStaffView();
           }
         }
       });
@@ -3113,6 +3175,22 @@
     // =========================================================================
     // 스태프 화면 (디렉터 / 파트너 / 일용직) 렌더링 및 제어
     // =========================================================================
+    window.toggleStaffScheduleViewMode = function() {
+      const ev = getCurrentEvent();
+      const allDates = getAllEventDates(ev);
+      const isLong = allDates.length >= 15;
+      const currentlyCalendar = state.staffScheduleViewMode === 'calendar' || (state.staffScheduleViewMode === 'auto' && isLong);
+      state.staffScheduleViewMode = currentlyCalendar ? 'list' : 'calendar';
+      renderStaffView();
+    };
+
+    function isStaffDirectorInEvent(ev, staffName) {
+      if (!ev || !staffName) return false;
+      return Object.values(ev.staffByDate || {}).some(list =>
+        (list || []).some(st => st.name === staffName && st.role === '디렉터')
+      );
+    }
+
     function renderStaffView() {
       const ev = getCurrentEvent();
       if (!ev) {
@@ -3165,60 +3243,6 @@
       const allDates = getAllEventDates(ev);
       const assignedDates = allDates.filter(d => Boolean(getAssignedStaffEntry(ev, staffName, d.date)));
 
-      const scheduleCardsEl = document.getElementById('staff-schedule-cards');
-      scheduleCardsEl.innerHTML = allDates.map(d => {
-        const assignedEntry = getAssignedStaffEntry(ev, staffName, d.date);
-        const isAssigned = Boolean(assignedEntry);
-        const todos = (ev.todosByDate && ev.todosByDate[d.date]) || [];
-
-        const todoListHtml = todos.length === 0
-          ? `<div class="text-xs text-slate-400 bg-slate-50/80 rounded-xl px-3 py-2.5">등록된 해야 할 일이 없습니다.</div>`
-          : `<div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3 space-y-2">
-              <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                <i class="fa-solid fa-list-check text-emerald-600"></i>
-                <span>이날 해야 할 일 (${todos.length}건)</span>
-              </p>
-              <ul class="space-y-1.5">
-                ${todos.map(t => `
-                  <li class="flex items-start gap-2 text-xs sm:text-[13px] text-slate-800 leading-relaxed">
-                    <i class="fa-regular fa-square-check text-emerald-600 mt-0.5 shrink-0"></i>
-                    <span class="font-medium">${escapeHtml(t.text)}</span>
-                  </li>
-                `).join('')}
-              </ul>
-            </div>`;
-
-        if (!isAssigned) {
-          return `
-            <div class="bg-slate-50/60 border border-slate-200/70 rounded-2xl p-4 opacity-60 cursor-not-allowed select-none space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs sm:text-sm font-bold text-slate-500">${d.label}</span>
-                <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/70 text-slate-500">미배정 (선택 불가)</span>
-              </div>
-              ${todoListHtml}
-            </div>
-          `;
-        }
-
-        const rateVal = Number(assignedEntry.rate) || 0;
-        const paySummary = assignedEntry.payType === '시급'
-          ? `시급 ${rateVal.toLocaleString()}원`
-          : `${assignedEntry.payType} ${rateVal.toLocaleString()}원`;
-
-        return `
-          <div onclick="selectStaffWorkDate('${d.date}')" class="cursor-pointer bg-white hover:bg-emerald-50/40 border-2 border-emerald-200 hover:border-emerald-500 rounded-2xl p-4 transition space-y-2.5 shadow-2xs">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-sm font-extrabold text-slate-900">${d.label}</span>
-              <div class="flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700">${escapeHtml(paySummary)}</span>
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700">${d.phase}</span>
-              </div>
-            </div>
-            ${todoListHtml}
-          </div>
-        `;
-      }).join('');
-
       const dateSelect = document.getElementById('staff-work-date');
       const prevSelectedDate = dateSelect.value;
       dateSelect.innerHTML = allDates.map(d => {
@@ -3242,16 +3266,373 @@
 
       if (targetDate) {
         dateSelect.value = targetDate;
-        loadExistingLogForDate(targetDate);
       } else {
         dateSelect.value = '';
+      }
+
+      renderStaffScheduleSection(ev, staffName, allDates, targetDate);
+
+      if (targetDate) {
+        loadExistingLogForDate(targetDate);
+      } else {
         document.getElementById('staff-selected-date-pay-badge').classList.add('hidden');
         document.getElementById('staff-hourly-time-section').classList.add('hidden');
         document.getElementById('staff-expense-section').classList.add('hidden');
+        document.getElementById('staff-director-manage-panel').classList.add('hidden');
       }
 
       renderStaffMyLogs();
     }
+
+    function renderStaffScheduleSection(ev, staffName, allDates, activeDate) {
+      const scheduleCardsEl = document.getElementById('staff-schedule-cards');
+      const toggleBtn = document.getElementById('staff-schedule-view-toggle-btn');
+      if (!scheduleCardsEl) return;
+
+      const isLongSchedule = allDates.length >= 15;
+      const useCalendarView = state.staffScheduleViewMode === 'calendar' || (state.staffScheduleViewMode === 'auto' && isLongSchedule);
+
+      if (toggleBtn) {
+        if (isLongSchedule) {
+          toggleBtn.classList.remove('hidden');
+          toggleBtn.textContent = useCalendarView ? '목록으로 보기' : '달력으로 보기';
+        } else {
+          toggleBtn.classList.add('hidden');
+        }
+      }
+
+      const buildTodoCardHtml = (d, assignedEntry) => {
+        const isAssigned = Boolean(assignedEntry);
+        const isSelected = d.date === activeDate;
+        const todos = (ev.todosByDate && ev.todosByDate[d.date]) || [];
+        const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0;
+
+        const todoListHtml = todos.length === 0
+          ? `<div class="text-xs text-slate-400 bg-slate-50/80 rounded-xl px-3 py-2.5">등록된 해야 할 일이 없습니다.</div>`
+          : `<div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3 space-y-2">
+              <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                <i class="fa-solid fa-list-check text-emerald-600"></i>
+                <span>이날 해야 할 일 (${todos.length}건)</span>
+              </p>
+              <ul class="space-y-1.5">
+                ${todos.map(t => `
+                  <li class="flex items-start gap-2 text-xs sm:text-[13px] text-slate-800 leading-relaxed">
+                    <i class="fa-regular fa-square-check text-emerald-600 mt-0.5 shrink-0"></i>
+                    <span class="font-medium">${escapeHtml(t.text)}</span>
+                  </li>
+                `).join('')}
+              </ul>
+            </div>`;
+
+        if (!isAssigned) {
+          return `
+            <div class="bg-slate-50/60 border border-slate-200/70 rounded-2xl p-4 opacity-60 cursor-not-allowed select-none space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs sm:text-sm font-bold text-slate-500">${d.label}</span>
+                <div class="flex items-center gap-1.5">
+                  ${qtyVal > 0 ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100/80 text-amber-800">수량 ${qtyVal.toLocaleString()}</span>` : ''}
+                  <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/70 text-slate-500">미배정</span>
+                </div>
+              </div>
+              ${todoListHtml}
+            </div>
+          `;
+        }
+
+        const rateVal = Number(assignedEntry.rate) || 0;
+        const paySummary = assignedEntry.payType === '시급'
+          ? `시급 ${rateVal.toLocaleString()}원`
+          : `${assignedEntry.payType} ${rateVal.toLocaleString()}원`;
+
+        return `
+          <div onclick="selectStaffWorkDate('${d.date}')" class="cursor-pointer bg-white hover:bg-emerald-50/40 border-2 ${isSelected ? 'border-emerald-600 ring-2 ring-emerald-500/20' : 'border-emerald-200 hover:border-emerald-500'} rounded-2xl p-4 transition space-y-2.5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-sm font-extrabold text-slate-900">${d.label}</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${qtyVal > 0 ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">수량 ${qtyVal.toLocaleString()}</span>` : ''}
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700">${escapeHtml(paySummary)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700">${d.phase}</span>
+              </div>
+            </div>
+            ${todoListHtml}
+          </div>
+        `;
+      };
+
+      if (!useCalendarView) {
+        scheduleCardsEl.innerHTML = allDates.map(d => buildTodoCardHtml(d, getAssignedStaffEntry(ev, staffName, d.date))).join('');
+        return;
+      }
+
+      // 15일 이상 장기간 행사: 스태프 모드 달력형 뷰
+      const daysMap = new Map(allDates.map(d => [d.date, d]));
+      const monthKeys = Array.from(new Set(allDates.map(d => d.date.slice(0, 7)))).sort();
+      const weekHeaders = ['일', '월', '화', '수', '목', '금', '토'];
+      const isUserDirector = isStaffDirectorInEvent(ev, staffName);
+
+      const calendarsHtml = monthKeys.map(ym => {
+        const [yearStr, monthStr] = ym.split('-');
+        const year = Number(yearStr);
+        const month = Number(monthStr);
+        const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+        const lastDateNum = new Date(year, month, 0).getDate();
+
+        const cells = [];
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          cells.push(`<div class="bg-slate-50/50 border border-slate-100 rounded-xl min-h-[76px] sm:min-h-[92px]"></div>`);
+        }
+
+        for (let dateNum = 1; dateNum <= lastDateNum; dateNum++) {
+          const iso = `${yearStr}-${monthStr}-${String(dateNum).padStart(2, '0')}`;
+          const dayInfo = daysMap.get(iso);
+
+          if (!dayInfo) {
+            cells.push(`
+              <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-1 sm:p-1.5 min-h-[76px] sm:min-h-[92px] opacity-40">
+                <div class="text-[11px] font-semibold text-slate-400">${dateNum}</div>
+              </div>
+            `);
+            continue;
+          }
+
+          const assignedEntry = getAssignedStaffEntry(ev, staffName, iso);
+          const isAssigned = Boolean(assignedEntry);
+          const isSelected = iso === activeDate;
+          const todos = (ev.todosByDate && ev.todosByDate[iso]) || [];
+          const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[iso]) || 0;
+          const isMainEvent = dayInfo.phase.includes('본행사');
+          const dayStaffList = (ev.staffByDate && ev.staffByDate[iso]) || [];
+          const tempCount = dayStaffList.filter(s => s.role === '일용직').length;
+          const partnerOrOther = dayStaffList.find(s => s.role !== '디렉터');
+
+          if (!isAssigned) {
+            cells.push(`
+              <div class="bg-slate-50/80 border border-slate-200/70 rounded-xl p-1 sm:p-1.5 min-h-[76px] sm:min-h-[92px] opacity-55 cursor-not-allowed select-none flex flex-col justify-between">
+                <div class="space-y-0.5">
+                  <div class="flex items-center justify-between gap-0.5">
+                    <span class="text-[11px] font-bold text-slate-400">${dateNum}</span>
+                    <span class="text-[9px] font-semibold text-slate-400">미배정</span>
+                  </div>
+                  ${qtyVal > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/70 text-amber-800 text-[9px] font-bold truncate">수량 ${qtyVal}</div>` : ''}
+                </div>
+              </div>
+            `);
+            continue;
+          }
+
+          cells.push(`
+            <button type="button" onclick="selectStaffWorkDate('${iso}')" class="text-left rounded-xl p-1 sm:p-1.5 min-h-[76px] sm:min-h-[92px] transition flex flex-col justify-between border-2 ${isSelected ? 'bg-emerald-50/90 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/40 border-emerald-200 hover:border-emerald-500'}">
+              <div class="w-full space-y-0.5">
+                <div class="flex items-center justify-between gap-0.5">
+                  <span class="text-[11px] sm:text-xs font-extrabold ${isSelected ? 'text-emerald-700' : 'text-slate-900'}">${dateNum}</span>
+                  <span class="px-1 py-0.2 rounded text-[9px] font-bold ${isMainEvent ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'} truncate">
+                    ${isMainEvent ? '행사' : '준비'}
+                  </span>
+                </div>
+                ${qtyVal > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] sm:text-[10px] font-extrabold truncate">수량 ${qtyVal.toLocaleString()}</div>` : ''}
+                ${isUserDirector && partnerOrOther ? `<div class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-bold truncate">${escapeHtml(partnerOrOther.name)}</div>` : ''}
+                ${isUserDirector && tempCount > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-bold truncate">일용직 ${tempCount}명</div>` : ''}
+              </div>
+              ${todos.length > 0 ? `<div class="w-full text-[9px] text-emerald-700 font-semibold truncate">할 일 ${todos.length}건</div>` : ''}
+            </button>
+          `);
+        }
+
+        return `
+          <div class="border border-slate-200 rounded-2xl p-2.5 sm:p-3.5 bg-slate-50/30 space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900">${year}년 ${month}월</span>
+              <span class="text-[10px] text-slate-500">날짜 탭하여 선택</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center">
+              ${weekHeaders.map((w, idx) => `
+                <div class="text-[10px] sm:text-[11px] font-bold py-0.5 ${idx === 0 ? 'text-rose-500' : idx === 6 ? 'text-blue-600' : 'text-slate-500'}">${w}</div>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-1">
+              ${cells.join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const activeDayObj = activeDate ? daysMap.get(activeDate) : null;
+      const selectedDayDetailHtml = activeDayObj
+        ? `<div class="pt-2">${buildTodoCardHtml(activeDayObj, getAssignedStaffEntry(ev, staffName, activeDayObj.date))}</div>`
+        : '';
+
+      scheduleCardsEl.innerHTML = calendarsHtml + selectedDayDetailHtml;
+    }
+
+    function renderDirectorManagePanelForDate(ev, staffName, dateStr) {
+      const panelEl = document.getElementById('staff-director-manage-panel');
+      if (!panelEl) return;
+
+      const isDirector = isStaffDirectorInEvent(ev, staffName);
+      if (!isDirector || !dateStr) {
+        panelEl.classList.add('hidden');
+        return;
+      }
+
+      panelEl.classList.remove('hidden');
+      const allDates = getAllEventDates(ev);
+      const dayObj = allDates.find(d => d.date === dateStr);
+      const labelEl = document.getElementById('staff-director-target-date-label');
+      if (labelEl) {
+        labelEl.textContent = dayObj ? dayObj.label : dateStr;
+      }
+
+      const qtyInput = document.getElementById('staff-director-qty-input');
+      if (qtyInput) {
+        const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[dateStr]) || '';
+        qtyInput.value = qtyVal;
+      }
+
+      const tempListEl = document.getElementById('staff-director-temp-list');
+      if (tempListEl) {
+        const dayStaff = (ev.staffByDate && ev.staffByDate[dateStr]) || [];
+        const tempWorkers = dayStaff.filter(st => st.role === '일용직');
+
+        if (tempWorkers.length === 0) {
+          tempListEl.innerHTML = `<p class="text-xs text-slate-400 py-1.5">이 날짜에 등록된 일용직 인원이 없습니다.</p>`;
+        } else {
+          tempListEl.innerHTML = tempWorkers.map(st => `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-slate-900">${escapeHtml(st.name)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-semibold">일용직</span>
+                <span class="text-slate-600 font-bold">시급 ${(Number(st.rate) || 0).toLocaleString()}원</span>
+              </div>
+              <button type="button" onclick="removeTempStaffByDirector('${dateStr}', '${st.id}')" class="px-2.5 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-lg font-bold transition shrink-0">
+                삭제
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    window.applyDirectorTempRatePreset = function() {
+      const presetEl = document.getElementById('staff-director-temp-rate-preset');
+      const rateInput = document.getElementById('staff-director-temp-rate');
+      if (!presetEl || !rateInput) return;
+      if (presetEl.value === 'custom') {
+        rateInput.focus();
+        rateInput.select();
+      } else {
+        rateInput.value = Number(presetEl.value).toLocaleString('ko-KR');
+      }
+    };
+
+    window.onDirectorTempRateInput = function(inputEl) {
+      window.formatCurrencyInput(inputEl);
+      const presetEl = document.getElementById('staff-director-temp-rate-preset');
+      if (presetEl) {
+        const num = parseFormattedNumber(inputEl.value);
+        const match = Array.from(presetEl.options).find(opt => opt.value !== 'custom' && Number(opt.value) === num);
+        presetEl.value = match ? String(match.value) : 'custom';
+      }
+    };
+
+    window.saveStaffDirectorQuantity = async function() {
+      const ev = getCurrentEvent();
+      const staffName = state.authenticatedStaffName;
+      const dateStr = document.getElementById('staff-work-date').value;
+      if (!ev || !staffName || !dateStr || !currentUser) return;
+      if (!isStaffDirectorInEvent(ev, staffName)) {
+        showToast('디렉터만 수량을 수정할 수 있습니다.', 'warning');
+        return;
+      }
+
+      const qtyInput = document.getElementById('staff-director-qty-input');
+      const rawVal = qtyInput ? qtyInput.value.trim() : '';
+      const qtyNum = rawVal === '' ? 0 : Math.max(0, parseInt(rawVal, 10) || 0);
+
+      const quantitiesByDate = { ...(ev.quantitiesByDate || {}) };
+      if (qtyNum > 0) {
+        quantitiesByDate[dateStr] = qtyNum;
+      } else {
+        delete quantitiesByDate[dateStr];
+      }
+
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { quantitiesByDate });
+        showToast(`${dateStr} 수량(${qtyNum})이 저장되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        showToast('수량 저장 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    window.addTempStaffByDirector = async function() {
+      const ev = getCurrentEvent();
+      const staffName = state.authenticatedStaffName;
+      const dateStr = document.getElementById('staff-work-date').value;
+      if (!ev || !staffName || !dateStr || !currentUser) return;
+      if (!isStaffDirectorInEvent(ev, staffName)) {
+        showToast('디렉터만 일용직을 추가할 수 있습니다.', 'warning');
+        return;
+      }
+
+      const nameInput = document.getElementById('staff-director-temp-name');
+      const rateInput = document.getElementById('staff-director-temp-rate');
+      const tempName = nameInput ? nameInput.value.trim() : '';
+      if (!tempName) {
+        showToast('추가할 일용직 성명을 입력해 주세요.', 'warning');
+        return;
+      }
+
+      const rate = parseFormattedNumber(rateInput ? rateInput.value : '15000');
+      const staffByDate = { ...(ev.staffByDate || {}) };
+      const list = [...(staffByDate[dateStr] || [])];
+
+      if (list.some(s => s.name === tempName)) {
+        showToast('해당 날짜에 이미 등록된 성명입니다.', 'warning');
+        return;
+      }
+
+      list.push({
+        id: 'st_dir_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: tempName,
+        role: '일용직',
+        payType: '시급',
+        rate
+      });
+      staffByDate[dateStr] = list;
+
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
+        if (nameInput) nameInput.value = '';
+        showToast(`${dateStr} 일정에 일용직 [${tempName}]님이 추가되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        showToast('일용직 추가 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    window.removeTempStaffByDirector = async function(dateStr, staffId) {
+      const ev = getCurrentEvent();
+      const staffName = state.authenticatedStaffName;
+      if (!ev || !staffName || !dateStr || !currentUser) return;
+      if (!isStaffDirectorInEvent(ev, staffName)) {
+        showToast('디렉터만 일용직을 삭제할 수 있습니다.', 'warning');
+        return;
+      }
+
+      const staffByDate = { ...(ev.staffByDate || {}) };
+      const target = (staffByDate[dateStr] || []).find(s => s.id === staffId && s.role === '일용직');
+      if (!target) return;
+
+      staffByDate[dateStr] = (staffByDate[dateStr] || []).filter(s => s.id !== staffId);
+
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
+        showToast(`일용직 [${target.name}]님이 ${dateStr} 일정에서 삭제되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        showToast('일용직 삭제 중 오류가 발생했습니다.', 'error');
+      }
+    };
 
     window.handleStaffSelect = function(name) {
       if (!name) {
@@ -3364,6 +3745,7 @@
       }
       const dateSelect = document.getElementById('staff-work-date');
       dateSelect.value = dateStr;
+      renderStaffScheduleSection(ev, staffName, getAllEventDates(ev), dateStr);
       loadExistingLogForDate(dateStr);
     };
 
@@ -3377,6 +3759,9 @@
         showToast('본인의 배정 근무일이 아닙니다.', 'warning');
         return;
       }
+
+      renderStaffScheduleSection(ev, staffName, getAllEventDates(ev), dateStr);
+      renderDirectorManagePanelForDate(ev, staffName, dateStr);
 
       const normalizedRole = assignedEntry.role === '파트너스' ? '파트너' : assignedEntry.role;
       const isFlorist = normalizedRole === '플로리스트' || assignedEntry.payType === '수준별 일급';
