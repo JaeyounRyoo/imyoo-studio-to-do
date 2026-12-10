@@ -873,6 +873,8 @@
       screenStep: 'landing', // 'landing' | 'hub' | 'workspace'
       mode: 'admin',         // 'admin' | 'staff'
       adminTab: 'info',      // 'info' | 'schedule' | 'settlement'
+      scheduleViewMode: 'auto', // 'auto' | 'calendar' | 'list'
+      selectedCalendarDate: '', // 달력 뷰에서 선택된 날짜 (YYYY-MM-DD)
       adminAuthenticated: false,
       adminPassword: '123456',
       events: [],
@@ -924,10 +926,366 @@
     }
 
     // =========================================================================
-    // 유틸리티 함수
+    // TAB 2: 날짜별 할 일 및 인력 배정 (15일 이상 달력형 + 수량·스태프 1명 입력)
     // =========================================================================
+    window.setScheduleViewMode = function(mode) {
+      state.scheduleViewMode = mode;
+      renderScheduleTab();
+    };
+
+    window.selectCalendarScheduleDate = function(dateStr) {
+      state.selectedCalendarDate = dateStr;
+      renderScheduleTab();
+    };
+
+    window.saveDateQuantity = async function(dateStr) {
+      const ev = getCurrentEvent();
+      if (!ev || !currentUser) return;
+      const qtyInput = document.getElementById(`qty-input-${dateStr}`);
+      if (!qtyInput) return;
+      const rawVal = qtyInput.value.trim();
+      const qtyNum = rawVal === '' ? 0 : Math.max(0, parseInt(rawVal, 10) || 0);
+
+      const quantitiesByDate = { ...(ev.quantitiesByDate || {}) };
+      if (qtyNum > 0) {
+        quantitiesByDate[dateStr] = qtyNum;
+      } else {
+        delete quantitiesByDate[dateStr];
+      }
+
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { quantitiesByDate });
+        showToast(`${dateStr} 수량(${qtyNum})이 저장되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        showToast('수량 저장 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    function renderDayScheduleDetailEditor(ev, day, nonSeoul, options = {}) {
+      const { singleStaffMode = false, showQuantityInput = false } = options;
+      const todos = (ev.todosByDate && ev.todosByDate[day.date]) || [];
+      const rawStaffList = (ev.staffByDate && ev.staffByDate[day.date]) || [];
+      const staffList = [...rawStaffList].sort((a, b) => getRoleOrder(a.role) - getRoleOrder(b.role));
+      const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[day.date]) || '';
+      const isSingleLimitReached = singleStaffMode && staffList.length >= 1;
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+          <!-- 좌측: 날짜별 해야 할 일 & 수량 입력 -->
+          <div class="lg:col-span-5 space-y-4">
+            ${showQuantityInput ? `
+              <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-2">
+                <label for="qty-input-${day.date}" class="block text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                  <i class="fa-solid fa-boxes-stacked text-amber-600"></i>
+                  <span>해당 일자 수량 입력</span>
+                </label>
+                <div class="flex gap-2">
+                  <input type="number" inputmode="numeric" min="0" id="qty-input-${day.date}" value="${qtyVal}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveDateQuantity('${day.date}');}" placeholder="수량 입력 (예: 10)" class="flex-1 px-3 py-2 bg-white border border-amber-200 rounded-xl text-xs font-bold text-slate-900 outline-none focus:ring-2 focus:ring-amber-500" />
+                  <button type="button" onclick="saveDateQuantity('${day.date}')" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shrink-0">수량 저장</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="space-y-2.5">
+              <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-clipboard-list text-blue-600"></i>
+                <span>해야 할 일 (To-Do)</span>
+              </h4>
+              <div class="flex gap-2">
+                <input type="text" id="todo-input-${day.date}" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoItem('${day.date}');}" placeholder="예: 무대 리허설 및 음향 체크" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500" />
+                <button type="button" onclick="addTodoItem('${day.date}')" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition shrink-0">추가</button>
+              </div>
+              <ul class="space-y-1.5">
+                ${todos.length === 0
+                  ? `<li class="text-xs text-slate-400 py-2">등록된 할 일이 없습니다.</li>`
+                  : todos.map(t => `
+                    <li class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2.5 text-xs">
+                      <span class="text-slate-700 leading-snug">${escapeHtml(t.text)}</span>
+                      <button type="button" onclick="deleteTodoItem('${day.date}', '${t.id}')" class="text-slate-400 hover:text-red-500 px-1.5 py-0.5 shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </li>
+                  `).join('')
+                }
+              </ul>
+            </div>
+          </div>
+
+          <!-- 우측: 날짜별 일할 사람 지정 및 단가 수정 (15일 이상 달력 모드에서는 스태프 1명 제한) -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-users text-blue-600"></i>
+                <span>${singleStaffMode ? '근무 스태프 배정 (일자별 스태프 1명 입력)' : '근무 인력 배정 및 인건비 설정 (선택 또는 직접 입력)'}</span>
+              </h4>
+              ${singleStaffMode ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isSingleLimitReached ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">${staffList.length} / 1명 배정됨</span>` : ''}
+            </div>
+
+            ${isSingleLimitReached ? `
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-600 flex items-center justify-between gap-2">
+                <span><i class="fa-solid fa-user-check text-emerald-600 mr-1.5"></i>해당 날짜에 스태프 1명이 배정되어 있습니다. 변경하려면 아래 배정 항목을 삭제 후 다시 입력해 주세요.</span>
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                <input type="text" id="staff-name-${day.date}" placeholder="스태프 성명" class="col-span-2 sm:col-span-3 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+                <select id="staff-role-${day.date}" onchange="handleAssignRoleChange('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                  <option value="디렉터" selected>디렉터</option>
+                  <option value="파트너">파트너</option>
+                  <option value="플로리스트">플로리스트</option>
+                  <option value="일용직">일용직</option>
+                </select>
+                <select id="staff-paytype-${day.date}" onchange="updateRateSelectOptions('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                  <option value="디렉팅 수당" selected>디렉팅 수당</option>
+                  <option value="일당">일당</option>
+                  <option value="수준별 일급">수준별 일급</option>
+                  <option value="시급">시급</option>
+                </select>
+                <div class="col-span-2 sm:col-span-4 flex items-center gap-1.5">
+                  <select id="staff-rate-preset-${day.date}" onchange="applyRatePreset('${day.date}')" class="w-1/2 px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                    ${RATE_OPTIONS['디렉팅 수당'].map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
+                    <option value="custom">직접 입력</option>
+                  </select>
+                  <input type="text" inputmode="numeric" id="staff-rate-${day.date}" value="700,000" oninput="onCustomRateInput('${day.date}', this)" placeholder="금액 입력" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <button type="button" onclick="assignStaffToDate('${day.date}', ${singleStaffMode})" class="col-span-2 sm:col-span-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
+                  <i class="fa-solid fa-plus"></i>
+                  <span class="sm:hidden">배정</span>
+                </button>
+              </div>
+            `}
+
+            <div class="space-y-2">
+              ${staffList.length === 0
+                ? `<p class="text-xs text-slate-400 py-2">배정된 인력이 없습니다.</p>`
+                : staffList.map(st => {
+                    const displayRole = st.role === '파트너스' ? '파트너' : st.role;
+                    const hasPerDiem = nonSeoul && displayRole !== '일용직';
+                    const rateOpts = RATE_OPTIONS[st.payType] || RATE_OPTIONS['일당'];
+                    const currentRateNum = Number(st.rate) || 0;
+                    const isPresetMatch = rateOpts.some(opt => opt.value === currentRateNum);
+                    const roleBadgeClass = displayRole === '디렉터'
+                      ? 'bg-purple-100 text-purple-700'
+                      : displayRole === '파트너'
+                      ? 'bg-blue-100 text-blue-700'
+                      : displayRole === '플로리스트'
+                      ? 'bg-pink-100 text-pink-700'
+                      : 'bg-amber-100 text-amber-700';
+                    return `
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="font-bold text-slate-900">${escapeHtml(st.name)}</span>
+                          <span class="px-2 py-0.5 rounded-md font-semibold ${roleBadgeClass}">${displayRole}</span>
+                          ${hasPerDiem ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold">+일비 30,000원</span>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <select onchange="updateAssignedStaffPay('${day.date}', '${st.id}', this.value, null)" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
+                            <option value="디렉팅 수당" ${st.payType === '디렉팅 수당' ? 'selected' : ''}>디렉팅 수당</option>
+                            <option value="일당" ${st.payType === '일당' ? 'selected' : ''}>일당</option>
+                            <option value="수준별 일급" ${st.payType === '수준별 일급' ? 'selected' : ''}>수준별 일급</option>
+                            <option value="시급" ${st.payType === '시급' ? 'selected' : ''}>시급</option>
+                          </select>
+                          <select onchange="if(this.value !== 'custom'){ updateAssignedStaffPay('${day.date}', '${st.id}', null, Number(this.value)); }" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
+                            ${rateOpts.map(opt => `<option value="${opt.value}" ${currentRateNum === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
+                            <option value="custom" ${!isPresetMatch ? 'selected' : ''}>직접 입력</option>
+                          </select>
+                          <div class="relative flex items-center">
+                            <input type="text" inputmode="numeric" value="${currentRateNum.toLocaleString('ko-KR')}" oninput="formatCurrencyInput(this)" onchange="updateAssignedStaffPay('${day.date}', '${st.id}', null, parseFormattedNumber(this.value))" aria-label="단가 직접 입력" class="w-24 sm:w-28 px-2.5 py-2 pr-6 bg-white border border-slate-300 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
+                            <span class="absolute right-2 text-[11px] text-slate-400 pointer-events-none">원</span>
+                          </div>
+                          <button type="button" onclick="removeAssignedStaff('${day.date}', '${st.id}')" title="배정 삭제" class="text-slate-400 hover:text-red-500 px-2 py-2">
+                            <i class="fa-solid fa-trash-can"></i>
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScheduleTab() {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+
+      const nonSeoul = isNonSeoulLocation(ev.location);
+      document.getElementById('schedule-location-label').textContent = ev.location || '미정';
+      document.getElementById('schedule-perdiem-status').textContent = nonSeoul
+        ? '비서울 지역이므로 일용직 제외 인원에게 일비 30,000원이 자동 적용됩니다.'
+        : '서울 지역이므로 별도 지방 일비가 발생하지 않습니다.';
+
+      const days = getAllEventDates(ev);
+      const container = document.getElementById('schedule-days-container');
+
+      if (days.length === 0) {
+        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">행사준비기간과 행사일자를 먼저 입력해 주세요.</div>`;
+        return;
+      }
+
+      const isLongSchedule = days.length >= 15;
+      const useCalendarView = state.scheduleViewMode === 'calendar' || (state.scheduleViewMode === 'auto' && isLongSchedule);
+
+      if (!useCalendarView) {
+        const viewSwitchBar = isLongSchedule ? `
+          <div class="flex items-center justify-between bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs">
+            <span class="text-xs font-bold text-slate-600">총 ${days.length}일 일정 (목록 보기)</span>
+            <button type="button" onclick="setScheduleViewMode('calendar')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-calendar-days"></i>
+              <span>달력 형식으로 전환</span>
+            </button>
+          </div>
+        ` : '';
+
+        container.innerHTML = viewSwitchBar + days.map(day => {
+          const todos = (ev.todosByDate && ev.todosByDate[day.date]) || [];
+          const staffList = (ev.staffByDate && ev.staffByDate[day.date]) || [];
+          return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm sm:text-base font-extrabold text-slate-900">${day.label}</span>
+                  <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${day.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}">${day.phase}</span>
+                </div>
+                <span class="text-xs text-slate-400">할 일 ${todos.length}건 · 배정인력 ${staffList.length}명</span>
+              </div>
+              ${renderDayScheduleDetailEditor(ev, day, nonSeoul, { singleStaffMode: false, showQuantityInput: false })}
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      // 15일 이상 달력 형식 렌더링
+      const daysMap = new Map(days.map(d => [d.date, d]));
+      const activeDate = daysMap.has(state.selectedCalendarDate) ? state.selectedCalendarDate : days[0].date;
+      state.selectedCalendarDate = activeDate;
+      const selectedDayObj = daysMap.get(activeDate);
+
+      // 포함되는 월(YYYY-MM) 목록 추출
+      const monthKeys = Array.from(new Set(days.map(d => d.date.slice(0, 7)))).sort();
+      const weekHeaders = ['일', '월', '화', '수', '목', '금', '토'];
+
+      const calendarsHtml = monthKeys.map(ym => {
+        const [yearStr, monthStr] = ym.split('-');
+        const year = Number(yearStr);
+        const month = Number(monthStr);
+        const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+        const lastDateNum = new Date(year, month, 0).getDate();
+
+        const cells = [];
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          cells.push(`<div class="bg-slate-50/50 border border-slate-100 rounded-xl min-h-[84px] sm:min-h-[104px]"></div>`);
+        }
+
+        for (let dateNum = 1; dateNum <= lastDateNum; dateNum++) {
+          const iso = `${yearStr}-${monthStr}-${String(dateNum).padStart(2, '0')}`;
+          const dayInfo = daysMap.get(iso);
+
+          if (!dayInfo) {
+            cells.push(`
+              <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-1.5 sm:p-2 min-h-[84px] sm:min-h-[104px] opacity-45">
+                <div class="text-[11px] sm:text-xs font-semibold text-slate-400">${dateNum}</div>
+              </div>
+            `);
+            continue;
+          }
+
+          const isSelected = iso === activeDate;
+          const todos = (ev.todosByDate && ev.todosByDate[iso]) || [];
+          const staffList = (ev.staffByDate && ev.staffByDate[iso]) || [];
+          const primaryStaff = staffList[0] || null;
+          const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[iso]) || 0;
+          const isMainEvent = dayInfo.phase.includes('본행사');
+
+          cells.push(`
+            <button type="button" onclick="selectCalendarScheduleDate('${iso}')" class="text-left rounded-xl p-1.5 sm:p-2.5 min-h-[88px] sm:min-h-[112px] transition flex flex-col justify-between border-2 ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-sm' : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-blue-300'}">
+              <div class="w-full">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <span class="text-xs sm:text-sm font-extrabold ${isSelected ? 'text-blue-700' : 'text-slate-900'}">${dateNum}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isMainEvent ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'} truncate">
+                    ${isMainEvent ? '본행사' : '준비'}
+                  </span>
+                </div>
+
+                ${qtyVal > 0 ? `
+                  <div class="mb-1 px-1.5 py-0.5 rounded bg-amber-100/90 text-amber-900 text-[10px] sm:text-[11px] font-extrabold truncate">
+                    수량: ${qtyVal.toLocaleString()}
+                  </div>
+                ` : ''}
+
+                ${primaryStaff ? `
+                  <div class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[10px] sm:text-[11px] font-bold truncate">
+                    <i class="fa-solid fa-user text-[9px] mr-0.5"></i>${escapeHtml(primaryStaff.name)}
+                  </div>
+                ` : `
+                  <div class="text-[10px] text-slate-400 truncate">스태프 미배정</div>
+                `}
+              </div>
+
+              ${todos.length > 0 ? `
+                <div class="w-full mt-1 pt-1 border-t border-slate-100 text-[10px] text-slate-500 truncate">
+                  할 일 ${todos.length}건
+                </div>
+              ` : ''}
+            </button>
+          `);
+        }
+
+        return `
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h4 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-regular fa-calendar text-blue-600"></i>
+                <span>${year}년 ${month}월</span>
+              </h4>
+              <span class="text-[11px] text-slate-500">날짜를 선택해 수량과 스태프 1명을 입력하세요</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center">
+              ${weekHeaders.map((w, idx) => `
+                <div class="text-[11px] sm:text-xs font-bold py-1 ${idx === 0 ? 'text-rose-500' : idx === 6 ? 'text-blue-600' : 'text-slate-500'}">${w}</div>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-7 gap-1 sm:gap-2">
+              ${cells.join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700">총 ${days.length}일 장기 일정 · 달력형 모드</span>
+            <span class="hidden sm:inline text-slate-500 font-normal">각 날짜별 수량 및 스태프 1명 배정을 지원합니다.</span>
+          </div>
+          <button type="button" onclick="setScheduleViewMode('list')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
+            <i class="fa-solid fa-list"></i>
+            <span>목록 형식으로 보기</span>
+          </button>
+        </div>
+
+        ${calendarsHtml}
+
+        <!-- 선택된 날짜의 수량, 할 일, 스태프 1명 상세 입력 패널 -->
+        <div class="bg-white border-2 border-blue-500 rounded-2xl p-4 sm:p-5 shadow-md space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">선택된 날짜</span>
+              <span class="text-sm sm:text-base font-extrabold text-slate-900">${selectedDayObj.label}</span>
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${selectedDayObj.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}">${selectedDayObj.phase}</span>
+            </div>
+          </div>
+          ${renderDayScheduleDetailEditor(ev, selectedDayObj, nonSeoul, { singleStaffMode: true, showQuantityInput: true })}
+        </div>
+      `;
+    }
+
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const toast = document.createElement('div');
       const bgClass = type === 'error'
         ? 'bg-red-600 text-white'
@@ -936,8 +1294,8 @@
         : 'bg-slate-900 text-white';
       toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all transform translate-y-2 opacity-0`;
       toast.innerHTML = `
-        <i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-check text-emerald-400'} shrink-0"></i>
-        <span class="leading-snug">${message}</span>
+        <i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : type === 'warning' ? 'fa-triangle-exclamation' : 'fa-circle-check text-emerald-400'}"></i>
+        <span>${escapeHtml(message)}</span>
       `;
       container.appendChild(toast);
       requestAnimationFrame(() => {
@@ -1903,156 +2261,6 @@
       }
     };
 
-    // =========================================================================
-    // TAB 2: 날짜별 할 일 및 인력 배정 (단가 선택 + 직접 입력)
-    // =========================================================================
-    function renderScheduleTab() {
-      const ev = getCurrentEvent();
-      if (!ev) return;
-
-      const nonSeoul = isNonSeoulLocation(ev.location);
-      document.getElementById('schedule-location-label').textContent = ev.location || '미정';
-      document.getElementById('schedule-perdiem-status').textContent = nonSeoul
-        ? '비서울 지역이므로 일용직 제외 인원에게 일비 30,000원이 자동 적용됩니다.'
-        : '서울 지역이므로 별도 지방 일비가 발생하지 않습니다.';
-
-      const days = getAllEventDates(ev);
-      const container = document.getElementById('schedule-days-container');
-
-      if (days.length === 0) {
-        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">행사준비기간과 행사일자를 먼저 입력해 주세요.</div>`;
-        return;
-      }
-
-      container.innerHTML = days.map(day => {
-        const todos = (ev.todosByDate && ev.todosByDate[day.date]) || [];
-        const rawStaffList = (ev.staffByDate && ev.staffByDate[day.date]) || [];
-        const staffList = [...rawStaffList].sort((a, b) => getRoleOrder(a.role) - getRoleOrder(b.role));
-
-        return `
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div class="flex items-center gap-2">
-                <span class="text-sm sm:text-base font-extrabold text-slate-900">${day.label}</span>
-                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${day.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}">${day.phase}</span>
-              </div>
-              <span class="text-xs text-slate-400">할 일 ${todos.length}건 · 배정인력 ${staffList.length}명</span>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-              <!-- 좌측: 날짜별 해야 할 일 -->
-              <div class="lg:col-span-5 space-y-3">
-                <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <i class="fa-solid fa-clipboard-list text-blue-600"></i>
-                  <span>해야 할 일 (To-Do)</span>
-                </h4>
-                <div class="flex gap-2">
-                  <input type="text" id="todo-input-${day.date}" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoItem('${day.date}');}" placeholder="예: 무대 리허설 및 음향 체크" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500" />
-                  <button type="button" onclick="addTodoItem('${day.date}')" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition shrink-0">추가</button>
-                </div>
-                <ul class="space-y-1.5">
-                  ${todos.length === 0
-                    ? `<li class="text-xs text-slate-400 py-2">등록된 할 일이 없습니다.</li>`
-                    : todos.map(t => `
-                      <li class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2.5 text-xs">
-                        <span class="text-slate-700 leading-snug">${escapeHtml(t.text)}</span>
-                        <button type="button" onclick="deleteTodoItem('${day.date}', '${t.id}')" class="text-slate-400 hover:text-red-500 px-1.5 py-0.5 shrink-0">
-                          <i class="fa-solid fa-xmark"></i>
-                        </button>
-                      </li>
-                    `).join('')
-                  }
-                </ul>
-              </div>
-
-              <!-- 우측: 날짜별 일할 사람 지정 및 단가 수정 (직접 입력 지원) -->
-              <div class="lg:col-span-7 space-y-3">
-                <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <i class="fa-solid fa-users text-blue-600"></i>
-                  <span>근무 인력 배정 및 인건비 설정 (선택 또는 직접 입력)</span>
-                </h4>
-
-                <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                  <input type="text" id="staff-name-${day.date}" placeholder="성명 입력" class="col-span-2 sm:col-span-3 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
-                  <select id="staff-role-${day.date}" onchange="handleAssignRoleChange('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
-                    <option value="디렉터" selected>디렉터</option>
-                    <option value="파트너">파트너</option>
-                    <option value="플로리스트">플로리스트</option>
-                    <option value="일용직">일용직</option>
-                  </select>
-                  <select id="staff-paytype-${day.date}" onchange="updateRateSelectOptions('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
-                    <option value="디렉팅 수당" selected>디렉팅 수당</option>
-                    <option value="일당">일당</option>
-                    <option value="수준별 일급">수준별 일급</option>
-                    <option value="시급">시급</option>
-                  </select>
-                  <div class="col-span-2 sm:col-span-4 flex items-center gap-1.5">
-                    <select id="staff-rate-preset-${day.date}" onchange="applyRatePreset('${day.date}')" class="w-1/2 px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
-                      ${RATE_OPTIONS['디렉팅 수당'].map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
-                      <option value="custom">직접 입력</option>
-                    </select>
-                    <input type="text" inputmode="numeric" id="staff-rate-${day.date}" value="700,000" oninput="onCustomRateInput('${day.date}', this)" placeholder="금액 입력" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
-                  </div>
-                  <button type="button" onclick="assignStaffToDate('${day.date}')" class="col-span-2 sm:col-span-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
-                    <i class="fa-solid fa-plus"></i>
-                    <span class="sm:hidden">배정</span>
-                  </button>
-                </div>
-
-                <div class="space-y-2">
-                  ${staffList.length === 0
-                    ? `<p class="text-xs text-slate-400 py-2">배정된 인력이 없습니다.</p>`
-                    : staffList.map(st => {
-                        const displayRole = st.role === '파트너스' ? '파트너' : st.role;
-                        const hasPerDiem = nonSeoul && displayRole !== '일용직';
-                        const rateOpts = RATE_OPTIONS[st.payType] || RATE_OPTIONS['일당'];
-                        const currentRateNum = Number(st.rate) || 0;
-                        const isPresetMatch = rateOpts.some(opt => opt.value === currentRateNum);
-                        const roleBadgeClass = displayRole === '디렉터'
-                          ? 'bg-purple-100 text-purple-700'
-                          : displayRole === '파트너'
-                          ? 'bg-blue-100 text-blue-700'
-                          : displayRole === '플로리스트'
-                          ? 'bg-pink-100 text-pink-700'
-                          : 'bg-amber-100 text-amber-700';
-                        return `
-                          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs">
-                            <div class="flex items-center gap-2 flex-wrap">
-                              <span class="font-bold text-slate-900">${escapeHtml(st.name)}</span>
-                              <span class="px-2 py-0.5 rounded-md font-semibold ${roleBadgeClass}">${displayRole}</span>
-                              ${hasPerDiem ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold">+일비 30,000원</span>` : ''}
-                            </div>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                              <select onchange="updateAssignedStaffPay('${day.date}', '${st.id}', this.value, null)" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
-                                <option value="디렉팅 수당" ${st.payType === '디렉팅 수당' ? 'selected' : ''}>디렉팅 수당</option>
-                                <option value="일당" ${st.payType === '일당' ? 'selected' : ''}>일당</option>
-                                <option value="수준별 일급" ${st.payType === '수준별 일급' ? 'selected' : ''}>수준별 일급</option>
-                                <option value="시급" ${st.payType === '시급' ? 'selected' : ''}>시급</option>
-                              </select>
-                              <select onchange="if(this.value !== 'custom'){ updateAssignedStaffPay('${day.date}', '${st.id}', null, Number(this.value)); }" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
-                                ${rateOpts.map(opt => `<option value="${opt.value}" ${currentRateNum === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
-                                <option value="custom" ${!isPresetMatch ? 'selected' : ''}>직접 입력</option>
-                              </select>
-                              <div class="relative flex items-center">
-                                <input type="text" inputmode="numeric" value="${currentRateNum.toLocaleString('ko-KR')}" oninput="formatCurrencyInput(this)" onchange="updateAssignedStaffPay('${day.date}', '${st.id}', null, parseFormattedNumber(this.value))" aria-label="단가 직접 입력" class="w-24 sm:w-28 px-2.5 py-2 pr-6 bg-white border border-slate-300 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500" />
-                                <span class="absolute right-2 text-[11px] text-slate-400 pointer-events-none">원</span>
-                              </div>
-                              <button type="button" onclick="removeAssignedStaff('${day.date}', '${st.id}')" title="배정 삭제" class="text-slate-400 hover:text-red-500 px-2 py-2">
-                                <i class="fa-solid fa-trash-can"></i>
-                              </button>
-                            </div>
-                          </div>
-                        `;
-                      }).join('')
-                  }
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
     window.handleAssignRoleChange = function(dateStr) {
       const roleEl = document.getElementById(`staff-role-${dateStr}`);
       const payTypeEl = document.getElementById(`staff-paytype-${dateStr}`);
@@ -2142,7 +2350,7 @@
       }
     };
 
-    window.assignStaffToDate = async function(dateStr) {
+    window.assignStaffToDate = async function(dateStr, singleStaffMode = false) {
       const ev = getCurrentEvent();
       if (!ev || !currentUser) return;
 
@@ -2159,7 +2367,12 @@
 
       const staffByDate = { ...(ev.staffByDate || {}) };
 
-      if (role === '디렉터') {
+      if (singleStaffMode && (staffByDate[dateStr] || []).length >= 1) {
+        showToast('달력 모드에서는 날짜당 스태프 1명만 배정할 수 있습니다.', 'warning');
+        return;
+      }
+
+      if (role === '디렉터' && !singleStaffMode) {
         const allDays = getAllEventDates(ev);
         let alreadyPaidDirecting = false;
 
@@ -2688,18 +2901,20 @@
       addRow([]);
 
       addRow(['[4. 날짜별 할 일 및 인력 배정 내역]']);
-      addRow(['날짜', '일정구분', '해야 할 일 (To-Do)', '배정인원 성명', '직군구분', '인건비구분', '설정단가(원)']);
+      addRow(['날짜', '일정구분', '수량', '해야 할 일 (To-Do)', '배정인원 성명', '직군구분', '인건비구분', '설정단가(원)']);
       allDates.forEach(d => {
+        const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0;
         const todos = ((ev.todosByDate && ev.todosByDate[d.date]) || []).map(t => t.text).join(' / ');
         const staffList = (ev.staffByDate && ev.staffByDate[d.date]) || [];
         if (staffList.length === 0) {
-          addRow([d.date, d.phase, todos || '-', '-', '-', '-', 0]);
+          addRow([d.date, d.phase, qtyVal, todos || '-', '-', '-', '-', 0]);
         } else {
           staffList.forEach((st, idx) => {
             const normalizedRole = st.role === '파트너스' ? '파트너' : (st.role || '');
             addRow([
               d.date,
               d.phase,
+              idx === 0 ? qtyVal : '',
               idx === 0 ? (todos || '-') : '(상동)',
               st.name || '',
               normalizedRole,
