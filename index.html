@@ -491,7 +491,7 @@
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <span class="text-xs font-extrabold text-purple-900 flex items-center gap-1.5">
                     <i class="fa-solid fa-crown text-purple-600"></i>
-                    <span>장기행사 디렉터 현장 관리 (<span id="staff-director-target-date-label"></span>)</span>
+                    <span>디렉터 현장 관리 (<span id="staff-director-target-date-label"></span>)</span>
                   </span>
                   <span class="text-[11px] font-semibold text-purple-700">수량 수정 · 일용직 배정 관리</span>
                 </div>
@@ -3292,12 +3292,16 @@
 
       const allDates = getAllEventDates(ev);
       const assignedDates = allDates.filter(d => Boolean(getAssignedStaffEntry(ev, staffName, d.date)));
+      const isLongEvent = allDates.length >= 15;
 
       const dateSelect = document.getElementById('staff-work-date');
       const prevSelectedDate = dateSelect.value;
       dateSelect.innerHTML = allDates.map(d => {
         const assignedEntry = getAssignedStaffEntry(ev, staffName, d.date);
         const isAssigned = Boolean(assignedEntry);
+        if (isLongEvent) {
+          return `<option value="${d.date}" ${!isAssigned ? 'disabled' : ''}>${d.label}</option>`;
+        }
         let payText = '';
         if (isAssigned) {
           const rateVal = Number(assignedEntry.rate) || 0;
@@ -3315,7 +3319,6 @@
         : (assignedDates[0] ? assignedDates[0].date : '');
 
       const scheduleCardsEl = document.getElementById('staff-schedule-cards');
-      const isLongEvent = allDates.length >= 15;
       const useStaffCalendar = state.staffViewMode === 'calendar' || (state.staffViewMode === 'auto' && isLongEvent);
       const isDirectorUser = isStaffDirectorInEvent(ev, staffName);
       const totalPeriodQty = allDates.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
@@ -3386,7 +3389,7 @@
         const listToggleBanner = isLongEvent ? `
           <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-bold text-emerald-900">장기행사(${allDates.length}일) 목록 보기</span>
+              <span class="font-bold text-emerald-900">${allDates.length}일 일정 목록 보기</span>
               <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
             </div>
             <button type="button" onclick="setStaffViewMode('calendar')" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition">달력 형식으로 보기</button>
@@ -3473,7 +3476,7 @@
         scheduleCardsEl.innerHTML = `
           <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-bold text-emerald-900"><i class="fa-solid fa-calendar-days mr-1"></i>장기행사(${allDates.length}일) 달력 보기</span>
+              <span class="font-bold text-emerald-900"><i class="fa-solid fa-calendar-days mr-1"></i>${allDates.length}일 일정 달력 보기</span>
               <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">기간 내 총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
             </div>
             <button type="button" onclick="setStaffViewMode('list')" class="px-3 py-1 bg-white hover:bg-slate-100 text-emerald-700 border border-emerald-200 font-bold rounded-lg transition">전체 목록 보기</button>
