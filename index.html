@@ -271,8 +271,8 @@
             <input type="date" id="info-prepEndDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">매출액 (원)</label>
-            <input type="text" inputmode="numeric" id="info-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">매출액 (원) <span id="info-revenue-auto-hint" class="hidden text-blue-600 font-semibold">(15일 이상: 총 수량 × 50,000원 자동 계산)</span></label>
+            <input type="text" inputmode="numeric" id="info-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-blue-50/70 disabled:text-blue-800" />
           </div>
 
           <div>
@@ -1415,6 +1415,21 @@
       return needsTimeInputForEntry(entry);
     }
 
+    function getTotalEventQuantity(ev) {
+      if (!ev) return 0;
+      const allDates = getAllEventDates(ev);
+      return allDates.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
+    }
+
+    function calculateEventRevenue(ev) {
+      if (!ev) return 0;
+      const allDates = getAllEventDates(ev);
+      if (allDates.length >= 15) {
+        return getTotalEventQuantity(ev) * 50000;
+      }
+      return Number(ev.revenue) || 0;
+    }
+
     // =========================================================================
     // Firebase 초기화 및 실시간 데이터 구독
     // =========================================================================
@@ -2002,12 +2017,28 @@
       const ev = getCurrentEvent();
       if (!ev) return;
 
+      const allDates = getAllEventDates(ev);
+      const isLongEvent = allDates.length >= 15;
+      const computedRevenue = calculateEventRevenue(ev);
+
       document.getElementById('info-clientName').value = ev.clientName || '';
       document.getElementById('info-eventName').value = ev.eventName || '';
       document.getElementById('info-location').value = ev.location || '';
       document.getElementById('info-prepStartDate').value = ev.prepStartDate || '';
       document.getElementById('info-prepEndDate').value = ev.prepEndDate || '';
-      document.getElementById('info-revenue').value = ev.revenue ? Number(ev.revenue).toLocaleString('ko-KR') : '';
+
+      const revenueInput = document.getElementById('info-revenue');
+      const revenueHint = document.getElementById('info-revenue-auto-hint');
+      revenueInput.value = computedRevenue ? Number(computedRevenue).toLocaleString('ko-KR') : (isLongEvent ? '0' : '');
+      revenueInput.disabled = isLongEvent;
+      if (revenueHint) {
+        if (isLongEvent) {
+          revenueHint.classList.remove('hidden');
+        } else {
+          revenueHint.classList.add('hidden');
+        }
+      }
+
       document.getElementById('info-eventStartDate').value = ev.eventStartDate || '';
       document.getElementById('info-eventEndDate').value = ev.eventEndDate || '';
       document.getElementById('info-depositDate').value = ev.depositDate || '';
@@ -2056,13 +2087,25 @@
       const ev = getCurrentEvent();
       if (!ev || !currentUser) return;
 
+      const updatedDatesPreview = {
+        ...ev,
+        prepStartDate: document.getElementById('info-prepStartDate').value,
+        prepEndDate: document.getElementById('info-prepEndDate').value,
+        eventStartDate: document.getElementById('info-eventStartDate').value,
+        eventEndDate: document.getElementById('info-eventEndDate').value
+      };
+      const isLongAfterUpdate = getAllEventDates(updatedDatesPreview).length >= 15;
+      const finalRevenue = isLongAfterUpdate
+        ? getTotalEventQuantity(updatedDatesPreview) * 50000
+        : parseFormattedNumber(document.getElementById('info-revenue').value);
+
       const updatedData = {
         clientName: document.getElementById('info-clientName').value.trim(),
         eventName: document.getElementById('info-eventName').value.trim(),
         location: document.getElementById('info-location').value.trim(),
         prepStartDate: document.getElementById('info-prepStartDate').value,
         prepEndDate: document.getElementById('info-prepEndDate').value,
-        revenue: parseFormattedNumber(document.getElementById('info-revenue').value),
+        revenue: finalRevenue,
         eventStartDate: document.getElementById('info-eventStartDate').value,
         eventEndDate: document.getElementById('info-eventEndDate').value,
         depositDate: document.getElementById('info-depositDate').value,
@@ -2123,8 +2166,15 @@
         delete quantitiesByDate[dateStr];
       }
 
+      const updatePayload = { quantitiesByDate };
+      const allDates = getAllEventDates(ev);
+      if (allDates.length >= 15) {
+        const totalQty = allDates.reduce((sum, d) => sum + (Number(quantitiesByDate[d.date]) || 0), 0);
+        updatePayload.revenue = totalQty * 50000;
+      }
+
       try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { quantitiesByDate });
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), updatePayload);
         showToast(`${dateStr} 수량이 저장되었습니다.`);
       } catch (err) {
         console.error(err);
@@ -2793,16 +2843,16 @@
       const grandPerDiem = persons.reduce((acc, p) => acc + p.totalPerDiem, 0);
       const grandExpense = persons.reduce((acc, p) => acc + p.totalExpense, 0);
       const grandTotalPay = persons.reduce((acc, p) => acc + p.finalPay, 0);
-      const revenue = Number(ev.revenue) || 0;
-      const netProfit = revenue - grandTotalPay;
       const isLongEvent = allDates.length >= 15;
-      const totalEventQty = allDates.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
+      const totalEventQty = getTotalEventQuantity(ev);
+      const revenue = calculateEventRevenue(ev);
+      const netProfit = revenue - grandTotalPay;
 
       document.getElementById('settlement-kpi-cards').innerHTML = `
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500">행사 매출액</p>
+          <p class="text-xs font-semibold text-slate-500">행사 매출액${isLongEvent ? ' (수량×50,000원)' : ''}</p>
           <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">${formatCurrency(revenue)}</p>
-          <p class="text-[11px] text-slate-400 mt-1">입금예정: ${ev.depositDate || '미정'}${isLongEvent ? ` · 총 수량 ${totalEventQty.toLocaleString()}` : ''}</p>
+          <p class="text-[11px] text-slate-400 mt-1">${isLongEvent ? `총 수량 ${totalEventQty.toLocaleString()} × 50,000원 · ` : ''}입금예정: ${ev.depositDate || '미정'}</p>
         </div>
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
           <p class="text-xs font-semibold text-slate-500">총 인건비(세전) + 지방일비</p>
@@ -3094,9 +3144,9 @@
       const grandPerDiem = persons.reduce((acc, p) => acc + p.totalPerDiem, 0);
       const grandExpense = persons.reduce((acc, p) => acc + p.totalExpense, 0);
       const grandTotalPay = persons.reduce((acc, p) => acc + p.finalPay, 0);
-      const revenue = Number(ev.revenue) || 0;
+      const totalEventQty = getTotalEventQuantity(ev);
+      const revenue = calculateEventRevenue(ev);
       const netProfit = revenue - grandTotalPay;
-      const totalEventQty = allDates.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
 
       addRow(['[1. 행사 기본정보 및 정산 요약]']);
       addRow(['거래처명', '행사명', '행사장소', '행사준비기간', '행사일자', '기간내총수량합계', '매출액(원)', '입금일자', '예금주', '총 세전인건비(원)', '총 세금공제_3.3%(원)', '총 지방일비(원)', '총 경비(원)', '총 개인지급액(원)', '예상 순수익(원)']);
@@ -3272,7 +3322,8 @@
       addRow(['거래처명', '행사명', '행사장소', '준비시작일', '준비종료일', '행사시작일', '행사종료일', '매출액(원)', '입금일자', '예금주', '총일수', '기간내총수량합계']);
       state.events.forEach(ev => {
         const allDates = getAllEventDates(ev);
-        const totalQty = allDates.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
+        const totalQty = getTotalEventQuantity(ev);
+        const computedRev = calculateEventRevenue(ev);
         addRow([
           ev.clientName || '',
           ev.eventName || '',
@@ -3281,7 +3332,7 @@
           ev.prepEndDate || '',
           ev.eventStartDate || '',
           ev.eventEndDate || '',
-          Number(ev.revenue) || 0,
+          computedRev,
           ev.depositDate || '',
           ev.accountHolder || '',
           allDates.length,
@@ -3840,8 +3891,15 @@
         delete quantitiesByDate[dateStr];
       }
 
+      const updatePayload = { quantitiesByDate };
+      const allDates = getAllEventDates(ev);
+      if (allDates.length >= 15) {
+        const totalQty = allDates.reduce((sum, d) => sum + (Number(quantitiesByDate[d.date]) || 0), 0);
+        updatePayload.revenue = totalQty * 50000;
+      }
+
       try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { quantitiesByDate });
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), updatePayload);
         const saveBtn = document.getElementById('staff-director-qty-save-btn');
         if (saveBtn) saveBtn.disabled = true;
         showToast(`${dateStr} 수량(${qtyNum})이 저장되었습니다.`);
