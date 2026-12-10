@@ -2476,20 +2476,21 @@
 
           const isSelected = state.calendarSelectedDate === iso;
           const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[iso]) || '';
+          const hasQuantity = qtyVal !== '' && Number(qtyVal) > 0;
           const dayStaffList = ((ev.staffByDate && ev.staffByDate[iso]) || []).slice().sort((a, b) => getRoleOrder(a.role) - getRoleOrder(b.role));
-          const directorNames = dayStaffList.filter(s => normalizeRoleName(s.role) === '디렉터').map(s => s.name);
-          const otherStaffNames = dayStaffList.filter(s => normalizeRoleName(s.role) !== '디렉터').map(s => s.name);
+          const directorNames = hasQuantity ? dayStaffList.filter(s => normalizeRoleName(s.role) === '디렉터').map(s => s.name) : [];
+          const otherStaffNames = hasQuantity ? dayStaffList.filter(s => normalizeRoleName(s.role) !== '디렉터').map(s => s.name) : [];
 
           cellsHtml += `
-            <button type="button" onclick="selectCalendarDate('${iso}')" class="text-left rounded-xl p-1.5 sm:p-2 min-h-[88px] sm:min-h-[108px] border-2 transition flex flex-col justify-between ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
-              <div class="flex items-center justify-between gap-1 w-full">
-                <span class="text-xs font-extrabold ${isSelected ? 'text-blue-700' : 'text-slate-900'}">${dayNum}</span>
-                ${qtyVal !== '' ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] sm:text-xs font-extrabold text-amber-800 leading-none">${Number(qtyVal).toLocaleString()}</span>` : ''}
-              </div>
-              <div class="w-full mt-1 space-y-0.5 overflow-hidden">
-                ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50 text-purple-800 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="디렉터: ${escapeHtml(directorNames.join(', '))}">${escapeHtml(directorNames.join(', '))}</div>` : ''}
-                ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="일용직/스태프: ${escapeHtml(otherStaffNames.join(', '))}">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
-              </div>
+            <button type="button" onclick="selectCalendarDate('${iso}')" class="text-left rounded-xl p-1.5 sm:p-2 min-h-[96px] sm:min-h-[118px] border-2 transition flex flex-col justify-start gap-1 ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
+              <div class="text-xs font-extrabold leading-none ${isSelected ? 'text-blue-700' : 'text-slate-900'}">${dayNum}</div>
+              ${hasQuantity ? `
+                <div class="w-full space-y-0.5 overflow-hidden">
+                  <div class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] sm:text-xs font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
+                  ${directorNames.length > 0 ? `<div class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-800 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="디렉터: ${escapeHtml(directorNames.join(', '))}">${escapeHtml(directorNames.join(', '))}</div>` : ''}
+                  ${otherStaffNames.length > 0 ? `<div class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="일용직/스태프: ${escapeHtml(otherStaffNames.join(', '))}">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
+                </div>
+              ` : ''}
             </button>
           `;
         }
@@ -3568,34 +3569,35 @@
             const isAssigned = Boolean(assignedEntry);
             const isSelected = targetDate === iso;
             const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[iso]) || '';
+            const hasQuantity = qtyVal !== '' && Number(qtyVal) > 0;
             const dayStaffList = ((ev.staffByDate && ev.staffByDate[iso]) || []).slice().sort((a, b) => getRoleOrder(a.role) - getRoleOrder(b.role));
-            const directorNames = dayStaffList.filter(s => normalizeRoleName(s.role) === '디렉터').map(s => s.name);
-            const otherStaffNames = dayStaffList.filter(s => normalizeRoleName(s.role) !== '디렉터').map(s => s.name);
+            const directorNames = hasQuantity ? dayStaffList.filter(s => normalizeRoleName(s.role) === '디렉터').map(s => s.name) : [];
+            const otherStaffNames = hasQuantity ? dayStaffList.filter(s => normalizeRoleName(s.role) !== '디렉터').map(s => s.name) : [];
 
             if (!isAssigned) {
               cellsHtml += `
-                <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-1.5 min-h-[82px] sm:min-h-[96px] opacity-65 flex flex-col justify-between select-none">
-                  <div class="flex items-center justify-between gap-0.5">
-                    <span class="text-[11px] font-bold text-slate-500">${dayNum}</span>
-                    ${qtyVal !== '' ? `<span class="px-1 py-0.5 rounded bg-amber-50 text-[10px] sm:text-[11px] font-bold text-amber-700 leading-none">${Number(qtyVal).toLocaleString()}</span>` : ''}
-                  </div>
-                  <div class="w-full mt-1 space-y-0.5 overflow-hidden">
-                    ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50/80 text-purple-700 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(directorNames.join(', '))}</div>` : ''}
-                    ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/70 text-amber-800 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
-                  </div>
+                <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-1.5 min-h-[88px] sm:min-h-[106px] opacity-65 flex flex-col justify-start gap-1 select-none">
+                  <div class="text-[11px] font-bold text-slate-500 leading-none">${dayNum}</div>
+                  ${hasQuantity ? `
+                    <div class="w-full space-y-0.5 overflow-hidden">
+                      <div class="px-1 py-0.5 rounded bg-amber-50 text-[10px] sm:text-[11px] font-bold text-amber-700 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
+                      ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50/80 text-purple-700 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(directorNames.join(', '))}</div>` : ''}
+                      ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/70 text-amber-800 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
+                    </div>
+                  ` : ''}
                 </div>
               `;
             } else {
               cellsHtml += `
-                <button type="button" onclick="selectStaffWorkDate('${iso}')" class="text-left rounded-xl p-1.5 min-h-[82px] sm:min-h-[96px] border-2 transition flex flex-col justify-between ${isSelected ? 'bg-emerald-50 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
-                  <div class="flex items-center justify-between gap-0.5 w-full">
-                    <span class="text-xs font-extrabold ${isSelected ? 'text-emerald-700' : 'text-slate-900'}">${dayNum}</span>
-                    ${qtyVal !== '' ? `<span class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-extrabold text-amber-800 leading-none">${Number(qtyVal).toLocaleString()}</span>` : ''}
-                  </div>
-                  <div class="w-full mt-1 space-y-0.5 overflow-hidden">
-                    ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50 text-purple-800 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(directorNames.join(', '))}</div>` : ''}
-                    ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
-                  </div>
+                <button type="button" onclick="selectStaffWorkDate('${iso}')" class="text-left rounded-xl p-1.5 min-h-[88px] sm:min-h-[106px] border-2 transition flex flex-col justify-start gap-1 ${isSelected ? 'bg-emerald-50 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
+                  <div class="text-xs font-extrabold leading-none ${isSelected ? 'text-emerald-700' : 'text-slate-900'}">${dayNum}</div>
+                  ${hasQuantity ? `
+                    <div class="w-full space-y-0.5 overflow-hidden">
+                      <div class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
+                      ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50 text-purple-800 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(directorNames.join(', '))}</div>` : ''}
+                      ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
+                    </div>
+                  ` : ''}
                 </button>
               `;
             }
