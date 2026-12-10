@@ -752,7 +752,21 @@
       <form onsubmit="saveNewAdminPassword(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">새 관리자 비밀번호 (숫자 6자리)</label>
-          <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="new-admin-pw-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" required placeholder="새 숫자 6자리" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="relative">
+            <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="new-admin-pw-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" required placeholder="새 숫자 6자리" class="w-full pl-10 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="togglePasswordFieldVisibility('new-admin-pw-input', 'new-admin-pw-eye')" title="비밀번호 표시/숨김 전환" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition">
+              <i id="new-admin-pw-eye" class="fa-solid fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">새 관리자 비밀번호 확인</label>
+          <div class="relative">
+            <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="new-admin-pw-confirm-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" required placeholder="숫자 6자리 재입력" class="w-full pl-10 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="togglePasswordFieldVisibility('new-admin-pw-confirm-input', 'new-admin-pw-confirm-eye')" title="비밀번호 표시/숨김 전환" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition">
+              <i id="new-admin-pw-confirm-eye" class="fa-solid fa-eye text-sm"></i>
+            </button>
+          </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeChangeAdminPwModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
@@ -776,8 +790,22 @@
       <form onsubmit="submitStaffPasswordModal(event)" class="space-y-4">
         <div>
           <p id="staff-auth-modal-desc" class="text-xs text-slate-600 mb-3 leading-relaxed"></p>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">개인 비밀번호 (숫자 6자리)</label>
-          <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="staff-password-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" required placeholder="숫자 6자리 입력" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label id="staff-password-label" class="block text-xs font-bold text-slate-700 mb-1.5">개인 비밀번호 (숫자 6자리)</label>
+          <div class="relative">
+            <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="staff-password-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" required placeholder="숫자 6자리 입력" class="w-full pl-10 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" id="staff-password-toggle-btn" onclick="togglePasswordFieldVisibility('staff-password-input', 'staff-password-eye')" title="비밀번호 표시/숨김 전환" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition">
+              <i id="staff-password-eye" class="fa-solid fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
+        <div id="staff-password-confirm-group" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">새 개인 비밀번호 확인</label>
+          <div class="relative">
+            <input type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" id="staff-password-confirm-input" oninput="this.value=this.value.replace(/[^\d]/g,'')" placeholder="숫자 6자리 재입력" class="w-full pl-10 pr-10 py-3 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg font-mono tracking-widest outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" onclick="togglePasswordFieldVisibility('staff-password-confirm-input', 'staff-password-confirm-eye')" title="비밀번호 표시/숨김 전환" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 flex items-center justify-center transition">
+              <i id="staff-password-confirm-eye" class="fa-solid fa-eye text-sm"></i>
+            </button>
+          </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeStaffAuthModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
@@ -1629,35 +1657,32 @@
     };
 
     window.openChangeAdminPwModal = function() {
-      document.getElementById('new-admin-pw-input').value = '';
+      const pwInput = document.getElementById('new-admin-pw-input');
+      const confirmInput = document.getElementById('new-admin-pw-confirm-input');
+      const pwEye = document.getElementById('new-admin-pw-eye');
+      const confirmEye = document.getElementById('new-admin-pw-confirm-eye');
+      if (pwInput) {
+        pwInput.value = '';
+        pwInput.type = 'password';
+      }
+      if (confirmInput) {
+        confirmInput.value = '';
+        confirmInput.type = 'password';
+      }
+      if (pwEye) pwEye.className = 'fa-solid fa-eye text-sm';
+      if (confirmEye) confirmEye.className = 'fa-solid fa-eye text-sm';
       document.getElementById('admin-change-pw-modal').classList.remove('hidden');
       setTimeout(() => document.getElementById('new-admin-pw-input').focus(), 50);
     };
 
-    window.closeChangeAdminPwModal = function() {
-      document.getElementById('admin-change-pw-modal').classList.add('hidden');
-    };
-
-    window.saveNewAdminPassword = async function(e) {
-      e.preventDefault();
-      const newPw = document.getElementById('new-admin-pw-input').value.trim();
-      if (!/^\d{6}$/.test(newPw)) {
-        showToast('비밀번호는 숫자 6자리로 입력해 주세요.', 'warning');
-        return;
-      }
-      try {
-        if (currentUser) {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'admin'), {
-            password: newPw,
-            updatedAt: Date.now()
-          }, { merge: true });
-        }
-        state.adminPassword = newPw;
-        closeChangeAdminPwModal();
-        showToast('관리자 비밀번호가 새 6자리 번호로 변경되었습니다.');
-      } catch (err) {
-        console.error(err);
-        showToast('비밀번호 변경 중 오류가 발생했습니다.', 'error');
+    window.togglePasswordFieldVisibility = function(inputId, iconId) {
+      const inputEl = document.getElementById(inputId);
+      const iconEl = document.getElementById(iconId);
+      if (!inputEl) return;
+      const isHidden = inputEl.type === 'password';
+      inputEl.type = isHidden ? 'text' : 'password';
+      if (iconEl) {
+        iconEl.className = isHidden ? 'fa-solid fa-eye-slash text-sm' : 'fa-solid fa-eye text-sm';
       }
     };
 
@@ -3526,21 +3551,50 @@
 
       const titleEl = document.getElementById('staff-auth-modal-title');
       const descEl = document.getElementById('staff-auth-modal-desc');
+      const labelEl = document.getElementById('staff-password-label');
       const submitBtn = document.getElementById('staff-auth-submit-btn');
       const inputEl = document.getElementById('staff-password-input');
+      const toggleBtnEl = document.getElementById('staff-password-toggle-btn');
+      const eyeEl = document.getElementById('staff-password-eye');
+      const confirmGroupEl = document.getElementById('staff-password-confirm-group');
+      const confirmInputEl = document.getElementById('staff-password-confirm-input');
+      const confirmEyeEl = document.getElementById('staff-password-confirm-eye');
+
       inputEl.value = '';
+      inputEl.type = 'password';
+      if (eyeEl) eyeEl.className = 'fa-solid fa-eye text-sm';
+      if (confirmInputEl) {
+        confirmInputEl.value = '';
+        confirmInputEl.type = 'password';
+      }
+      if (confirmEyeEl) confirmEyeEl.className = 'fa-solid fa-eye text-sm';
 
       if (mode === 'setup') {
         titleEl.textContent = `[${staffName}] 개인 비밀번호 최초 설정`;
         descEl.textContent = '본인 외 타인이 내역을 볼 수 없도록 사용할 숫자 6자리 비밀번호를 설정해 주세요.';
+        if (labelEl) labelEl.textContent = '새 개인 비밀번호 (숫자 6자리)';
+        inputEl.placeholder = '새 숫자 6자리';
+        if (toggleBtnEl) toggleBtnEl.classList.remove('hidden');
+        if (confirmGroupEl) confirmGroupEl.classList.remove('hidden');
+        if (confirmInputEl) confirmInputEl.required = true;
         submitBtn.textContent = '설정 완료';
       } else if (mode === 'change') {
         titleEl.textContent = `[${staffName}] 개인 비밀번호 변경`;
         descEl.textContent = '새로 사용할 숫자 6자리 비밀번호를 입력해 주세요.';
+        if (labelEl) labelEl.textContent = '새 개인 비밀번호 (숫자 6자리)';
+        inputEl.placeholder = '새 숫자 6자리';
+        if (toggleBtnEl) toggleBtnEl.classList.remove('hidden');
+        if (confirmGroupEl) confirmGroupEl.classList.remove('hidden');
+        if (confirmInputEl) confirmInputEl.required = true;
         submitBtn.textContent = '비밀번호 변경';
       } else {
         titleEl.textContent = `[${staffName}] 본인 비밀번호 인증`;
         descEl.textContent = '설정하신 숫자 6자리 개인 비밀번호를 입력해 주세요.';
+        if (labelEl) labelEl.textContent = '개인 비밀번호 (숫자 6자리)';
+        inputEl.placeholder = '숫자 6자리 입력';
+        if (toggleBtnEl) toggleBtnEl.classList.add('hidden');
+        if (confirmGroupEl) confirmGroupEl.classList.add('hidden');
+        if (confirmInputEl) confirmInputEl.required = false;
         submitBtn.textContent = '인증하기';
       }
 
@@ -3568,6 +3622,12 @@
       }
 
       if (state.staffAuthMode === 'setup' || state.staffAuthMode === 'change') {
+        const confirmPw = (document.getElementById('staff-password-confirm-input')?.value || '').trim();
+        if (inputPw !== confirmPw) {
+          showToast('입력한 두 비밀번호가 일치하지 않습니다.', 'error');
+          document.getElementById('staff-password-confirm-input')?.focus();
+          return;
+        }
         try {
           const updatedPasswords = { ...(state.staffPasswords || {}), [targetName]: inputPw };
           if (currentUser) {
