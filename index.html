@@ -487,16 +487,16 @@
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
-                <input type="text" id="staff-director-temp-name" placeholder="일용직 성명" class="sm:col-span-5 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-purple-500" />
+                <input type="text" id="staff-director-temp-name" oninput="updateDirectorTempFormState()" placeholder="일용직 성명" class="sm:col-span-5 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-purple-500" />
                 <div class="sm:col-span-5 flex items-center gap-1.5">
-                  <select id="staff-director-temp-rate-preset" onchange="applyDirectorTempRatePreset()" class="w-1/2 px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none">
+                  <select id="staff-director-temp-rate-preset" disabled onchange="applyDirectorTempRatePreset()" class="w-1/2 px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
                     <option value="13000">13,000원/시</option>
                     <option value="15000" selected>15,000원/시</option>
                     <option value="custom">직접 입력</option>
                   </select>
-                  <input type="text" inputmode="numeric" id="staff-director-temp-rate" value="15,000" oninput="onDirectorTempRateInput(this)" placeholder="시급" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+                  <input type="text" inputmode="numeric" id="staff-director-temp-rate" disabled value="15,000" oninput="onDirectorTempRateInput(this)" placeholder="시급" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-purple-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" />
                 </div>
-                <button type="button" onclick="addTempStaffByDirector()" class="sm:col-span-2 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
+                <button type="button" id="staff-director-temp-add-btn" disabled onclick="addTempStaffByDirector()" class="sm:col-span-2 py-2.5 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
                   <i class="fa-solid fa-plus"></i>
                   <span>추가</span>
                 </button>
@@ -554,9 +554,9 @@
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">출근시간 (시 / 분) *</label>
                     <div class="grid grid-cols-2 gap-2">
-                      <select id="staff-start-hour" onchange="updateWorkTimePreview()" aria-label="출근 시" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                      <select id="staff-start-hour" onchange="updateWorkTimePreview(); updateStaffWorklogSubmitState();" aria-label="출근 시" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
                       </select>
-                      <select id="staff-start-min" onchange="updateWorkTimePreview()" aria-label="출근 분" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                      <select id="staff-start-min" onchange="updateWorkTimePreview(); updateStaffWorklogSubmitState();" aria-label="출근 분" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
                       </select>
                     </div>
                   </div>
@@ -566,9 +566,9 @@
                       <span id="staff-next-day-badge" class="hidden px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-extrabold">+1 (다음날)</span>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
-                      <select id="staff-end-hour" onchange="updateWorkTimePreview()" aria-label="퇴근 시" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                      <select id="staff-end-hour" onchange="updateWorkTimePreview(); updateStaffWorklogSubmitState();" aria-label="퇴근 시" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
                       </select>
-                      <select id="staff-end-min" onchange="updateWorkTimePreview()" aria-label="퇴근 분" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
+                      <select id="staff-end-min" onchange="updateWorkTimePreview(); updateStaffWorklogSubmitState();" aria-label="퇴근 분" class="w-full px-3 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500">
                       </select>
                     </div>
                   </div>
@@ -587,27 +587,27 @@
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">교통비 (고속, KTX)</label>
-                    <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this); updateStaffWorklogSubmitState();" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">택시</label>
-                    <input type="text" inputmode="numeric" id="exp-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <input type="text" inputmode="numeric" id="exp-taxi" oninput="formatCurrencyInput(this); updateStaffWorklogSubmitState();" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">식사</label>
-                    <input type="text" inputmode="numeric" id="exp-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <input type="text" inputmode="numeric" id="exp-meal" oninput="formatCurrencyInput(this); updateStaffWorklogSubmitState();" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">간식</label>
-                    <input type="text" inputmode="numeric" id="exp-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <input type="text" inputmode="numeric" id="exp-snack" oninput="formatCurrencyInput(this); updateStaffWorklogSubmitState();" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">숙박비</label>
-                    <input type="text" inputmode="numeric" id="exp-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <input type="text" inputmode="numeric" id="exp-lodging" oninput="formatCurrencyInput(this); updateStaffWorklogSubmitState();" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">기타</label>
-                    <input type="text" inputmode="numeric" id="exp-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <input type="text" inputmode="numeric" id="exp-etc" oninput="formatCurrencyInput(this); updateStaffWorklogSubmitState();" placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                 </div>
               </div>
@@ -615,13 +615,13 @@
               <!-- 메모 -->
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">메모 / 비고</label>
-                <input type="text" id="staff-memo" placeholder="특이사항이나 경비 상세 내용을 입력하세요" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+                <input type="text" id="staff-memo" oninput="updateStaffWorklogSubmitState()" placeholder="특이사항이나 경비 상세 내용을 입력하세요" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
 
               <div class="flex justify-end pt-2">
-                <button type="submit" class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                <button type="submit" id="staff-worklog-submit-btn" disabled class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
                   <i class="fa-solid fa-check"></i>
-                  <span>저장하기</span>
+                  <span id="staff-worklog-submit-label">경비내역 저장하기</span>
                 </button>
               </div>
             </form>
@@ -946,7 +946,8 @@
       staffPasswords: {},          // { [staffName]: '123456' }
       authenticatedStaffName: '',  // 현재 비밀번호 인증을 통과한 스태프 성명
       pendingStaffName: '',        // 인증/설정 모달 대기 중인 스태프 성명
-      staffAuthMode: 'verify'      // 'setup' | 'verify' | 'change'
+      staffAuthMode: 'verify',     // 'setup' | 'verify' | 'change'
+      initialWorklogSnapshot: ''   // 근무/경비 폼 초기 상태 스냅샷 (변경 감지용)
     };
 
     // Pay Type별 선택 가능한 단가 옵션
@@ -3513,6 +3514,8 @@
         qtyInput.value = qtyVal;
       }
 
+      updateDirectorTempFormState();
+
       const tempListEl = document.getElementById('staff-director-temp-list');
       if (tempListEl) {
         const dayStaff = (ev.staffByDate && ev.staffByDate[dateStr]) || [];
@@ -3536,6 +3539,19 @@
         }
       }
     }
+
+    window.updateDirectorTempFormState = function() {
+      const nameInput = document.getElementById('staff-director-temp-name');
+      const presetEl = document.getElementById('staff-director-temp-rate-preset');
+      const rateInput = document.getElementById('staff-director-temp-rate');
+      const addBtn = document.getElementById('staff-director-temp-add-btn');
+      if (!nameInput) return;
+
+      const hasName = nameInput.value.trim().length > 0;
+      if (presetEl) presetEl.disabled = !hasName;
+      if (rateInput) rateInput.disabled = !hasName;
+      if (addBtn) addBtn.disabled = !hasName;
+    };
 
     window.applyDirectorTempRatePreset = function() {
       const presetEl = document.getElementById('staff-director-temp-rate-preset');
@@ -3628,6 +3644,7 @@
       try {
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
         if (nameInput) nameInput.value = '';
+        updateDirectorTempFormState();
         showToast(`${dateStr} 일정에 일용직 [${tempName}]님이 추가되었습니다.`);
       } catch (err) {
         console.error(err);
@@ -3860,6 +3877,11 @@
         expenseSection.classList.add('hidden');
       }
 
+      const submitLabelEl = document.getElementById('staff-worklog-submit-label');
+      if (submitLabelEl) {
+        submitLabelEl.textContent = canExpense ? '경비내역 저장하기' : '근무시간 저장하기';
+      }
+
       const existing = state.workLogs.find(l => l.staffName === staffName && l.date === dateStr);
       setSplitTimeValue('staff-start-hour', 'staff-start-min', (isTimeRequired && existing?.startTime) ? existing.startTime : '');
       setSplitTimeValue('staff-end-hour', 'staff-end-min', (isTimeRequired && existing?.endTime) ? existing.endTime : '');
@@ -3874,6 +3896,48 @@
       if (isTimeRequired) {
         updateWorkTimePreview();
       }
+
+      state.initialWorklogSnapshot = getCurrentWorklogFormSnapshot();
+      updateStaffWorklogSubmitState();
+    };
+
+    function getCurrentWorklogFormSnapshot() {
+      return JSON.stringify({
+        date: document.getElementById('staff-work-date')?.value || '',
+        startTime: getSplitTimeValue('staff-start-hour', 'staff-start-min'),
+        endTime: getSplitTimeValue('staff-end-hour', 'staff-end-min'),
+        transport: parseFormattedNumber(document.getElementById('exp-transport')?.value),
+        taxi: parseFormattedNumber(document.getElementById('exp-taxi')?.value),
+        meal: parseFormattedNumber(document.getElementById('exp-meal')?.value),
+        snack: parseFormattedNumber(document.getElementById('exp-snack')?.value),
+        lodging: parseFormattedNumber(document.getElementById('exp-lodging')?.value),
+        etc: parseFormattedNumber(document.getElementById('exp-etc')?.value),
+        memo: (document.getElementById('staff-memo')?.value || '').trim()
+      });
+    }
+
+    window.updateStaffWorklogSubmitState = function() {
+      const submitBtn = document.getElementById('staff-worklog-submit-btn');
+      if (!submitBtn) return;
+
+      const ev = getCurrentEvent();
+      const staffName = state.authenticatedStaffName;
+      const dateStr = document.getElementById('staff-work-date')?.value || '';
+      const assignedEntry = getAssignedStaffEntry(ev, staffName, dateStr);
+      const isTimeRequired = assignedEntry ? needsTimeInputForEntry(assignedEntry) : false;
+
+      if (isTimeRequired) {
+        const start = getSplitTimeValue('staff-start-hour', 'staff-start-min');
+        const end = getSplitTimeValue('staff-end-hour', 'staff-end-min');
+        if (!start || !end) {
+          submitBtn.disabled = true;
+          return;
+        }
+      }
+
+      const currentSnap = getCurrentWorklogFormSnapshot();
+      const hasChanged = currentSnap !== state.initialWorklogSnapshot;
+      submitBtn.disabled = !hasChanged;
     };
 
     window.updateWorkTimePreview = function() {
@@ -3989,7 +4053,9 @@
 
       try {
         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, docId), logData);
-        showToast(`${dateStr} 근무 및 내역이 저장되었습니다.`);
+        state.initialWorklogSnapshot = getCurrentWorklogFormSnapshot();
+        updateStaffWorklogSubmitState();
+        showToast(`${dateStr} 경비 및 근무 내역이 저장되었습니다.`);
       } catch (err) {
         console.error(err);
         showToast('저장 중 오류가 발생했습니다.', 'error');
