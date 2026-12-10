@@ -2150,6 +2150,19 @@
       renderScheduleTab();
     };
 
+    window.updateDateQuantitySubmitState = function(dateStr) {
+      const ev = getCurrentEvent();
+      const inputEl = document.getElementById(`qty-input-${dateStr}`);
+      const saveBtn = document.getElementById(`qty-save-btn-${dateStr}`);
+      if (!inputEl || !saveBtn) return;
+
+      const rawVal = inputEl.value.trim();
+      const savedQty = Number((ev && ev.quantitiesByDate && ev.quantitiesByDate[dateStr]) || 0);
+      const currentQty = rawVal === '' ? 0 : Math.max(0, parseInt(rawVal, 10) || 0);
+
+      saveBtn.disabled = rawVal === '' ? savedQty === 0 : currentQty === savedQty;
+    };
+
     window.saveDateQuantity = async function(dateStr) {
       const ev = getCurrentEvent();
       if (!ev || !currentUser) return;
@@ -2174,6 +2187,8 @@
 
       try {
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), updatePayload);
+        const saveBtn = document.getElementById(`qty-save-btn-${dateStr}`);
+        if (saveBtn) saveBtn.disabled = true;
         showToast(`${dateStr} 수량이 저장되었습니다.`);
       } catch (err) {
         console.error(err);
@@ -2251,8 +2266,8 @@
                 <span class="text-xs font-bold text-slate-800">해당 일자 수량 입력</span>
               </div>
               <div class="flex items-center gap-2">
-                <input type="number" inputmode="numeric" min="0" id="qty-input-${day.date}" value="${qtyVal}" onkeydown="if(event.key==='Enter'){event.preventDefault();saveDateQuantity('${day.date}');}" placeholder="수량 (숫자)" class="w-32 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right outline-none focus:ring-2 focus:ring-amber-500" />
-                <button type="button" onclick="saveDateQuantity('${day.date}')" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition shrink-0">수량 저장</button>
+                <input type="number" inputmode="numeric" min="0" id="qty-input-${day.date}" value="${qtyVal}" oninput="updateDateQuantitySubmitState('${day.date}')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('qty-save-btn-${day.date}');if(btn&&!btn.disabled)saveDateQuantity('${day.date}');}" placeholder="수량 (숫자)" class="w-32 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right outline-none focus:ring-2 focus:ring-amber-500" />
+                <button type="button" id="qty-save-btn-${day.date}" disabled onclick="saveDateQuantity('${day.date}')" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition shrink-0">수량 저장</button>
               </div>
             </div>
           ` : ''}
