@@ -1202,11 +1202,15 @@
 
       const isLongSchedule = days.length >= 15;
       const useCalendarView = state.scheduleViewMode === 'calendar' || (state.scheduleViewMode === 'auto' && isLongSchedule);
+      const totalPeriodQuantity = days.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
 
       if (!useCalendarView) {
         const viewSwitchBar = isLongSchedule ? `
-          <div class="flex items-center justify-between bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs">
-            <span class="text-xs font-bold text-slate-600">총 ${days.length}일 일정 (목록 보기)</span>
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-600">총 ${days.length}일 일정 (목록 보기)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold">기간 내 총 수량 합계: ${totalPeriodQuantity.toLocaleString()}</span>
+            </div>
             <button type="button" onclick="setScheduleViewMode('calendar')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5">
               <i class="fa-solid fa-calendar-days"></i>
               <span>달력 형식으로 전환</span>
@@ -1339,9 +1343,12 @@
 
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-xs">
-          <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+          <div class="flex items-center gap-2 flex-wrap text-xs font-bold text-slate-700">
             <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700">총 ${days.length}일 장기 일정 · 달력형 모드</span>
-            <span class="hidden sm:inline text-slate-500 font-normal">각 날짜별 수량 및 스태프 1명 배정을 지원합니다.</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-200 text-amber-900 font-extrabold">
+              <i class="fa-solid fa-boxes-stacked text-amber-600 mr-1"></i>기간 내 총 수량 합계: ${totalPeriodQuantity.toLocaleString()}
+            </span>
+            <span class="hidden md:inline text-slate-500 font-normal">각 날짜별 수량 및 스태프 1명 배정을 지원합니다.</span>
           </div>
           <button type="button" onclick="setScheduleViewMode('list')" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5">
             <i class="fa-solid fa-list"></i>
@@ -2714,12 +2721,14 @@
       const grandTotalPay = persons.reduce((acc, p) => acc + p.finalPay, 0);
       const revenue = Number(ev.revenue) || 0;
       const netProfit = revenue - grandTotalPay;
+      const isLongEvent = allDates.length >= 15;
+      const totalEventQty = allDates.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
 
       document.getElementById('settlement-kpi-cards').innerHTML = `
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
           <p class="text-xs font-semibold text-slate-500">행사 매출액</p>
           <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">${formatCurrency(revenue)}</p>
-          <p class="text-[11px] text-slate-400 mt-1">입금예정: ${ev.depositDate || '미정'}</p>
+          <p class="text-[11px] text-slate-400 mt-1">입금예정: ${ev.depositDate || '미정'}${isLongEvent || totalEventQty > 0 ? ` · <span class="font-bold text-amber-700">총 수량 ${totalEventQty.toLocaleString()}</span>` : ''}</p>
         </div>
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
           <p class="text-xs font-semibold text-slate-500">세후 인건비 + 지방일비</p>
@@ -3054,8 +3063,10 @@
 
       addRow(['[4. 날짜별 할 일 및 인력 배정 내역]']);
       addRow(['날짜', '일정구분', '수량', '해야 할 일 (To-Do)', '배정인원 성명', '직군구분', '인건비구분', '설정단가(원)']);
+      let csvTotalQuantity = 0;
       allDates.forEach(d => {
         const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0;
+        csvTotalQuantity += Number(qtyVal) || 0;
         const todos = ((ev.todosByDate && ev.todosByDate[d.date]) || []).map(t => t.text).join(' / ');
         const staffList = (ev.staffByDate && ev.staffByDate[d.date]) || [];
         if (staffList.length === 0) {
@@ -3076,6 +3087,9 @@
           });
         }
       });
+      if (allDates.length >= 15 || csvTotalQuantity > 0) {
+        addRow(['기간 내 총 수량 합계', '', csvTotalQuantity, '', '', '', '', '']);
+      }
 
       const csvContent = '\uFEFF' + rows.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -3291,6 +3305,7 @@
 
       const isLongSchedule = allDates.length >= 15;
       const useCalendarView = state.staffScheduleViewMode === 'calendar' || (state.staffScheduleViewMode === 'auto' && isLongSchedule);
+      const totalPeriodQuantity = allDates.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
 
       if (toggleBtn) {
         if (isLongSchedule) {
@@ -3461,7 +3476,17 @@
         ? `<div class="pt-2">${buildTodoCardHtml(activeDayObj, getAssignedStaffEntry(ev, staffName, activeDayObj.date))}</div>`
         : '';
 
-      scheduleCardsEl.innerHTML = calendarsHtml + selectedDayDetailHtml;
+      const totalQtySummaryBanner = `
+        <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs">
+          <span class="font-bold text-amber-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-boxes-stacked text-amber-600"></i>
+            <span>기간 내 총 수량 합계 (${allDates.length}일)</span>
+          </span>
+          <span class="text-sm font-extrabold text-amber-900">${totalPeriodQuantity.toLocaleString()}</span>
+        </div>
+      `;
+
+      scheduleCardsEl.innerHTML = totalQtySummaryBanner + calendarsHtml + selectedDayDetailHtml;
     }
 
     function renderDirectorManagePanelForDate(ev, staffName, dateStr) {
