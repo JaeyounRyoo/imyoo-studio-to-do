@@ -469,9 +469,9 @@
                 <i class="fa-solid fa-boxes-stacked text-amber-600"></i>
                 <span>해당 일자 수량 수정</span>
               </label>
-              <div class="flex gap-2">
-                <input type="number" inputmode="numeric" min="0" id="staff-director-qty-input" onkeydown="if(event.key==='Enter'){event.preventDefault();saveStaffDirectorQuantity();}" placeholder="수량 입력 (예: 10)" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
-                <button type="button" onclick="saveStaffDirectorQuantity()" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shrink-0">
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input type="number" inputmode="numeric" min="0" id="staff-director-qty-input" onkeydown="if(event.key==='Enter'){event.preventDefault();saveStaffDirectorQuantity();}" placeholder="수량 입력 (예: 10)" class="w-full min-w-0 sm:flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+                <button type="button" onclick="saveStaffDirectorQuantity()" class="w-full sm:w-auto px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition shrink-0 text-center">
                   수량 저장
                 </button>
               </div>
@@ -1291,8 +1291,8 @@
                 </div>
 
                 ${qtyVal > 0 ? `
-                  <div class="px-1.5 py-0.5 rounded bg-amber-100/90 text-amber-900 text-[10px] sm:text-[11px] font-extrabold truncate">
-                    수량: ${qtyVal.toLocaleString()}
+                  <div class="px-1.5 py-0.5 rounded bg-amber-100/90 text-amber-900 text-[10px] sm:text-[11px] font-extrabold truncate text-center">
+                    ${qtyVal.toLocaleString()}
                   </div>
                 ` : ''}
 
@@ -3428,7 +3428,7 @@
                     <span class="text-[11px] font-bold text-slate-400">${dateNum}</span>
                     <span class="text-[9px] font-semibold text-slate-400">미배정</span>
                   </div>
-                  ${qtyVal > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/70 text-amber-800 text-[9px] font-bold truncate">수량 ${qtyVal}</div>` : ''}
+                  ${qtyVal > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/70 text-amber-800 text-[9px] font-bold truncate text-center">${qtyVal.toLocaleString()}</div>` : ''}
                 </div>
               </div>
             `);
@@ -3444,7 +3444,7 @@
                     ${isMainEvent ? '행사' : '준비'}
                   </span>
                 </div>
-                ${qtyVal > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] sm:text-[10px] font-extrabold truncate">수량 ${qtyVal.toLocaleString()}</div>` : ''}
+                ${qtyVal > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100 text-amber-900 text-[9px] sm:text-[10px] font-extrabold truncate text-center">${qtyVal.toLocaleString()}</div>` : ''}
                 ${isUserDirector && partnerOrOther ? `<div class="px-1 py-0.5 rounded bg-slate-100 text-slate-700 text-[9px] font-bold truncate">${escapeHtml(partnerOrOther.name)}</div>` : ''}
                 ${isUserDirector && tempCount > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-bold truncate">일용직 ${tempCount}명</div>` : ''}
               </div>
