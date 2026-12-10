@@ -505,29 +505,35 @@
 
                 <!-- 일용직 추가 및 삭제 -->
                 <div class="bg-white border border-purple-200/80 rounded-xl p-3.5 space-y-2.5">
-                  <div class="flex items-center justify-between">
+                  <button type="button" onclick="toggleDirectorTempFields()" class="w-full flex items-center justify-between gap-2 text-left">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <i class="fa-solid fa-user-plus text-purple-600"></i>
                       <span>해당 일자 일용직 추가 및 삭제</span>
                     </span>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <input type="text" id="staff-director-temp-name" oninput="updateDirectorTempFormState()" placeholder="일용직 성명" class="sm:col-span-4 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-purple-500" />
-                    <div class="sm:col-span-6 flex items-center gap-1.5">
-                      <select id="staff-director-temp-rate-preset" disabled onchange="applyDirectorTempRatePreset()" class="w-1/2 px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
-                        <option value="13000">13,000원/시</option>
-                        <option value="15000">15,000원/시</option>
-                        <option value="custom">직접 입력</option>
-                      </select>
-                      <input type="text" inputmode="numeric" id="staff-director-temp-rate" disabled value="13,000" oninput="onDirectorTempRateInput(this)" placeholder="시급 입력" class="w-1/2 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-purple-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" />
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-[11px] font-bold text-purple-700 hover:bg-purple-100 transition">
+                      <span id="staff-director-temp-toggle-text">펼치기</span>
+                      <i id="staff-director-temp-toggle-icon" class="fa-solid fa-chevron-down text-[10px]"></i>
+                    </span>
+                  </button>
+                  <div id="staff-director-temp-fields-wrap" class="hidden space-y-2.5 pt-1">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                      <input type="text" id="staff-director-temp-name" oninput="updateDirectorTempFormState()" placeholder="일용직 성명" class="sm:col-span-4 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-purple-500" />
+                      <div class="sm:col-span-6 flex items-center gap-1.5">
+                        <select id="staff-director-temp-rate-preset" disabled onchange="applyDirectorTempRatePreset()" class="w-1/2 px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                          <option value="13000">13,000원/시</option>
+                          <option value="15000">15,000원/시</option>
+                          <option value="custom">직접 입력</option>
+                        </select>
+                        <input type="text" inputmode="numeric" id="staff-director-temp-rate" disabled value="13,000" oninput="onDirectorTempRateInput(this)" placeholder="시급 입력" class="w-1/2 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-purple-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" />
+                      </div>
+                      <button type="button" id="staff-director-temp-add-btn" disabled onclick="addTempStaffByDirector()" class="sm:col-span-2 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>추가</span>
+                      </button>
                     </div>
-                    <button type="button" id="staff-director-temp-add-btn" disabled onclick="addTempStaffByDirector()" class="sm:col-span-2 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
-                      <i class="fa-solid fa-plus"></i>
-                      <span>추가</span>
-                    </button>
-                  </div>
-                  <div id="staff-director-temp-list" class="space-y-1.5 pt-1">
-                    <!-- JS 렌더링 -->
+                    <div id="staff-director-temp-list" class="space-y-1.5 pt-1">
+                      <!-- JS 렌더링 -->
+                    </div>
                   </div>
                 </div>
               </div>
@@ -573,11 +579,11 @@
                     <span>경비 사용내역 입력 (단위: 원)</span>
                   </span>
                   <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-emerald-700 hover:border-emerald-300 transition">
-                    <span id="staff-expense-toggle-text">입력창 접기</span>
-                    <i id="staff-expense-toggle-icon" class="fa-solid fa-chevron-up text-[10px]"></i>
+                    <span id="staff-expense-toggle-text">펼치기</span>
+                    <i id="staff-expense-toggle-icon" class="fa-solid fa-chevron-down text-[10px]"></i>
                   </span>
                 </button>
-                <div id="staff-expense-fields-wrap" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                <div id="staff-expense-fields-wrap" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
                   <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">교통비 (고속, KTX)</label>
                     <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -982,7 +988,8 @@
       staffAuthMode: 'verify',     // 'setup' | 'verify' | 'change'
       initialWorklogSnapshot: '',  // 근무/경비 폼 초기 상태 스냅샷 (변경 감지용)
       initialEventInfoSnapshot: '', // 관리자 행사 기본정보 초기 스냅샷 (변경 감지용)
-      staffExpenseExpanded: true   // 스태프 모드 경비 입력란 펼침/접힘 상태
+      staffExpenseExpanded: false, // 스태프 모드 경비 입력란 펼침/접힘 상태 (기본: 숨기기)
+      directorTempExpanded: false  // 디렉터 일용직 추가/삭제 영역 펼침/접힘 상태 (기본: 숨기기)
     };
 
     // Pay Type별 대표 선택 단가 옵션 (직접 입력과 함께 사용)
@@ -3795,6 +3802,7 @@
       }
       updateDirectorQtySubmitState();
       updateDirectorTempFormState();
+      applyDirectorTempCollapseUI();
 
       const tempListEl = document.getElementById('staff-director-temp-list');
       if (!tempListEl) return;
@@ -4080,24 +4088,53 @@
         expenseSection.classList.add('hidden');
       }
 
-      const existing = state.workLogs.find(l => l.staffName === staffName && l.date === dateStr);
-      setCombinedTimeToSelects('staff-start-hour', 'staff-start-min', (isTimeTracked && existing?.startTime) ? existing.startTime : '');
-      setCombinedTimeToSelects('staff-end-hour', 'staff-end-min', (isTimeTracked && existing?.endTime) ? existing.endTime : '');
-
-      document.getElementById('exp-transport').value = (canExpense && existing?.transport) ? Number(existing.transport).toLocaleString('ko-KR') : '';
-      document.getElementById('exp-taxi').value = (canExpense && existing?.taxi) ? Number(existing.taxi).toLocaleString('ko-KR') : '';
-      document.getElementById('exp-meal').value = (canExpense && existing?.meal) ? Number(existing.meal).toLocaleString('ko-KR') : '';
-      document.getElementById('exp-snack').value = (canExpense && existing?.snack) ? Number(existing.snack).toLocaleString('ko-KR') : '';
-      document.getElementById('exp-lodging').value = (canExpense && existing?.lodging) ? Number(existing.lodging).toLocaleString('ko-KR') : '';
-      document.getElementById('exp-etc').value = (canExpense && existing?.etc) ? Number(existing.etc).toLocaleString('ko-KR') : '';
-      document.getElementById('staff-memo').value = existing?.memo || '';
-
-      if (isTimeTracked) {
-        updateWorkTimePreview();
+      const existingLog = state.workLogs.find(l => l.staffName === staffName && l.date === dateStr);
+      if (existingLog) {
+        setCombinedTimeToSelects('staff-start-hour', 'staff-start-min', existingLog.startTime || '');
+        setCombinedTimeToSelects('staff-end-hour', 'staff-end-min', existingLog.endTime || '');
+        document.getElementById('exp-transport').value = existingLog.transport ? Number(existingLog.transport).toLocaleString('ko-KR') : '';
+        document.getElementById('exp-taxi').value = existingLog.taxi ? Number(existingLog.taxi).toLocaleString('ko-KR') : '';
+        document.getElementById('exp-meal').value = existingLog.meal ? Number(existingLog.meal).toLocaleString('ko-KR') : '';
+        document.getElementById('exp-snack').value = existingLog.snack ? Number(existingLog.snack).toLocaleString('ko-KR') : '';
+        document.getElementById('exp-lodging').value = existingLog.lodging ? Number(existingLog.lodging).toLocaleString('ko-KR') : '';
+        document.getElementById('exp-etc').value = existingLog.etc ? Number(existingLog.etc).toLocaleString('ko-KR') : '';
+        document.getElementById('staff-memo').value = existingLog.memo || '';
+      } else {
+        setCombinedTimeToSelects('staff-start-hour', 'staff-start-min', '');
+        setCombinedTimeToSelects('staff-end-hour', 'staff-end-min', '');
+        document.getElementById('exp-transport').value = '';
+        document.getElementById('exp-taxi').value = '';
+        document.getElementById('exp-meal').value = '';
+        document.getElementById('exp-snack').value = '';
+        document.getElementById('exp-lodging').value = '';
+        document.getElementById('exp-etc').value = '';
+        document.getElementById('staff-memo').value = '';
       }
 
       state.initialWorklogSnapshot = getCurrentWorklogFormSnapshot();
-      updateWorklogSubmitButtonState();
+      updateWorkTimePreview();
+    };
+
+    function applyDirectorTempCollapseUI() {
+      const fieldsWrap = document.getElementById('staff-director-temp-fields-wrap');
+      const toggleText = document.getElementById('staff-director-temp-toggle-text');
+      const toggleIcon = document.getElementById('staff-director-temp-toggle-icon');
+      if (!fieldsWrap) return;
+
+      if (state.directorTempExpanded) {
+        fieldsWrap.classList.remove('hidden');
+        if (toggleText) toggleText.textContent = '숨기기';
+        if (toggleIcon) toggleIcon.className = 'fa-solid fa-chevron-up text-[10px]';
+      } else {
+        fieldsWrap.classList.add('hidden');
+        if (toggleText) toggleText.textContent = '펼치기';
+        if (toggleIcon) toggleIcon.className = 'fa-solid fa-chevron-down text-[10px]';
+      }
+    }
+
+    window.toggleDirectorTempFields = function() {
+      state.directorTempExpanded = !state.directorTempExpanded;
+      applyDirectorTempCollapseUI();
     };
 
     function applyStaffExpenseCollapseUI() {
@@ -4108,11 +4145,11 @@
 
       if (state.staffExpenseExpanded) {
         fieldsWrap.classList.remove('hidden');
-        if (toggleText) toggleText.textContent = '입력창 접기';
+        if (toggleText) toggleText.textContent = '숨기기';
         if (toggleIcon) toggleIcon.className = 'fa-solid fa-chevron-up text-[10px]';
       } else {
         fieldsWrap.classList.add('hidden');
-        if (toggleText) toggleText.textContent = '입력창 펼치기';
+        if (toggleText) toggleText.textContent = '펼치기';
         if (toggleIcon) toggleIcon.className = 'fa-solid fa-chevron-down text-[10px]';
       }
     }
