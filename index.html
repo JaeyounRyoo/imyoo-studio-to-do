@@ -2485,9 +2485,9 @@
             <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectCalendarDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-xl p-1.5 sm:p-2 min-h-[96px] sm:min-h-[118px] border-2 transition flex flex-col justify-start gap-1 ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
               <div class="text-xs font-extrabold leading-none ${isSelected ? 'text-blue-700' : 'text-slate-900'}">${dayNum}</div>
               ${isSelected ? `
-                <div class="cal-inline-qty-box w-full flex items-center gap-1 mt-0.5" onclick="event.stopPropagation()">
-                  <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-admin-${iso}" value="${qtyVal}" placeholder="수량" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineCalendarQuantity('${iso}', 'admin');}" class="w-full min-w-0 px-1.5 py-1 bg-white border border-amber-400 rounded text-[11px] sm:text-xs font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
-                  <button type="button" onclick="saveInlineCalendarQuantity('${iso}', 'admin')" title="수량 저장" class="px-1.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold shrink-0">저장</button>
+                <div class="cal-inline-qty-box w-full flex flex-col gap-1 mt-0.5" onclick="event.stopPropagation()">
+                  <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-admin-${iso}" value="${qtyVal}" placeholder="수량" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineCalendarQuantity('${iso}', 'admin');}" class="w-full px-1.5 py-1 bg-white border border-amber-400 rounded text-xs sm:text-sm font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
+                  <button type="button" onclick="saveInlineCalendarQuantity('${iso}', 'admin')" title="수량 저장" class="w-full py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] sm:text-[11px] font-bold">저장</button>
                 </div>
               ` : (hasQuantity ? `
                 <div class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] sm:text-xs font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
@@ -3497,9 +3497,9 @@
                 <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectStaffWorkDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-xl p-1.5 min-h-[88px] sm:min-h-[106px] border-2 transition flex flex-col justify-start gap-1 ${isSelected ? 'bg-emerald-50 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
                   <div class="text-xs font-extrabold leading-none ${isSelected ? 'text-emerald-700' : 'text-slate-900'}">${dayNum}</div>
                   ${(isSelected && isDirectorUser) ? `
-                    <div class="cal-inline-qty-box w-full flex items-center gap-1 mt-0.5" onclick="event.stopPropagation()">
-                      <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-staff-${iso}" value="${qtyVal}" placeholder="수량" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineCalendarQuantity('${iso}', 'staff');}" class="w-full min-w-0 px-1 py-1 bg-white border border-amber-400 rounded text-[10px] sm:text-[11px] font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
-                      <button type="button" onclick="saveInlineCalendarQuantity('${iso}', 'staff')" title="수량 저장" class="px-1.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold shrink-0">저장</button>
+                    <div class="cal-inline-qty-box w-full flex flex-col gap-1 mt-0.5" onclick="event.stopPropagation()">
+                      <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-staff-${iso}" value="${qtyVal}" placeholder="수량" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineCalendarQuantity('${iso}', 'staff');}" class="w-full px-1.5 py-1 bg-white border border-amber-400 rounded text-xs font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
+                      <button type="button" onclick="saveInlineCalendarQuantity('${iso}', 'staff')" title="수량 저장" class="w-full py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold">저장</button>
                     </div>
                   ` : (hasQuantity ? `
                     <div class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
