@@ -155,45 +155,45 @@
     <!-- ===================================================================== -->
     <!-- 2. 행사 선택 허브 뷰 (EVENT HUB VIEW: 저장된 행사 불러오기 / 새 행사 입력) -->
     <!-- ===================================================================== -->
-    <section id="event-hub-view" class="hidden max-w-5xl mx-auto py-2 sm:py-4">
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs mb-5 sm:mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <section id="event-hub-view" class="hidden max-w-5xl mx-auto py-2 sm:py-3">
+      <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs mb-3.5 sm:mb-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
         <div>
-          <div class="flex items-center gap-2 mb-1.5">
-            <span id="hub-role-badge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-700">관리자 모드</span>
+          <div class="flex items-center gap-2 mb-1">
+            <span id="hub-role-badge" class="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-700">관리자 모드</span>
             <button onclick="goToLanding()" class="text-xs text-slate-400 hover:text-slate-600 underline">모드 다시 선택</button>
           </div>
-          <h2 id="hub-title" class="text-lg sm:text-xl font-bold text-slate-900">저장된 행사를 불러오거나 새 행사를 입력하세요</h2>
-          <p id="hub-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">기존 행사를 선택하면 관리 대시보드로 이동합니다.</p>
+          <h2 id="hub-title" class="text-base sm:text-lg font-bold text-slate-900">저장된 행사를 불러오거나 새 행사를 입력하세요</h2>
+          <p id="hub-subtitle" class="text-xs text-slate-500 mt-0.5">기존 행사를 선택하면 관리 대시보드로 이동합니다.</p>
         </div>
 
-        <!-- 관리자 버튼 그룹: 관리자 비밀번호 변경 -> 스태프 개인 비밀번호 관리 -> 새 행사 입력하기 -->
-        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
-          <button id="hub-admin-pw-btn" onclick="openChangeAdminPwModal()" class="w-full sm:w-auto px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
+        <!-- 관리자 버튼 그룹: 모두 한 줄 배치 -->
+        <div class="grid grid-cols-3 sm:flex sm:flex-nowrap items-center gap-1.5 shrink-0">
+          <button id="hub-admin-pw-btn" onclick="openChangeAdminPwModal()" class="px-2 sm:px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap">
             <i class="fa-solid fa-key text-blue-600"></i>
             <span>관리자 비밀번호 변경</span>
           </button>
-          <button id="hub-staff-pw-btn" onclick="openAdminStaffPwModal()" class="w-full sm:w-auto px-4 py-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold rounded-xl transition flex items-center justify-center gap-2">
+          <button id="hub-staff-pw-btn" onclick="openAdminStaffPwModal()" class="px-2 sm:px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] sm:text-xs font-bold rounded-lg transition flex items-center justify-center gap-1 whitespace-nowrap">
             <i class="fa-solid fa-user-shield text-indigo-600"></i>
             <span>스태프 개인 비밀번호 관리</span>
           </button>
-          <button id="hub-create-btn" onclick="openNewEventModal()" class="w-full sm:w-auto px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <button id="hub-create-btn" onclick="openNewEventModal()" class="px-2 sm:px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-[11px] sm:text-xs font-bold rounded-lg shadow-xs transition flex items-center justify-center gap-1 whitespace-nowrap">
             <i class="fa-solid fa-plus"></i>
             <span>새 행사 입력하기</span>
           </button>
         </div>
       </div>
 
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-        <h3 class="text-sm font-bold text-slate-700">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+        <h3 class="text-xs sm:text-sm font-bold text-slate-700">
           <i class="fa-solid fa-folder-open text-blue-500 mr-1.5"></i>저장된 행사 목록 (<span id="hub-event-count">0</span>건 · 행사 시작일 내림차순)
         </h3>
-        <button id="hub-export-all-csv-btn" type="button" onclick="exportAllHubEventsToCSV()" class="hidden px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5">
+        <button id="hub-export-all-csv-btn" type="button" onclick="exportAllHubEventsToCSV()" class="hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs transition flex items-center gap-1.5">
           <i class="fa-solid fa-file-csv"></i>
           <span>전체 행사 CSV 저장</span>
         </button>
       </div>
 
-      <div id="hub-event-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+      <div id="hub-event-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
         <!-- JS 동적 렌더링 -->
       </div>
     </section>
@@ -1929,30 +1929,30 @@
         const nonSeoul = isNonSeoulLocation(ev.location);
         const totalDays = getAllEventDates(ev).length;
         return `
-          <div onclick="openEventFromHub('${ev.id}')" class="cursor-pointer group bg-white border border-slate-200 hover:border-${isAdmin ? 'blue' : 'emerald'}-500 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+          <div onclick="openEventFromHub('${ev.id}')" class="cursor-pointer group bg-white border border-slate-200 hover:border-${isAdmin ? 'blue' : 'emerald'}-500 rounded-xl p-3 sm:p-3.5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-2">
             <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold truncate">${escapeHtml(ev.clientName)}</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  ${totalDays >= 15 ? `<span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md text-[11px] font-bold">부케 배달(${totalDays}일)</span>` : ''}
-                  <span class="px-2.5 py-0.5 ${nonSeoul ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} rounded-md text-xs font-semibold">
-                    <i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(ev.location)}
+              <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                <span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-semibold truncate">${escapeHtml(ev.clientName)}</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${totalDays >= 15 ? `<span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[11px] font-bold">부케 배달(${totalDays}일)</span>` : ''}
+                  <span class="px-2 py-0.5 ${nonSeoul ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} rounded text-[11px] font-semibold">
+                    <i class="fa-solid fa-location-dot mr-0.5"></i>${escapeHtml(ev.location)}
                   </span>
                 </div>
               </div>
-              <h4 class="text-base font-extrabold text-slate-900 group-hover:text-${isAdmin ? 'blue' : 'emerald'}-600 transition-colors leading-snug">${escapeHtml(ev.eventName)}</h4>
-              <div class="mt-2.5 space-y-1 text-xs text-slate-500">
-                <p><span class="font-semibold text-slate-600">준비기간:</span> ${ev.prepStartDate || '-'} ~ ${ev.prepEndDate || '-'}</p>
-                <p><span class="font-semibold text-slate-600">행사일자:</span> ${ev.eventStartDate || '-'} ~ ${ev.eventEndDate || '-'}</p>
+              <h4 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-${isAdmin ? 'blue' : 'emerald'}-600 transition-colors leading-snug truncate">${escapeHtml(ev.eventName)}</h4>
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+                <span><strong class="font-semibold text-slate-600">준비:</strong> ${ev.prepStartDate || '-'} ~ ${ev.prepEndDate || '-'}</span>
+                <span><strong class="font-semibold text-slate-600">행사:</strong> ${ev.eventStartDate || '-'} ~ ${ev.eventEndDate || '-'}</span>
               </div>
             </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-bold">
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-bold">
               <span class="text-${isAdmin ? 'blue' : 'emerald'}-600 flex items-center gap-1">
                 <span>${isAdmin ? '행사 관리 및 정산 열기' : '행사 불러오기'}</span>
                 <i class="fa-solid fa-chevron-right group-hover:translate-x-1 transition-transform"></i>
               </span>
               ${isAdmin ? `
-                <button type="button" onclick="event.stopPropagation(); exportSingleEventFromHubToCSV('${ev.id}')" title="이 행사 전체 데이터를 CSV로 저장" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="event.stopPropagation(); exportSingleEventFromHubToCSV('${ev.id}')" title="이 행사 전체 데이터를 CSV로 저장" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 rounded-md text-[11px] font-bold transition flex items-center gap-1 shrink-0">
                   <i class="fa-solid fa-file-csv"></i>
                   <span>CSV 저장</span>
                 </button>
