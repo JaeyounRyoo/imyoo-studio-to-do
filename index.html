@@ -79,10 +79,10 @@
   </header>
 
   <!-- 메인 콘텐츠 컨테이너 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
     
     <!-- 0. 초기 로딩 화면 -->
-    <div id="loading-screen" class="flex flex-col items-center justify-center py-28">
+    <div id="loading-screen" class="flex flex-col items-center justify-center py-20">
       <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
       <p class="text-slate-500 text-sm font-medium">실시간 행사 데이터를 동기화하고 있습니다...</p>
     </div>
@@ -201,19 +201,19 @@
     <!-- ===================================================================== -->
     <!-- 3. 관리자 대시보드 뷰 (ADMIN VIEW) -->
     <!-- ===================================================================== -->
-    <section id="admin-view" class="hidden space-y-5 sm:space-y-6">
+    <section id="admin-view" class="hidden space-y-3.5 sm:space-y-4">
       <!-- 행사 요약 상단 배너 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <button onclick="backToEventHub()" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1 mr-1 py-1">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <button onclick="backToEventHub()" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1 mr-1 py-0.5">
               <i class="fa-solid fa-arrow-left"></i> 행사 목록
             </button>
             <span id="admin-badge-client" class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">거래처</span>
             <span id="admin-badge-location" class="px-2.5 py-0.5 bg-blue-50 text-blue-700 rounded-md text-xs font-semibold">지역</span>
           </div>
-          <h2 id="admin-header-title" class="text-lg sm:text-2xl font-extrabold text-slate-900">행사명</h2>
-          <p id="admin-header-dates" class="text-xs sm:text-sm text-slate-500 mt-1">준비기간 / 행사일자</p>
+          <h2 id="admin-header-title" class="text-base sm:text-xl font-extrabold text-slate-900">행사명</h2>
+          <p id="admin-header-dates" class="text-xs text-slate-500 mt-0.5">준비기간 / 행사일자</p>
         </div>
 
         <!-- 관리자 서브 탭 메뉴 -->
@@ -304,16 +304,16 @@
       </div>
 
       <!-- TAB 2: 날짜별 할 일 및 인력 배정 -->
-      <div id="admin-tab-schedule" class="hidden space-y-4 sm:space-y-5">
-        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-blue-900 leading-relaxed">
+      <div id="admin-tab-schedule" class="hidden space-y-3 sm:space-y-3.5">
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-blue-900 leading-relaxed">
           <div>
-            <i class="fa-solid fa-circle-info mr-1.5 text-blue-600"></i>
+            <i class="fa-solid fa-circle-info mr-1 text-blue-600"></i>
             <strong>일비 자동 적용 안내:</strong> 현재 행사장소(<span id="schedule-location-label" class="font-bold underline"></span>) 기준으로
             <span id="schedule-perdiem-status" class="font-bold"></span>
-            <span class="block sm:inline sm:ml-2 text-blue-700 text-xs">(※ 디렉터 배정 시 전 일정에 자동 등록되며 디렉팅 수당은 1회만 산정됩니다)</span>
+            <span class="block sm:inline sm:ml-2 text-blue-700 text-[11px]">(※ 디렉터 배정 시 전 일정에 자동 등록되며 디렉팅 수당은 1회만 산정됩니다)</span>
           </div>
         </div>
-        <div id="schedule-days-container" class="space-y-4">
+        <div id="schedule-days-container" class="space-y-3">
           <!-- 날짜별 카드가 여기에 렌더링됨 -->
         </div>
       </div>
@@ -394,39 +394,39 @@
     <!-- ===================================================================== -->
     <!-- 4. 스태프 모드 뷰 (STAFF VIEW: 디렉터 / 파트너 / 플로리스트 / 일용직) -->
     <!-- ===================================================================== -->
-    <section id="staff-view" class="hidden space-y-5 sm:space-y-6">
+    <section id="staff-view" class="hidden space-y-3.5 sm:space-y-4">
       <!-- 상단 배너 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <button onclick="backToEventHub()" class="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1 mr-1 py-1">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <button onclick="backToEventHub()" class="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1 mr-1 py-0.5">
               <i class="fa-solid fa-arrow-left"></i> 행사 목록
             </button>
             <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-xs font-bold">스태프 모드</span>
             <span id="staff-event-location" class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">장소</span>
           </div>
-          <h2 id="staff-event-title" class="text-lg sm:text-2xl font-extrabold text-slate-900">행사명</h2>
-          <p id="staff-event-dates" class="text-xs sm:text-sm text-slate-500 mt-1">준비기간 / 행사일자</p>
+          <h2 id="staff-event-title" class="text-base sm:text-xl font-extrabold text-slate-900">행사명</h2>
+          <p id="staff-event-dates" class="text-xs text-slate-500 mt-0.5">준비기간 / 행사일자</p>
         </div>
 
-        <!-- 본인 이름 선택 및 비밀번호 관리 -->
-        <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
-          <label for="staff-user-select" class="text-xs font-bold text-slate-700 shrink-0">
-            <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i>본인 성명:
+        <!-- 본인 이름 선택 및 비밀번호 관리 (항상 한 줄 배치) -->
+        <div class="flex flex-nowrap items-center gap-1.5 sm:gap-2 bg-slate-50 p-2 sm:p-2.5 rounded-2xl border border-slate-200/80 w-full lg:w-auto">
+          <label for="staff-user-select" class="text-xs font-bold text-slate-700 shrink-0 whitespace-nowrap">
+            <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i><span class="hidden sm:inline">본인 </span>성명:
           </label>
-          <select id="staff-user-select" onchange="handleStaffSelect(this.value)" class="flex-1 sm:flex-initial px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none min-w-[140px]">
+          <select id="staff-user-select" onchange="handleStaffSelect(this.value)" class="flex-1 min-w-0 sm:min-w-[130px] px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none truncate">
             <option value="">-- 성명 선택 --</option>
           </select>
-          <button id="staff-change-pw-btn" type="button" onclick="openChangeCurrentStaffPwModal()" class="hidden w-full sm:w-auto px-3 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <button id="staff-change-pw-btn" type="button" onclick="openChangeCurrentStaffPwModal()" class="hidden px-2.5 sm:px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 shrink-0 whitespace-nowrap">
             <i class="fa-solid fa-key text-emerald-600"></i>
-            <span>내 비밀번호 변경</span>
+            <span>비밀번호 변경</span>
           </button>
         </div>
       </div>
 
       <!-- 미선택 / 비밀번호 인증 전 잠금 안내 화면 -->
-      <div id="staff-unselected-guide" class="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 text-center space-y-3">
-        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mx-auto">
+      <div id="staff-unselected-guide" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center space-y-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg mx-auto">
           <i class="fa-solid fa-lock"></i>
         </div>
         <h3 class="text-base font-bold text-slate-900">상단에서 본인의 성명을 선택해 주세요</h3>
@@ -436,31 +436,31 @@
       </div>
 
       <!-- 인증 완료 후 본문 작업 영역 -->
-      <div id="staff-workspace-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+      <div id="staff-workspace-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4">
         
         <!-- 좌측: 행사 준비기간 & 행사일자별 해야 할 일 / 달력 -->
-        <div class="lg:col-span-5 space-y-4">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-1">
+        <div class="lg:col-span-5 space-y-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2 mb-0.5">
               <i class="fa-solid fa-calendar-days text-emerald-600"></i>
               <span>행사 준비기간 & 행사일자별 해야 할 일</span>
             </h3>
-            <p class="text-xs text-slate-500 mb-4 leading-relaxed">날짜별 해야 할 일을 한눈에 확인하고, 본인이 배정된 근무 날짜를 탭하여 출퇴근 및 경비를 입력하세요.</p>
-            <div id="staff-schedule-cards" class="space-y-3">
+            <p class="text-xs text-slate-500 mb-2.5 leading-relaxed">날짜별 할 일을 확인하고 배정된 근무 날짜를 탭하여 입력하세요.</p>
+            <div id="staff-schedule-cards" class="space-y-2.5">
               <!-- JS 동적 렌더링 -->
             </div>
           </div>
         </div>
 
         <!-- 우측: 출퇴근 시간 및 경비 사용내역 입력 폼 -->
-        <div class="lg:col-span-7 space-y-5">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+        <div class="lg:col-span-7 space-y-3.5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div>
-                <h3 class="text-base sm:text-lg font-bold text-slate-900">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">
                   <span id="staff-current-user-label" class="text-emerald-600">스태프</span>님 근무 및 경비 입력
                 </h3>
-                <p class="text-xs text-slate-500 mt-0.5">본인이 배정된 근무 날짜를 선택한 후 출퇴근 시간 및 경비 사용내역을 저장하세요.</p>
+                <p class="text-xs text-slate-500 mt-0.5">배정된 근무 날짜를 선택한 후 출퇴근 시간 및 경비 내역을 저장하세요.</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <span id="staff-director-allowance-badge" class="hidden px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 text-xs font-extrabold"></span>
@@ -471,16 +471,16 @@
               </div>
             </div>
 
-            <form id="staff-worklog-form" onsubmit="saveStaffWorkLog(event)" class="space-y-4">
+            <form id="staff-worklog-form" onsubmit="saveStaffWorkLog(event)" class="space-y-3">
               <div>
-                <label for="staff-work-date" class="block text-xs font-bold text-slate-700 mb-1.5">근무 날짜 선택 *</label>
-                <select id="staff-work-date" onchange="selectStaffWorkDate(this.value)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
+                <label for="staff-work-date" class="block text-xs font-bold text-slate-700 mb-1">근무 날짜 선택 *</label>
+                <select id="staff-work-date" onchange="selectStaffWorkDate(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
                   <!-- JS 동적 렌더링 -->
                 </select>
               </div>
 
               <!-- 부케 배달 디렉터 전용 관리 패널 (수량 수정 및 일용직 추가/삭제) -->
-              <div id="staff-director-manage-panel" class="hidden bg-purple-50/70 border border-purple-200 rounded-2xl p-4 space-y-4">
+              <div id="staff-director-manage-panel" class="hidden bg-purple-50/70 border border-purple-200 rounded-2xl p-3 space-y-2.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <span class="text-xs font-extrabold text-purple-900 flex items-center gap-1.5">
                     <i class="fa-solid fa-crown text-purple-600"></i>
@@ -490,21 +490,21 @@
                 </div>
 
                 <!-- 수량 수정 -->
-                <div class="bg-white border border-purple-200/80 rounded-xl p-3.5 space-y-2">
+                <div class="bg-white border border-purple-200/80 rounded-xl p-2.5 space-y-1.5">
                   <label for="staff-director-qty-input" class="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <i class="fa-solid fa-boxes-stacked text-amber-600"></i>
                     <span>해당 일자 수량 수정</span>
                   </label>
                   <div class="flex flex-row items-center gap-2">
-                    <input type="number" inputmode="numeric" min="0" id="staff-director-qty-input" oninput="updateDirectorQtySubmitState()" onkeydown="if(event.key==='Enter'){event.preventDefault();if(!document.getElementById('staff-director-qty-save-btn').disabled)saveStaffDirectorQuantity();}" placeholder="수량 입력 (예: 10)" class="flex-1 min-w-0 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
-                    <button type="button" id="staff-director-qty-save-btn" disabled onclick="saveStaffDirectorQuantity()" class="px-3.5 sm:px-4 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl transition shrink-0 whitespace-nowrap text-center">
+                    <input type="number" inputmode="numeric" min="0" id="staff-director-qty-input" oninput="updateDirectorQtySubmitState()" onkeydown="if(event.key==='Enter'){event.preventDefault();if(!document.getElementById('staff-director-qty-save-btn').disabled)saveStaffDirectorQuantity();}" placeholder="수량 입력 (예: 10)" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+                    <button type="button" id="staff-director-qty-save-btn" disabled onclick="saveStaffDirectorQuantity()" class="px-3.5 sm:px-4 py-2 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl transition shrink-0 whitespace-nowrap text-center">
                       수량 저장
                     </button>
                   </div>
                 </div>
 
                 <!-- 일용직 추가 및 삭제 -->
-                <div class="bg-white border border-purple-200/80 rounded-xl p-3.5 space-y-2.5">
+                <div class="bg-white border border-purple-200/80 rounded-xl p-2.5 space-y-2">
                   <button type="button" onclick="toggleDirectorTempFields()" class="w-full flex items-center justify-between gap-2 text-left">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <i class="fa-solid fa-user-plus text-purple-600"></i>
@@ -515,7 +515,7 @@
                       <i id="staff-director-temp-toggle-icon" class="fa-solid fa-chevron-down text-[10px]"></i>
                     </span>
                   </button>
-                  <div id="staff-director-temp-fields-wrap" class="hidden space-y-2.5 pt-1">
+                  <div id="staff-director-temp-fields-wrap" class="hidden space-y-2 pt-1">
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
                       <input type="text" id="staff-director-temp-name" oninput="updateDirectorTempFormState()" placeholder="일용직 성명" class="sm:col-span-4 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-purple-500" />
                       <div class="sm:col-span-6 flex items-center gap-1.5">
@@ -613,12 +613,12 @@
 
               <!-- 메모 -->
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">메모 / 비고</label>
-                <input type="text" id="staff-memo" oninput="updateWorklogSubmitButtonState()" placeholder="특이사항이나 경비 상세 내용을 입력하세요" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+                <label class="block text-xs font-bold text-slate-700 mb-1">메모 / 비고</label>
+                <input type="text" id="staff-memo" oninput="updateWorklogSubmitButtonState()" placeholder="특이사항이나 경비 상세 내용을 입력하세요" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
 
-              <div class="flex justify-end pt-2">
-                <button type="submit" id="staff-worklog-submit-btn" disabled class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+              <div class="flex justify-end pt-1">
+                <button type="submit" id="staff-worklog-submit-btn" disabled class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
                   <i class="fa-solid fa-check"></i>
                   <span id="staff-worklog-submit-label">경비내역 저장하기</span>
                 </button>
@@ -627,14 +627,14 @@
           </div>
 
           <!-- 내가 등록한 근무/경비 내역 -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
               <div>
-                <h3 class="text-base font-bold text-slate-900">내가 등록한 근무/경비 내역</h3>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">내가 등록한 근무/경비 내역</h3>
                 <p class="text-xs text-slate-500 mt-0.5">근무한 날짜별 산정 인건비와 등록된 경비 내역을 확인할 수 있습니다.</p>
               </div>
             </div>
-            <div id="staff-my-logs-list" class="space-y-2.5">
+            <div id="staff-my-logs-list" class="space-y-2">
               <!-- JS 렌더링 -->
             </div>
           </div>
@@ -2458,7 +2458,7 @@
 
         let cellsHtml = '';
         for (let i = 0; i < firstDayDow; i++) {
-          cellsHtml += `<div class="bg-slate-50/50 border border-slate-100 rounded-xl min-h-[82px] sm:min-h-[104px]"></div>`;
+          cellsHtml += `<div class="bg-slate-50/50 border border-slate-100 rounded-xl min-h-[72px] sm:min-h-[88px]"></div>`;
         }
 
         for (let dayNum = 1; dayNum <= lastDateNum; dayNum++) {
@@ -2467,7 +2467,7 @@
 
           if (!evDay) {
             cellsHtml += `
-              <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-1.5 sm:p-2 min-h-[82px] sm:min-h-[104px] opacity-40">
+              <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-1 sm:p-1.5 min-h-[72px] sm:min-h-[88px] opacity-40">
                 <div class="text-[11px] font-semibold text-slate-400">${dayNum}</div>
               </div>
             `;
@@ -2482,20 +2482,20 @@
           const otherStaffNames = hasQuantity ? dayStaffList.filter(s => normalizeRoleName(s.role) !== '디렉터').map(s => s.name) : [];
 
           cellsHtml += `
-            <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectCalendarDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-xl p-1.5 sm:p-2 min-h-[96px] sm:min-h-[118px] border-2 transition flex flex-col justify-start gap-1 ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
+            <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectCalendarDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-xl p-1 sm:p-1.5 min-h-[76px] sm:min-h-[92px] border-2 transition flex flex-col justify-start gap-0.5 ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
               <div class="text-xs font-extrabold leading-none ${isSelected ? 'text-blue-700' : 'text-slate-900'}">${dayNum}</div>
               ${isSelected ? `
-                <div class="cal-inline-qty-box w-full flex flex-col gap-1 mt-0.5" onclick="event.stopPropagation()">
-                  <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-admin-${iso}" value="${qtyVal}" placeholder="수량" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineCalendarQuantity('${iso}', 'admin');}" class="w-full px-1.5 py-1 bg-white border border-amber-400 rounded text-xs sm:text-sm font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
-                  <button type="button" onclick="saveInlineCalendarQuantity('${iso}', 'admin')" title="수량 저장" class="w-full py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] sm:text-[11px] font-bold">저장</button>
+                <div class="cal-inline-qty-box w-full flex flex-col gap-0.5 mt-0.5" onclick="event.stopPropagation()">
+                  <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-admin-${iso}" value="${qtyVal}" placeholder="수량" oninput="toggleInlineCalendarSaveBtn('${iso}', 'admin')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('cal-inline-save-admin-${iso}');if(btn&&!btn.classList.contains('hidden'))saveInlineCalendarQuantity('${iso}', 'admin');}" class="w-full px-1 py-0.5 bg-white border border-amber-400 rounded text-xs sm:text-sm font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
+                  <button type="button" id="cal-inline-save-admin-${iso}" onclick="saveInlineCalendarQuantity('${iso}', 'admin')" title="수량 저장" class="hidden w-full py-0.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] sm:text-[11px] font-bold">저장</button>
                 </div>
               ` : (hasQuantity ? `
-                <div class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] sm:text-xs font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
+                <div class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] sm:text-xs font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
               ` : '')}
               ${hasQuantity ? `
                 <div class="w-full space-y-0.5 overflow-hidden">
-                  ${directorNames.length > 0 ? `<div class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-800 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="디렉터: ${escapeHtml(directorNames.join(', '))}">${escapeHtml(directorNames.join(', '))}</div>` : ''}
-                  ${otherStaffNames.length > 0 ? `<div class="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="일용직/스태프: ${escapeHtml(otherStaffNames.join(', '))}">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
+                  ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50 text-purple-800 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="디렉터: ${escapeHtml(directorNames.join(', '))}">${escapeHtml(directorNames.join(', '))}</div>` : ''}
+                  ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="일용직/스태프: ${escapeHtml(otherStaffNames.join(', '))}">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -2503,15 +2503,15 @@
         }
 
         return `
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs space-y-2">
             <div class="flex items-center justify-between">
-              <h4 class="text-base font-extrabold text-slate-900">${year}년 ${month}월</h4>
-              <span class="text-xs text-slate-500">날짜를 클릭하면 수량 입력 및 하단 상세 배정이 열립니다</span>
+              <h4 class="text-sm sm:text-base font-extrabold text-slate-900">${year}년 ${month}월</h4>
+              <span class="text-[11px] text-slate-500">날짜 클릭 시 수량 입력</span>
             </div>
-            <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-xs font-bold text-slate-500">
+            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-500">
               <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-600">토</div>
             </div>
-            <div class="grid grid-cols-7 gap-1 sm:gap-1.5">
+            <div class="grid grid-cols-7 gap-1">
               ${cellsHtml}
             </div>
           </div>
@@ -2521,14 +2521,14 @@
       const selectedDayObj = dayMap.get(state.calendarSelectedDate) || days[0];
 
       container.innerHTML = `
-        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-days mr-1.5"></i>부케 배달(${days.length}일) 달력 보기 (기간 내 총 수량 합계: <span class="underline">${totalPeriodQty.toLocaleString()}</span>)</span>
           </div>
-          <button type="button" onclick="setScheduleViewMode('list')" class="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 font-bold rounded-xl transition">전체 목록으로 보기</button>
+          <button type="button" onclick="setScheduleViewMode('list')" class="px-3 py-1 bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 font-bold rounded-xl transition">전체 목록으로 보기</button>
         </div>
         ${calendarMonthsHtml}
-        <div class="pt-1">
+        <div>
           ${buildDayScheduleCardHtml(ev, selectedDayObj, nonSeoul, true)}
         </div>
       `;
@@ -3454,7 +3454,7 @@
 
           let cellsHtml = '';
           for (let i = 0; i < firstDayDow; i++) {
-            cellsHtml += `<div class="bg-slate-50/50 border border-slate-100 rounded-xl min-h-[76px] sm:min-h-[92px]"></div>`;
+            cellsHtml += `<div class="bg-slate-50/50 border border-slate-100 rounded-xl min-h-[68px] sm:min-h-[82px]"></div>`;
           }
 
           for (let dayNum = 1; dayNum <= lastDateNum; dayNum++) {
@@ -3463,7 +3463,7 @@
 
             if (!evDay) {
               cellsHtml += `
-                <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-1.5 min-h-[76px] sm:min-h-[92px] opacity-40">
+                <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-1 min-h-[68px] sm:min-h-[82px] opacity-40">
                   <div class="text-[11px] font-semibold text-slate-400">${dayNum}</div>
                 </div>
               `;
@@ -3481,7 +3481,7 @@
 
             if (!isAssigned) {
               cellsHtml += `
-                <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-1.5 min-h-[88px] sm:min-h-[106px] opacity-65 flex flex-col justify-start gap-1 select-none">
+                <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-1 min-h-[72px] sm:min-h-[86px] opacity-65 flex flex-col justify-start gap-0.5 select-none">
                   <div class="text-[11px] font-bold text-slate-500 leading-none">${dayNum}</div>
                   ${hasQuantity ? `
                     <div class="w-full space-y-0.5 overflow-hidden">
@@ -3494,12 +3494,12 @@
               `;
             } else {
               cellsHtml += `
-                <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectStaffWorkDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-xl p-1.5 min-h-[88px] sm:min-h-[106px] border-2 transition flex flex-col justify-start gap-1 ${isSelected ? 'bg-emerald-50 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
+                <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectStaffWorkDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-xl p-1 min-h-[72px] sm:min-h-[86px] border-2 transition flex flex-col justify-start gap-0.5 ${isSelected ? 'bg-emerald-50 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
                   <div class="text-xs font-extrabold leading-none ${isSelected ? 'text-emerald-700' : 'text-slate-900'}">${dayNum}</div>
                   ${(isSelected && isDirectorUser) ? `
-                    <div class="cal-inline-qty-box w-full flex flex-col gap-1 mt-0.5" onclick="event.stopPropagation()">
-                      <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-staff-${iso}" value="${qtyVal}" placeholder="수량" onkeydown="if(event.key==='Enter'){event.preventDefault();saveInlineCalendarQuantity('${iso}', 'staff');}" class="w-full px-1.5 py-1 bg-white border border-amber-400 rounded text-xs font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
-                      <button type="button" onclick="saveInlineCalendarQuantity('${iso}', 'staff')" title="수량 저장" class="w-full py-1 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold">저장</button>
+                    <div class="cal-inline-qty-box w-full flex flex-col gap-0.5 mt-0.5" onclick="event.stopPropagation()">
+                      <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-staff-${iso}" value="${qtyVal}" placeholder="수량" oninput="toggleInlineCalendarSaveBtn('${iso}', 'staff')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('cal-inline-save-staff-${iso}');if(btn&&!btn.classList.contains('hidden'))saveInlineCalendarQuantity('${iso}', 'staff');}" class="w-full px-1 py-0.5 bg-white border border-amber-400 rounded text-xs font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
+                      <button type="button" id="cal-inline-save-staff-${iso}" onclick="saveInlineCalendarQuantity('${iso}', 'staff')" title="수량 저장" class="hidden w-full py-0.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold">저장</button>
                     </div>
                   ` : (hasQuantity ? `
                     <div class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
@@ -3516,7 +3516,7 @@
           }
 
           return `
-            <div class="border border-slate-200 rounded-2xl p-3 space-y-2">
+            <div class="border border-slate-200 rounded-2xl p-2.5 space-y-1.5">
               <div class="flex items-center justify-between">
                 <h4 class="text-sm font-extrabold text-slate-900">${year}년 ${month}월</h4>
                 <span class="text-[11px] text-slate-500">배정일 클릭</span>
@@ -3534,15 +3534,15 @@
         const selectedDayObj = dayMap.get(targetDate) || assignedDates[0] || allDates[0];
 
         scheduleCardsEl.innerHTML = `
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="font-bold text-emerald-900"><i class="fa-solid fa-calendar-days mr-1"></i>부케 배달 일정 달력 보기</span>
-              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">기간 내 총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
             </div>
-            <button type="button" onclick="setStaffViewMode('list')" class="px-3 py-1 bg-white hover:bg-slate-100 text-emerald-700 border border-emerald-200 font-bold rounded-lg transition">전체 목록 보기</button>
+            <button type="button" onclick="setStaffViewMode('list')" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-emerald-700 border border-emerald-200 font-bold rounded-lg transition">전체 목록 보기</button>
           </div>
           ${staffMonthsHtml}
-          ${selectedDayObj ? `<div class="pt-1">${renderSingleStaffTodoCard(selectedDayObj)}</div>` : ''}
+          ${selectedDayObj ? `<div>${renderSingleStaffTodoCard(selectedDayObj)}</div>` : ''}
         `;
       }
 
@@ -3717,6 +3717,26 @@
       renderStaffView();
     };
 
+    window.toggleInlineCalendarSaveBtn = function(dateStr, modeType) {
+      const ev = getCurrentEvent();
+      const inputId = modeType === 'staff' ? `cal-inline-qty-staff-${dateStr}` : `cal-inline-qty-admin-${dateStr}`;
+      const btnId = modeType === 'staff' ? `cal-inline-save-staff-${dateStr}` : `cal-inline-save-admin-${dateStr}`;
+      const inputEl = document.getElementById(inputId);
+      const saveBtn = document.getElementById(btnId);
+      if (!inputEl || !saveBtn) return;
+
+      const rawVal = inputEl.value.trim();
+      const savedQty = Number((ev && ev.quantitiesByDate && ev.quantitiesByDate[dateStr]) || 0);
+      const currentQty = rawVal === '' ? 0 : Math.max(0, parseInt(rawVal, 10) || 0);
+      const isChanged = rawVal === '' ? savedQty !== 0 : currentQty !== savedQty;
+
+      if (isChanged) {
+        saveBtn.classList.remove('hidden');
+      } else {
+        saveBtn.classList.add('hidden');
+      }
+    };
+
     window.saveInlineCalendarQuantity = async function(dateStr, modeType) {
       const ev = getCurrentEvent();
       if (!ev || !currentUser || !dateStr) return;
@@ -3743,6 +3763,9 @@
 
       try {
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), updatePayload);
+        const btnId = modeType === 'staff' ? `cal-inline-save-staff-${dateStr}` : `cal-inline-save-admin-${dateStr}`;
+        const saveBtn = document.getElementById(btnId);
+        if (saveBtn) saveBtn.classList.add('hidden');
         showToast(`${dateStr} 수량(${qtyNum})이 저장되었습니다.`);
       } catch (err) {
         console.error(err);
