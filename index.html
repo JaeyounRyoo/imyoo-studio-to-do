@@ -26,30 +26,30 @@
 
   <!-- 상단 글로벌 헤더 (첫 화면에서는 숨김) -->
   <header id="global-header" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs hidden">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-2.5 sm:py-3 gap-2.5">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-5 lg:px-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-1.5 sm:py-2 gap-1.5 sm:gap-2">
         
         <!-- 로고 및 프로젝트 선택기 -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button onclick="goToLanding()" title="첫 화면(모드 선택)으로 이동" class="flex items-center gap-2 text-blue-600 font-bold text-sm sm:text-base tracking-tight hover:opacity-80 transition text-left">
-            <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
-              <i class="fa-solid fa-calculator text-sm"></i>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+          <button onclick="goToLanding()" title="첫 화면(모드 선택)으로 이동" class="flex items-center gap-1.5 text-blue-600 font-bold text-xs sm:text-sm tracking-tight hover:opacity-80 transition text-left">
+            <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+              <i class="fa-solid fa-calculator text-xs"></i>
             </div>
-            <span class="leading-tight">Imyoo Studio <span class="text-slate-800 font-extrabold">행사 준비 및 인력관리 시스템</span></span>
+            <span class="leading-tight">Imyoo Studio <span class="text-slate-800 font-extrabold">행사 준비 및 인력관리</span></span>
           </button>
 
-          <div class="h-5 w-[1px] bg-slate-200 hidden sm:block"></div>
+          <div class="h-4 w-[1px] bg-slate-200 hidden sm:block"></div>
 
           <!-- 행사 선택 드롭다운 -->
-          <div class="flex items-center gap-1.5 sm:gap-2 flex-1 sm:flex-initial w-full sm:w-auto">
-            <select id="event-selector" onchange="handleEventChange(this.value)" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none flex-1 sm:min-w-[180px] sm:max-w-[260px] truncate">
+          <div class="flex items-center gap-1.5 flex-1 sm:flex-initial w-full sm:w-auto">
+            <select id="event-selector" onchange="handleEventChange(this.value)" class="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-semibold rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-blue-500 outline-none flex-1 sm:min-w-[170px] sm:max-w-[250px] truncate">
               <option value="">행사를 선택하세요</option>
             </select>
-            <button id="header-new-event-btn" onclick="openNewEventModal()" title="새 행사 추가" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shrink-0">
+            <button id="header-new-event-btn" onclick="openNewEventModal()" title="새 행사 추가" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 shrink-0">
               <i class="fa-solid fa-plus"></i>
               <span class="hidden sm:inline">새 행사</span>
             </button>
-            <button onclick="copyShareLink()" title="공유 링크 복사" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shrink-0">
+            <button onclick="copyShareLink()" title="공유 링크 복사" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold rounded-lg transition flex items-center gap-1 shrink-0">
               <i class="fa-solid fa-share-nodes"></i>
               <span class="hidden lg:inline">공유하기</span>
             </button>
@@ -57,17 +57,17 @@
         </div>
 
         <!-- 모드 전환 스위치 -->
-        <div class="flex items-center justify-between md:justify-end gap-2">
-          <button onclick="goToLanding()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center justify-between md:justify-end gap-1.5">
+          <button onclick="goToLanding()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition flex items-center gap-1 shrink-0">
             <i class="fa-solid fa-house"></i>
             <span>첫 화면</span>
           </button>
-          <div class="bg-slate-100 p-1 rounded-xl flex items-center flex-1 md:w-auto">
-            <button id="mode-admin-btn" onclick="selectRole('admin')" class="flex-1 md:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-blue-600 shadow-xs">
+          <div class="bg-slate-100 p-0.5 rounded-lg flex items-center flex-1 md:w-auto">
+            <button id="mode-admin-btn" onclick="selectRole('admin')" class="flex-1 md:flex-initial px-2.5 sm:px-3.5 py-1 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1 bg-white text-blue-600 shadow-xs">
               <i class="fa-solid fa-user-tie"></i>
               <span>관리자 모드</span>
             </button>
-            <button id="mode-staff-btn" onclick="selectRole('staff')" class="flex-1 md:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
+            <button id="mode-staff-btn" onclick="selectRole('staff')" class="flex-1 md:flex-initial px-2.5 sm:px-3.5 py-1 rounded-md text-xs font-semibold transition flex items-center justify-center gap-1 text-slate-600 hover:text-slate-900">
               <i class="fa-solid fa-id-badge"></i>
               <span>스태프 모드</span>
             </button>
@@ -79,7 +79,7 @@
   </header>
 
   <!-- 메인 콘텐츠 컨테이너 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-5 lg:px-6 py-2 sm:py-3">
     
     <!-- 0. 초기 로딩 화면 -->
     <div id="loading-screen" class="flex flex-col items-center justify-center py-20">
@@ -201,35 +201,35 @@
     <!-- ===================================================================== -->
     <!-- 3. 관리자 대시보드 뷰 (ADMIN VIEW) -->
     <!-- ===================================================================== -->
-    <section id="admin-view" class="hidden space-y-3.5 sm:space-y-4">
+    <section id="admin-view" class="hidden space-y-2.5">
       <!-- 행사 요약 상단 배너 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1">
-            <button onclick="backToEventHub()" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1 mr-1 py-0.5">
-              <i class="fa-solid fa-arrow-left"></i> 행사 목록
+      <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+            <button onclick="backToEventHub()" class="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1 mr-1">
+              <i class="fa-solid fa-arrow-left"></i> 목록
             </button>
-            <span id="admin-badge-client" class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">거래처</span>
-            <span id="admin-badge-location" class="px-2.5 py-0.5 bg-blue-50 text-blue-700 rounded-md text-xs font-semibold">지역</span>
+            <span id="admin-badge-client" class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-semibold">거래처</span>
+            <span id="admin-badge-location" class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-[11px] font-semibold">지역</span>
+            <span id="admin-header-dates" class="text-[11px] text-slate-500 truncate">준비기간 / 행사일자</span>
           </div>
-          <h2 id="admin-header-title" class="text-base sm:text-xl font-extrabold text-slate-900">행사명</h2>
-          <p id="admin-header-dates" class="text-xs text-slate-500 mt-0.5">준비기간 / 행사일자</p>
+          <h2 id="admin-header-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">행사명</h2>
         </div>
 
         <!-- 관리자 서브 탭 메뉴 -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <button onclick="backToEventHub()" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center justify-center gap-1.5">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="backToEventHub()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center justify-center gap-1 shrink-0">
             <i class="fa-solid fa-list text-blue-600"></i>
-            <span>행사 목록</span>
+            <span class="hidden sm:inline">행사 목록</span>
           </button>
-          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1.5 rounded-xl">
-            <button onclick="switchAdminTab('info')" id="tab-btn-info" class="px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-600 shadow-xs transition text-center">
+          <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg flex-1 sm:flex-initial">
+            <button onclick="switchAdminTab('info')" id="tab-btn-info" class="px-2 sm:px-3 py-1.5 rounded-md text-xs font-bold bg-white text-blue-600 shadow-xs transition text-center whitespace-nowrap">
               <i class="fa-solid fa-file-invoice mr-1 hidden sm:inline"></i>1. 기본정보
             </button>
-            <button onclick="switchAdminTab('schedule')" id="tab-btn-schedule" class="px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition text-center">
+            <button onclick="switchAdminTab('schedule')" id="tab-btn-schedule" class="px-2 sm:px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition text-center whitespace-nowrap">
               <i class="fa-solid fa-calendar-check mr-1 hidden sm:inline"></i>2. 할 일·인력
             </button>
-            <button onclick="switchAdminTab('settlement')" id="tab-btn-settlement" class="px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition text-center">
+            <button onclick="switchAdminTab('settlement')" id="tab-btn-settlement" class="px-2 sm:px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition text-center whitespace-nowrap">
               <i class="fa-solid fa-won-sign mr-1 hidden sm:inline"></i>3. 정산·결재
             </button>
           </div>
@@ -237,65 +237,65 @@
       </div>
 
       <!-- TAB 1: 행사 기본정보 입력/수정 -->
-      <div id="admin-tab-info" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+      <div id="admin-tab-info" class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 mb-3">
           <div>
-            <h3 class="text-base sm:text-lg font-bold text-slate-900">행사 기본정보 및 매출/입금 관리</h3>
-            <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">행사장소가 서울 외 지역일 경우 일용직을 제외한 인원에게 일비 30,000원이 자동 적용됩니다.</p>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">행사 기본정보 및 매출/입금 관리</h3>
+            <p class="text-[11px] text-slate-500">서울 외 지역일 경우 일용직 제외 인원에게 일비 30,000원 자동 적용</p>
           </div>
-          <button onclick="deleteCurrentEvent()" class="self-start sm:self-auto px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 rounded-xl transition">
+          <button onclick="deleteCurrentEvent()" class="px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 border border-red-200 rounded-lg transition">
             <i class="fa-solid fa-trash-can mr-1"></i>행사 삭제
           </button>
         </div>
 
-        <form id="event-info-form" onsubmit="saveEventInfo(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <form id="event-info-form" onsubmit="saveEventInfo(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">거래처명 *</label>
-            <input type="text" id="info-clientName" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">거래처명 *</label>
+            <input type="text" id="info-clientName" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">행사명 *</label>
-            <input type="text" id="info-eventName" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">행사명 *</label>
+            <input type="text" id="info-eventName" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">행사장소(지역) * <span class="text-blue-600 font-normal">(예: 서울, 전주, 부산)</span></label>
-            <input type="text" id="info-location" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">행사준비 시작일 *</label>
-            <input type="date" id="info-prepStartDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">행사준비 종료일 *</label>
-            <input type="date" id="info-prepEndDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">매출액 (원) <span id="info-revenue-auto-hint" class="hidden text-blue-600 font-semibold">(부케 배달: 총 수량 × 50,000원 자동 계산)</span></label>
-            <input type="text" inputmode="numeric" id="info-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-blue-50/70 disabled:text-blue-800" />
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">행사장소(지역) * <span class="text-blue-600 font-normal">(예: 서울, 전주)</span></label>
+            <input type="text" id="info-location" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">행사 시작일 *</label>
-            <input type="date" id="info-eventStartDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">행사준비 시작일 *</label>
+            <input type="date" id="info-prepStartDate" max="9999-12-31" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">행사 종료일 *</label>
-            <input type="date" id="info-eventEndDate" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">행사준비 종료일 *</label>
+            <input type="date" id="info-prepEndDate" max="9999-12-31" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">매출액 (원) <span id="info-revenue-auto-hint" class="hidden text-blue-600 font-semibold">(부케 배달: 총 수량 × 50,000원)</span></label>
+            <input type="text" inputmode="numeric" id="info-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm text-right font-semibold focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-blue-50/70 disabled:text-blue-800" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">행사 시작일 *</label>
+            <input type="date" id="info-eventStartDate" max="9999-12-31" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">행사 종료일 *</label>
+            <input type="date" id="info-eventEndDate" max="9999-12-31" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">입금일자</label>
-              <input type="date" id="info-depositDate" max="9999-12-31" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">입금일자</label>
+              <input type="date" id="info-depositDate" max="9999-12-31" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">예금주</label>
-              <input type="text" id="info-accountHolder" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">예금주</label>
+              <input type="text" id="info-accountHolder" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
             </div>
           </div>
 
-          <div class="md:col-span-2 lg:col-span-3 flex justify-end pt-3 border-t border-slate-100">
-            <button type="submit" id="event-info-submit-btn" disabled class="w-full sm:w-auto px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+          <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-2.5 border-t border-slate-100">
+            <button type="submit" id="event-info-submit-btn" disabled class="w-full sm:w-auto px-5 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-floppy-disk"></i>
               <span>행사 정보 저장하기</span>
             </button>
@@ -304,53 +304,53 @@
       </div>
 
       <!-- TAB 2: 날짜별 할 일 및 인력 배정 -->
-      <div id="admin-tab-schedule" class="hidden space-y-3 sm:space-y-3.5">
-        <div class="bg-blue-50 border border-blue-200 rounded-2xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-blue-900 leading-relaxed">
+      <div id="admin-tab-schedule" class="hidden space-y-2.5">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] sm:text-xs text-blue-900">
           <div>
             <i class="fa-solid fa-circle-info mr-1 text-blue-600"></i>
-            <strong>일비 자동 적용 안내:</strong> 현재 행사장소(<span id="schedule-location-label" class="font-bold underline"></span>) 기준으로
+            <strong>일비 안내:</strong> <span id="schedule-location-label" class="font-bold underline"></span> 기준
             <span id="schedule-perdiem-status" class="font-bold"></span>
-            <span class="block sm:inline sm:ml-2 text-blue-700 text-[11px]">(※ 디렉터 배정 시 전 일정에 자동 등록되며 디렉팅 수당은 1회만 산정됩니다)</span>
+            <span class="hidden sm:inline sm:ml-1.5 text-blue-700">(※ 디렉터 배정 시 전 일정 자동 등록·수당 1회 산정)</span>
           </div>
         </div>
-        <div id="schedule-days-container" class="space-y-3">
+        <div id="schedule-days-container" class="space-y-2.5">
           <!-- 날짜별 카드가 여기에 렌더링됨 -->
         </div>
       </div>
 
       <!-- TAB 3: 정산 및 개인결재 대시보드 -->
-      <div id="admin-tab-settlement" class="hidden space-y-5 sm:space-y-6">
-        <!-- 요약 KPI 카드 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4" id="settlement-kpi-cards">
+      <div id="admin-tab-settlement" class="hidden space-y-3">
+        <!-- 요약 KPI 카드 (모바일 2열, PC 4열로 세로 공간 절약) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5" id="settlement-kpi-cards">
           <!-- JS 렌더링 -->
         </div>
 
         <!-- 개인별 최종 지급 금액 테이블 -->
-        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+          <div class="px-3 py-2.5 sm:px-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base font-bold text-slate-900">개인별 인건비 및 경비 합산 (개인지급 산정표)</h3>
-              <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">출퇴근 시간(시급제·플로리스트 초과수당 자동 계산), 인건비 3.3% 세금 공제 여부 및 경비 사용내역이 실시간 합산됩니다.</p>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">개인별 인건비 및 경비 합산 (개인지급 산정표)</h3>
+              <p class="text-[11px] text-slate-500">출퇴근 시간(시급·초과수당), 3.3% 세금 공제 여부 및 경비 사용내역 실시간 합산</p>
             </div>
-            <button type="button" onclick="exportAllEventDataToCSV()" class="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 shrink-0">
-              <i class="fa-solid fa-file-csv text-sm"></i>
+            <button type="button" onclick="exportAllEventDataToCSV()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-xs transition flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-file-csv"></i>
               <span>전체 데이터 CSV 저장</span>
             </button>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse min-w-[680px]">
+            <table class="w-full text-left border-collapse min-w-[660px]">
               <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
-                  <th class="py-3.5 px-4">성명 / 구분</th>
-                  <th class="py-3.5 px-4 text-right">배정/근무일수</th>
-                  <th class="py-3.5 px-4 text-right">인건비(수당/일당/시급)</th>
-                  <th class="py-3.5 px-4 text-right text-rose-600">세금 공제 (3.3% 선택)</th>
-                  <th class="py-3.5 px-4 text-right">지방 일비</th>
-                  <th class="py-3.5 px-4 text-right">경비 사용합계</th>
-                  <th class="py-3.5 px-4 text-right text-blue-700">최종 개인지급 금액</th>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                  <th class="py-2 px-3">성명 / 구분</th>
+                  <th class="py-2 px-3 text-right">일수</th>
+                  <th class="py-2 px-3 text-right">인건비</th>
+                  <th class="py-2 px-3 text-right text-rose-600">세금 공제 (3.3%)</th>
+                  <th class="py-2 px-3 text-right">지방 일비</th>
+                  <th class="py-2 px-3 text-right">경비 합계</th>
+                  <th class="py-2 px-3 text-right text-blue-700">최종 개인지급 금액</th>
                 </tr>
               </thead>
-              <tbody id="settlement-person-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <tbody id="settlement-person-tbody" class="divide-y divide-slate-100 text-xs">
                 <!-- JS 렌더링 -->
               </tbody>
             </table>
@@ -358,31 +358,29 @@
         </div>
 
         <!-- 스태프 제출 상세 내역 (출퇴근 및 항목별 경비) -->
-        <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-slate-900">일자별 스태프 근무 및 경비 상세 내역 (전체 스태프 열람)</h3>
-              <p class="text-xs text-slate-500 mt-0.5">관리자는 모든 스태프의 출퇴근 기록, 항목별 경비 사용내역 및 메모를 직접 열람·수정·삭제할 수 있습니다.</p>
-            </div>
+        <div class="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+          <div class="px-3 py-2.5 sm:px-4 border-b border-slate-100">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">일자별 스태프 근무 및 경비 상세 내역</h3>
+            <p class="text-[11px] text-slate-500">모든 스태프의 출퇴근 기록, 항목별 경비 및 메모를 직접 열람·수정·삭제할 수 있습니다.</p>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse min-w-[820px]">
+            <table class="w-full text-left border-collapse min-w-[800px]">
               <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
-                  <th class="py-3 px-4">날짜</th>
-                  <th class="py-3 px-4">성명 (구분)</th>
-                  <th class="py-3 px-4">출퇴근 / 근무시간</th>
-                  <th class="py-3 px-4 text-right">교통(고속/KTX)</th>
-                  <th class="py-3 px-4 text-right">택시</th>
-                  <th class="py-3 px-4 text-right">식사</th>
-                  <th class="py-3 px-4 text-right">간식</th>
-                  <th class="py-3 px-4 text-right">숙박비</th>
-                  <th class="py-3 px-4 text-right">기타</th>
-                  <th class="py-3 px-4">메모</th>
-                  <th class="py-3 px-4 text-center">관리</th>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                  <th class="py-2 px-3">날짜</th>
+                  <th class="py-2 px-3">성명 (구분)</th>
+                  <th class="py-2 px-3">출퇴근 / 근무시간</th>
+                  <th class="py-2 px-3 text-right">교통비</th>
+                  <th class="py-2 px-3 text-right">택시</th>
+                  <th class="py-2 px-3 text-right">식사</th>
+                  <th class="py-2 px-3 text-right">간식</th>
+                  <th class="py-2 px-3 text-right">숙박비</th>
+                  <th class="py-2 px-3 text-right">기타</th>
+                  <th class="py-2 px-3">메모</th>
+                  <th class="py-2 px-3 text-center">관리</th>
                 </tr>
               </thead>
-              <tbody id="settlement-logs-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <tbody id="settlement-logs-tbody" class="divide-y divide-slate-100 text-xs">
                 <!-- JS 렌더링 -->
               </tbody>
             </table>
@@ -394,30 +392,30 @@
     <!-- ===================================================================== -->
     <!-- 4. 스태프 모드 뷰 (STAFF VIEW: 디렉터 / 파트너 / 플로리스트 / 일용직) -->
     <!-- ===================================================================== -->
-    <section id="staff-view" class="hidden space-y-3.5 sm:space-y-4">
+    <section id="staff-view" class="hidden space-y-2.5">
       <!-- 상단 배너 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1">
-            <button onclick="backToEventHub()" class="text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1 mr-1 py-0.5">
-              <i class="fa-solid fa-arrow-left"></i> 행사 목록
+      <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+            <button onclick="backToEventHub()" class="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1 mr-1">
+              <i class="fa-solid fa-arrow-left"></i> 목록
             </button>
-            <span class="px-2.5 py-0.5 bg-emerald-100 text-emerald-700 rounded-md text-xs font-bold">스태프 모드</span>
-            <span id="staff-event-location" class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md text-xs font-semibold">장소</span>
+            <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-[11px] font-bold">스태프 모드</span>
+            <span id="staff-event-location" class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-semibold">장소</span>
+            <span id="staff-event-dates" class="text-[11px] text-slate-500 truncate">준비기간 / 행사일자</span>
           </div>
-          <h2 id="staff-event-title" class="text-base sm:text-xl font-extrabold text-slate-900">행사명</h2>
-          <p id="staff-event-dates" class="text-xs text-slate-500 mt-0.5">준비기간 / 행사일자</p>
+          <h2 id="staff-event-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">행사명</h2>
         </div>
 
         <!-- 본인 이름 선택 및 비밀번호 관리 (항상 한 줄 배치) -->
-        <div class="flex flex-nowrap items-center gap-1.5 sm:gap-2 bg-slate-50 p-2 sm:p-2.5 rounded-2xl border border-slate-200/80 w-full lg:w-auto">
+        <div class="flex flex-nowrap items-center gap-1.5 bg-slate-50 p-1.5 sm:p-2 rounded-xl border border-slate-200/80 w-full lg:w-auto shrink-0">
           <label for="staff-user-select" class="text-xs font-bold text-slate-700 shrink-0 whitespace-nowrap">
             <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i><span class="hidden sm:inline">본인 </span>성명:
           </label>
-          <select id="staff-user-select" onchange="handleStaffSelect(this.value)" class="flex-1 min-w-0 sm:min-w-[130px] px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none truncate">
+          <select id="staff-user-select" onchange="handleStaffSelect(this.value)" class="flex-1 min-w-0 sm:min-w-[120px] px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none truncate">
             <option value="">-- 성명 선택 --</option>
           </select>
-          <button id="staff-change-pw-btn" type="button" onclick="openChangeCurrentStaffPwModal()" class="hidden px-2.5 sm:px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 shrink-0 whitespace-nowrap">
+          <button id="staff-change-pw-btn" type="button" onclick="openChangeCurrentStaffPwModal()" class="hidden px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 shrink-0 whitespace-nowrap">
             <i class="fa-solid fa-key text-emerald-600"></i>
             <span>비밀번호 변경</span>
           </button>
@@ -425,113 +423,110 @@
       </div>
 
       <!-- 미선택 / 비밀번호 인증 전 잠금 안내 화면 -->
-      <div id="staff-unselected-guide" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center space-y-2.5">
-        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg mx-auto">
+      <div id="staff-unselected-guide" class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 text-center space-y-2">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base mx-auto">
           <i class="fa-solid fa-lock"></i>
         </div>
-        <h3 class="text-base font-bold text-slate-900">상단에서 본인의 성명을 선택해 주세요</h3>
-        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900">상단에서 본인의 성명을 선택해 주세요</h3>
+        <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
           개인별 숫자 6자리 비밀번호 인증 후 본인의 배정 근무일, 출퇴근 시간 및 경비 내역을 확인하고 입력할 수 있습니다.
         </p>
       </div>
 
       <!-- 인증 완료 후 본문 작업 영역 -->
-      <div id="staff-workspace-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4">
+      <div id="staff-workspace-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
         
         <!-- 좌측: 행사 준비기간 & 행사일자별 해야 할 일 / 달력 -->
-        <div class="lg:col-span-5 space-y-3">
-          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2 mb-0.5">
-              <i class="fa-solid fa-calendar-days text-emerald-600"></i>
-              <span>행사 준비기간 & 행사일자별 해야 할 일</span>
-            </h3>
-            <p class="text-xs text-slate-500 mb-2.5 leading-relaxed">날짜별 할 일을 확인하고 배정된 근무 날짜를 탭하여 입력하세요.</p>
-            <div id="staff-schedule-cards" class="space-y-2.5">
+        <div class="lg:col-span-5 space-y-2.5">
+          <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-xs">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-calendar-days text-emerald-600"></i>
+                <span>일자별 해야 할 일 & 근무일 선택</span>
+              </h3>
+              <span class="text-[11px] text-slate-400 hidden sm:inline">배정일 탭하여 선택</span>
+            </div>
+            <div id="staff-schedule-cards" class="space-y-2">
               <!-- JS 동적 렌더링 -->
             </div>
           </div>
         </div>
 
         <!-- 우측: 출퇴근 시간 및 경비 사용내역 입력 폼 -->
-        <div class="lg:col-span-7 space-y-3.5">
-          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <h3 class="text-sm sm:text-base font-bold text-slate-900">
-                  <span id="staff-current-user-label" class="text-emerald-600">스태프</span>님 근무 및 경비 입력
-                </h3>
-                <p class="text-xs text-slate-500 mt-0.5">배정된 근무 날짜를 선택한 후 출퇴근 시간 및 경비 내역을 저장하세요.</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span id="staff-director-allowance-badge" class="hidden px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 text-xs font-extrabold"></span>
-                <span id="staff-selected-date-pay-badge" class="hidden px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold flex items-center gap-1"></span>
-                <span id="staff-perdiem-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">
-                  <i class="fa-solid fa-coins mr-1"></i>지방 일비 30,000원 적용
+        <div class="lg:col-span-7 space-y-2.5">
+          <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-100 pb-2">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900">
+                <span id="staff-current-user-label" class="text-emerald-600">스태프</span>님 근무 및 경비 입력
+              </h3>
+              <div class="flex flex-wrap items-center gap-1">
+                <span id="staff-director-allowance-badge" class="hidden px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-extrabold"></span>
+                <span id="staff-selected-date-pay-badge" class="hidden px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold flex items-center gap-1"></span>
+                <span id="staff-perdiem-badge" class="hidden px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
+                  <i class="fa-solid fa-coins mr-0.5"></i>일비 30,000원
                 </span>
               </div>
             </div>
 
-            <form id="staff-worklog-form" onsubmit="saveStaffWorkLog(event)" class="space-y-3">
-              <div>
-                <label for="staff-work-date" class="block text-xs font-bold text-slate-700 mb-1">근무 날짜 선택 *</label>
-                <select id="staff-work-date" onchange="selectStaffWorkDate(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
+            <form id="staff-worklog-form" onsubmit="saveStaffWorkLog(event)" class="space-y-2.5">
+              <div class="flex flex-nowrap items-center gap-2">
+                <label for="staff-work-date" class="text-xs font-bold text-slate-700 shrink-0 whitespace-nowrap">근무 날짜 *</label>
+                <select id="staff-work-date" onchange="selectStaffWorkDate(this.value)" class="flex-1 min-w-0 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500">
                   <!-- JS 동적 렌더링 -->
                 </select>
               </div>
 
               <!-- 부케 배달 디렉터 전용 관리 패널 (수량 수정 및 일용직 추가/삭제) -->
-              <div id="staff-director-manage-panel" class="hidden bg-purple-50/70 border border-purple-200 rounded-2xl p-3 space-y-2.5">
+              <div id="staff-director-manage-panel" class="hidden bg-purple-50/70 border border-purple-200 rounded-xl p-2.5 space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="text-xs font-extrabold text-purple-900 flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-purple-900 flex items-center gap-1">
                     <i class="fa-solid fa-crown text-purple-600"></i>
-                    <span>디렉터 현장 관리 (<span id="staff-director-target-date-label"></span>)</span>
+                    <span>디렉터 관리 (<span id="staff-director-target-date-label"></span>)</span>
                   </span>
-                  <span class="text-[11px] font-semibold text-purple-700">수량 수정 · 일용직 배정 관리</span>
+                  <span class="text-[11px] font-semibold text-purple-700">수량 · 일용직 배정</span>
                 </div>
 
                 <!-- 수량 수정 -->
-                <div class="bg-white border border-purple-200/80 rounded-xl p-2.5 space-y-1.5">
-                  <label for="staff-director-qty-input" class="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <div class="bg-white border border-purple-200/80 rounded-lg p-2 flex flex-nowrap items-center gap-1.5">
+                  <label for="staff-director-qty-input" class="text-xs font-bold text-slate-800 flex items-center gap-1 shrink-0 whitespace-nowrap">
                     <i class="fa-solid fa-boxes-stacked text-amber-600"></i>
-                    <span>해당 일자 수량 수정</span>
+                    <span>수량 수정</span>
                   </label>
-                  <div class="flex flex-row items-center gap-2">
-                    <input type="number" inputmode="numeric" min="0" id="staff-director-qty-input" oninput="updateDirectorQtySubmitState()" onkeydown="if(event.key==='Enter'){event.preventDefault();if(!document.getElementById('staff-director-qty-save-btn').disabled)saveStaffDirectorQuantity();}" placeholder="수량 입력 (예: 10)" class="flex-1 min-w-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
-                    <button type="button" id="staff-director-qty-save-btn" disabled onclick="saveStaffDirectorQuantity()" class="px-3.5 sm:px-4 py-2 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl transition shrink-0 whitespace-nowrap text-center">
-                      수량 저장
-                    </button>
-                  </div>
+                  <input type="number" inputmode="numeric" min="0" id="staff-director-qty-input" oninput="updateDirectorQtySubmitState()" onkeydown="if(event.key==='Enter'){event.preventDefault();if(!document.getElementById('staff-director-qty-save-btn').disabled)saveStaffDirectorQuantity();}" placeholder="수량 입력" class="flex-1 min-w-0 px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs sm:text-sm font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-purple-500" />
+                  <button type="button" id="staff-director-qty-save-btn" disabled onclick="saveStaffDirectorQuantity()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded transition shrink-0 whitespace-nowrap">
+                    저장
+                  </button>
                 </div>
 
                 <!-- 일용직 추가 및 삭제 -->
-                <div class="bg-white border border-purple-200/80 rounded-xl p-2.5 space-y-2">
+                <div class="bg-white border border-purple-200/80 rounded-lg p-2 space-y-1.5">
                   <button type="button" onclick="toggleDirectorTempFields()" class="w-full flex items-center justify-between gap-2 text-left">
                     <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <i class="fa-solid fa-user-plus text-purple-600"></i>
                       <span>해당 일자 일용직 추가 및 삭제</span>
                     </span>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-[11px] font-bold text-purple-700 hover:bg-purple-100 transition">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-50 border border-purple-200 text-[11px] font-bold text-purple-700 hover:bg-purple-100 transition">
                       <span id="staff-director-temp-toggle-text">펼치기</span>
                       <i id="staff-director-temp-toggle-icon" class="fa-solid fa-chevron-down text-[10px]"></i>
                     </span>
                   </button>
-                  <div id="staff-director-temp-fields-wrap" class="hidden space-y-2 pt-1">
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                      <input type="text" id="staff-director-temp-name" oninput="updateDirectorTempFormState()" placeholder="일용직 성명" class="sm:col-span-4 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-purple-500" />
-                      <div class="sm:col-span-6 flex items-center gap-1.5">
-                        <select id="staff-director-temp-rate-preset" disabled onchange="applyDirectorTempRatePreset()" class="w-1/2 px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                  <div id="staff-director-temp-fields-wrap" class="hidden space-y-1.5 pt-1">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                      <input type="text" id="staff-director-temp-name" oninput="updateDirectorTempFormState()" placeholder="일용직 성명" class="sm:col-span-4 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-purple-500" />
+                      <div class="sm:col-span-6 flex items-center gap-1">
+                        <select id="staff-director-temp-rate-preset" disabled onchange="applyDirectorTempRatePreset()" class="w-1/2 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
                           <option value="13000">13,000원/시</option>
                           <option value="15000">15,000원/시</option>
                           <option value="custom">직접 입력</option>
                         </select>
-                        <input type="text" inputmode="numeric" id="staff-director-temp-rate" disabled value="13,000" oninput="onDirectorTempRateInput(this)" placeholder="시급 입력" class="w-1/2 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-purple-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" />
+                        <input type="text" inputmode="numeric" id="staff-director-temp-rate" disabled value="13,000" oninput="onDirectorTempRateInput(this)" placeholder="시급" class="w-1/2 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-purple-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" />
                       </div>
-                      <button type="button" id="staff-director-temp-add-btn" disabled onclick="addTempStaffByDirector()" class="sm:col-span-2 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
+                      <button type="button" id="staff-director-temp-add-btn" disabled onclick="addTempStaffByDirector()" class="sm:col-span-2 py-1.5 bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
                         <i class="fa-solid fa-plus"></i>
                         <span>추가</span>
                       </button>
                     </div>
-                    <div id="staff-director-temp-list" class="space-y-1.5 pt-1">
+                    <div id="staff-director-temp-list" class="space-y-1 pt-0.5">
                       <!-- JS 렌더링 -->
                     </div>
                   </div>
@@ -539,86 +534,82 @@
               </div>
 
               <!-- 출퇴근 시간 입력 (24시간제 시/분 분리 드롭박스 + 다음날 +1 자동 표시) -->
-              <div id="staff-hourly-time-section" class="hidden bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3">
+              <div id="staff-hourly-time-section" class="hidden bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 sm:p-3 space-y-2">
                 <div class="flex items-center justify-between flex-wrap gap-1">
-                  <span id="staff-time-rule-label" class="text-xs font-bold text-blue-900">
-                    <i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (24시간제 · 4시간당 30분 휴게시간 자동 제외)
+                  <span id="staff-time-rule-label" class="text-[11px] sm:text-xs font-bold text-blue-900">
+                    <i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (24시간제 · 4시간당 30분 휴게 자동 제외)
                   </span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-2">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">출근시간 (24시) *</label>
-                    <div class="grid grid-cols-2 gap-2">
-                      <select id="staff-start-hour" onchange="updateWorkTimePreview()" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
-                      <select id="staff-start-min" onchange="updateWorkTimePreview()" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">출근시간 (24시) *</label>
+                    <div class="grid grid-cols-2 gap-1">
+                      <select id="staff-start-hour" onchange="updateWorkTimePreview()" class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
+                      <select id="staff-start-min" onchange="updateWorkTimePreview()" class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
                     </div>
                   </div>
                   <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                      <label class="block text-xs font-semibold text-slate-700">퇴근시간 (24시) *</label>
-                      <span id="staff-nextday-badge" class="hidden px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">
+                    <div class="flex items-center justify-between mb-1">
+                      <label class="block text-[11px] font-semibold text-slate-700">퇴근시간 (24시) *</label>
+                      <span id="staff-nextday-badge" class="hidden px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold">
                         +1 (다음날)
                       </span>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                      <select id="staff-end-hour" onchange="updateWorkTimePreview()" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
-                      <select id="staff-end-min" onchange="updateWorkTimePreview()" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
+                    <div class="grid grid-cols-2 gap-1">
+                      <select id="staff-end-hour" onchange="updateWorkTimePreview()" class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
+                      <select id="staff-end-min" onchange="updateWorkTimePreview()" class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
                     </div>
                   </div>
                 </div>
-                <div id="staff-work-hours-preview" class="text-xs font-bold text-blue-800 bg-white/90 rounded-xl px-3.5 py-2.5 border border-blue-100 leading-relaxed">
-                  출근시간과 퇴근시간(시/분)을 선택하면 실근무시간과 당일 예상 임금이 자동 계산됩니다.
+                <div id="staff-work-hours-preview" class="text-[11px] sm:text-xs font-bold text-blue-800 bg-white/90 rounded-lg px-2.5 py-1.5 border border-blue-100 leading-snug">
+                  출근·퇴근 시/분을 선택하면 실근무시간과 예상 임금이 자동 계산됩니다.
                 </div>
               </div>
 
               <!-- 디렉터 및 파트너·플로리스트 경비 사용내역 입력 (펼치기/접기 토글) -->
-              <div id="staff-expense-section" class="hidden bg-slate-50/70 border border-slate-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
+              <div id="staff-expense-section" class="hidden bg-slate-50/70 border border-slate-200 rounded-xl p-2.5 space-y-2">
                 <button type="button" onclick="toggleStaffExpenseFields()" class="w-full flex items-center justify-between gap-2 text-left">
                   <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                     <i class="fa-solid fa-receipt text-emerald-600"></i>
                     <span>경비 사용내역 입력 (단위: 원)</span>
                   </span>
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-emerald-700 hover:border-emerald-300 transition">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 hover:text-emerald-700 hover:border-emerald-300 transition">
                     <span id="staff-expense-toggle-text">펼치기</span>
                     <i id="staff-expense-toggle-icon" class="fa-solid fa-chevron-down text-[10px]"></i>
                   </span>
                 </button>
-                <div id="staff-expense-fields-wrap" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                <div id="staff-expense-fields-wrap" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2 pt-0.5">
                   <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">교통비 (고속, KTX)</label>
-                    <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <label class="block text-[11px] font-medium text-slate-600 mb-0.5">교통비 (고속, KTX)</label>
+                    <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">택시</label>
-                    <input type="text" inputmode="numeric" id="exp-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <label class="block text-[11px] font-medium text-slate-600 mb-0.5">택시</label>
+                    <input type="text" inputmode="numeric" id="exp-taxi" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">식사</label>
-                    <input type="text" inputmode="numeric" id="exp-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <label class="block text-[11px] font-medium text-slate-600 mb-0.5">식사</label>
+                    <input type="text" inputmode="numeric" id="exp-meal" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">간식</label>
-                    <input type="text" inputmode="numeric" id="exp-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <label class="block text-[11px] font-medium text-slate-600 mb-0.5">간식</label>
+                    <input type="text" inputmode="numeric" id="exp-snack" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">숙박비</label>
-                    <input type="text" inputmode="numeric" id="exp-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <label class="block text-[11px] font-medium text-slate-600 mb-0.5">숙박비</label>
+                    <input type="text" inputmode="numeric" id="exp-lodging" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">기타</label>
-                    <input type="text" inputmode="numeric" id="exp-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                    <label class="block text-[11px] font-medium text-slate-600 mb-0.5">기타</label>
+                    <input type="text" inputmode="numeric" id="exp-etc" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
                   </div>
                 </div>
               </div>
 
-              <!-- 메모 -->
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">메모 / 비고</label>
-                <input type="text" id="staff-memo" oninput="updateWorklogSubmitButtonState()" placeholder="특이사항이나 경비 상세 내용을 입력하세요" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
-              </div>
-
-              <div class="flex justify-end pt-1">
-                <button type="submit" id="staff-worklog-submit-btn" disabled class="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+              <!-- 메모 & 저장 버튼 -->
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-0.5">
+                <input type="text" id="staff-memo" oninput="updateWorklogSubmitButtonState()" placeholder="메모 / 특이사항 입력" class="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="submit" id="staff-worklog-submit-btn" disabled class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 shrink-0">
                   <i class="fa-solid fa-check"></i>
                   <span id="staff-worklog-submit-label">경비내역 저장하기</span>
                 </button>
@@ -627,14 +618,12 @@
           </div>
 
           <!-- 내가 등록한 근무/경비 내역 -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div>
-                <h3 class="text-sm sm:text-base font-bold text-slate-900">내가 등록한 근무/경비 내역</h3>
-                <p class="text-xs text-slate-500 mt-0.5">근무한 날짜별 산정 인건비와 등록된 경비 내역을 확인할 수 있습니다.</p>
-              </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs space-y-2">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900">내가 등록한 근무/경비 내역</h3>
+              <span class="text-[11px] text-slate-400">일자별 산정 인건비 · 경비</span>
             </div>
-            <div id="staff-my-logs-list" class="space-y-2">
+            <div id="staff-my-logs-list" class="space-y-1.5">
               <!-- JS 렌더링 -->
             </div>
           </div>
@@ -2249,47 +2238,47 @@
       const limitReached = singleStaffMode && nonDirectorCount >= 1;
 
       return `
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-base font-extrabold text-slate-900">${day.label}</span>
-              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${day.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}">${day.phase}</span>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-xs space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900">${day.label}</span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${day.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}">${day.phase}</span>
             </div>
-            <span class="text-xs text-slate-500 font-medium">할 일 ${todos.length}건 · 배정인력 ${staffList.length}명</span>
+            <span class="text-[11px] text-slate-500 font-medium">할 일 ${todos.length}건 · 인력 ${staffList.length}명</span>
           </div>
 
           ${singleStaffMode ? `
             <!-- 부케 배달 전용: 날짜별 수량 입력 -->
-            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2">
+            <div class="bg-amber-50/70 border border-amber-200 rounded-lg px-2.5 py-1.5 flex flex-nowrap items-center justify-between gap-2">
+              <label for="qty-input-${day.date}" class="flex items-center gap-1 text-xs font-bold text-slate-800 shrink-0 whitespace-nowrap">
                 <i class="fa-solid fa-boxes-stacked text-amber-600"></i>
-                <span class="text-xs font-bold text-slate-800">해당 일자 수량 입력</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <input type="number" inputmode="numeric" min="0" id="qty-input-${day.date}" value="${qtyVal}" oninput="updateDateQuantitySubmitState('${day.date}')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('qty-save-btn-${day.date}');if(btn&&!btn.disabled)saveDateQuantity('${day.date}');}" placeholder="수량 (숫자)" class="w-32 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right outline-none focus:ring-2 focus:ring-amber-500" />
-                <button type="button" id="qty-save-btn-${day.date}" disabled onclick="saveDateQuantity('${day.date}')" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition shrink-0">수량 저장</button>
+                <span>수량 입력</span>
+              </label>
+              <div class="flex flex-nowrap items-center gap-1.5 flex-1 sm:flex-initial justify-end min-w-0">
+                <input type="number" inputmode="numeric" min="0" id="qty-input-${day.date}" value="${qtyVal}" oninput="updateDateQuantitySubmitState('${day.date}')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('qty-save-btn-${day.date}');if(btn&&!btn.disabled)saveDateQuantity('${day.date}');}" placeholder="수량" class="w-full sm:w-24 min-w-0 px-2 py-1 bg-white border border-slate-200 rounded text-xs font-bold text-right outline-none focus:ring-2 focus:ring-amber-500" />
+                <button type="button" id="qty-save-btn-${day.date}" disabled onclick="saveDateQuantity('${day.date}')" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded transition shrink-0 whitespace-nowrap">저장</button>
               </div>
             </div>
           ` : ''}
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
             <!-- 좌측: 날짜별 해야 할 일 -->
-            <div class="lg:col-span-5 space-y-3">
-              <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <div class="lg:col-span-5 space-y-1.5">
+              <h4 class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
                 <i class="fa-solid fa-clipboard-list text-blue-600"></i>
                 <span>해야 할 일 (To-Do)</span>
               </h4>
-              <div class="flex gap-2">
-                <input type="text" id="todo-input-${day.date}" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoItem('${day.date}');}" placeholder="예: 무대 리허설 및 음향 체크" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500" />
-                <button type="button" onclick="addTodoItem('${day.date}')" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition shrink-0">추가</button>
+              <div class="flex gap-1.5">
+                <input type="text" id="todo-input-${day.date}" onkeydown="if(event.key==='Enter'){event.preventDefault();addTodoItem('${day.date}');}" placeholder="할 일 입력 후 추가" class="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500" />
+                <button type="button" onclick="addTodoItem('${day.date}')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition shrink-0">추가</button>
               </div>
-              <ul class="space-y-1.5">
+              <ul class="space-y-1">
                 ${todos.length === 0
-                  ? `<li class="text-xs text-slate-400 py-2">등록된 할 일이 없습니다.</li>`
+                  ? `<li class="text-[11px] text-slate-400 py-1">등록된 할 일이 없습니다.</li>`
                   : todos.map(t => `
-                    <li class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2 text-xs">
-                      <span class="text-slate-700 leading-relaxed">${escapeHtml(t.text)}</span>
-                      <button type="button" onclick="deleteTodoItem('${day.date}', '${t.id}')" class="text-slate-400 hover:text-red-500 p-1 shrink-0">
+                    <li class="flex items-center justify-between gap-1.5 bg-slate-50 border border-slate-200/70 rounded-lg px-2.5 py-1 text-xs">
+                      <span class="text-slate-700 leading-snug">${escapeHtml(t.text)}</span>
+                      <button type="button" onclick="deleteTodoItem('${day.date}', '${t.id}')" class="text-slate-400 hover:text-red-500 p-0.5 shrink-0">
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </li>
@@ -2299,50 +2288,48 @@
             </div>
 
             <!-- 우측: 날짜별 일할 사람 지정 및 단가 선택/직접 입력 -->
-            <div class="lg:col-span-7 space-y-3">
-              <div class="flex items-center justify-between flex-wrap gap-1">
-                <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <i class="fa-solid fa-users text-blue-600"></i>
-                  <span>${singleStaffMode ? '근무 인력 배정 (전 일정 디렉터 + 일별 스태프 1명)' : '근무 인력 배정 및 인건비 설정 (선택 또는 직접 입력)'}</span>
-                </h4>
-              </div>
+            <div class="lg:col-span-7 space-y-1.5">
+              <h4 class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                <i class="fa-solid fa-users text-blue-600"></i>
+                <span>${singleStaffMode ? '근무 인력 배정 (전 일정 디렉터 + 일별 스태프 1명)' : '근무 인력 배정 및 인건비 설정'}</span>
+              </h4>
 
               ${limitReached ? `
-                <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-600 font-medium">
-                  <i class="fa-solid fa-user-check text-blue-600 mr-1.5"></i>이 날짜에는 스태프 1명이 배정 완료되었습니다. 변경하려면 기존 배정을 삭제한 후 다시 입력해 주세요.
+                <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-600 font-medium">
+                  <i class="fa-solid fa-user-check text-blue-600 mr-1"></i>이 날짜에는 스태프 1명이 배정 완료되었습니다.
                 </div>
               ` : `
-                <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                  <input type="text" id="staff-name-${day.date}" oninput="updateAssignStaffFormState('${day.date}')" placeholder="스태프 성명" class="col-span-2 sm:col-span-3 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
-                  <select id="staff-role-${day.date}" disabled onchange="handleAssignRoleChange('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5 bg-slate-50 p-2 rounded-lg border border-slate-200/80">
+                  <input type="text" id="staff-name-${day.date}" oninput="updateAssignStaffFormState('${day.date}')" placeholder="스태프 성명" class="col-span-2 sm:col-span-3 px-2.5 py-1.5 bg-white border border-slate-200 rounded text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+                  <select id="staff-role-${day.date}" disabled onchange="handleAssignRoleChange('${day.date}')" class="col-span-1 sm:col-span-2 px-2 py-1.5 bg-white border border-slate-200 rounded text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
                     <option value="디렉터" selected>디렉터</option>
                     <option value="파트너">파트너</option>
                     <option value="플로리스트">플로리스트</option>
                     <option value="일용직">일용직</option>
                   </select>
-                  <select id="staff-paytype-${day.date}" disabled onchange="updateRateSelectOptions('${day.date}')" class="col-span-1 sm:col-span-2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                  <select id="staff-paytype-${day.date}" disabled onchange="updateRateSelectOptions('${day.date}')" class="col-span-1 sm:col-span-2 px-2 py-1.5 bg-white border border-slate-200 rounded text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
                     <option value="디렉팅 수당" selected>디렉팅 수당</option>
                     <option value="일당">일당</option>
                     <option value="수준별 일급">수준별 일급</option>
                     <option value="시급">시급</option>
                   </select>
-                  <div class="col-span-2 sm:col-span-4 flex items-center gap-1.5">
-                    <select id="staff-rate-preset-${day.date}" disabled onchange="applyRatePreset('${day.date}')" class="w-1/2 px-2 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
+                  <div class="col-span-2 sm:col-span-4 flex items-center gap-1">
+                    <select id="staff-rate-preset-${day.date}" disabled onchange="applyRatePreset('${day.date}')" class="w-1/2 px-1.5 py-1.5 bg-white border border-slate-200 rounded text-xs font-semibold outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
                       ${RATE_OPTIONS['디렉팅 수당'].map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('')}
                       <option value="custom">직접 입력</option>
                     </select>
-                    <input type="text" inputmode="numeric" id="staff-rate-${day.date}" disabled value="700,000" oninput="onCustomRateInput('${day.date}', this)" placeholder="금액 입력" class="w-1/2 px-2.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" />
+                    <input type="text" inputmode="numeric" id="staff-rate-${day.date}" disabled value="700,000" oninput="onCustomRateInput('${day.date}', this)" placeholder="금액" class="w-1/2 px-2 py-1.5 bg-white border border-slate-200 rounded text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" />
                   </div>
-                  <button type="button" id="staff-assign-btn-${day.date}" disabled onclick="assignStaffToDate('${day.date}', ${singleStaffMode})" class="col-span-2 sm:col-span-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1">
+                  <button type="button" id="staff-assign-btn-${day.date}" disabled onclick="assignStaffToDate('${day.date}', ${singleStaffMode})" class="col-span-2 sm:col-span-1 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded transition flex items-center justify-center gap-1">
                     <i class="fa-solid fa-plus"></i>
                     <span class="sm:hidden">배정</span>
                   </button>
                 </div>
               `}
 
-              <div class="space-y-2">
+              <div class="space-y-1.5">
                 ${staffList.length === 0
-                  ? `<p class="text-xs text-slate-400 py-2">배정된 인력이 없습니다.</p>`
+                  ? `<p class="text-[11px] text-slate-400 py-1">배정된 인력이 없습니다.</p>`
                   : staffList.map(st => {
                       const displayRole = normalizeRoleName(st.role);
                       const eligiblePerDiem = nonSeoul && displayRole !== '일용직';
@@ -2357,19 +2344,19 @@
                         ? 'bg-pink-100 text-pink-700'
                         : 'bg-amber-100 text-amber-700';
                       return `
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white border border-slate-200 rounded-xl p-3 text-xs">
-                          <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-bold text-slate-900 text-sm sm:text-xs">${escapeHtml(st.name)}</span>
-                            <span class="px-2 py-0.5 rounded-md font-semibold ${roleBadgeClass}">${displayRole}</span>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-bold text-slate-900">${escapeHtml(st.name)}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${roleBadgeClass}">${displayRole}</span>
                             ${eligiblePerDiem
                               ? (!isPerDiemExcluded
-                                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                                  ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
                                       <span>+일비 30,000원</span>
-                                      <button type="button" onclick="toggleStaffPerDiem('${day.date}', '${st.id}')" title="지방 일비 삭제" class="text-emerald-600 hover:text-red-600 ml-0.5 px-0.5 font-bold">
+                                      <button type="button" onclick="toggleStaffPerDiem('${day.date}', '${st.id}')" title="지방 일비 삭제" class="text-emerald-600 hover:text-red-600 px-0.5 font-bold">
                                         <i class="fa-solid fa-xmark"></i>
                                       </button>
                                     </span>`
-                                  : `<button type="button" onclick="toggleStaffPerDiem('${day.date}', '${st.id}')" title="지방 일비 다시 적용" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-50 text-slate-500 hover:text-emerald-700 border border-slate-200 font-semibold transition">
+                                  : `<button type="button" onclick="toggleStaffPerDiem('${day.date}', '${st.id}')" title="지방 일비 다시 적용" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-50 text-slate-500 hover:text-emerald-700 border border-slate-200 text-[11px] font-semibold transition">
                                       <span class="line-through">일비 제외</span>
                                       <span class="text-[10px] text-emerald-600 font-bold">+복원</span>
                                     </button>`
@@ -2377,19 +2364,19 @@
                               : ''
                             }
                           </div>
-                          <div class="flex items-center gap-1.5 flex-wrap">
-                            <select onchange="updateAssignedStaffPay('${day.date}', '${st.id}', this.value, null)" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
+                          <div class="flex items-center gap-1 flex-wrap">
+                            <select onchange="updateAssignedStaffPay('${day.date}', '${st.id}', this.value, null)" class="px-1.5 py-1 bg-slate-50 border border-slate-200 rounded text-[11px] font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
                               <option value="디렉팅 수당" ${st.payType === '디렉팅 수당' ? 'selected' : ''}>디렉팅 수당</option>
                               <option value="일당" ${st.payType === '일당' ? 'selected' : ''}>일당</option>
                               <option value="수준별 일급" ${st.payType === '수준별 일급' ? 'selected' : ''}>수준별 일급</option>
                               <option value="시급" ${st.payType === '시급' ? 'selected' : ''}>시급</option>
                             </select>
-                            <select onchange="if(this.value!=='custom') updateAssignedStaffPay('${day.date}', '${st.id}', null, Number(this.value))" class="px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
+                            <select onchange="if(this.value!=='custom') updateAssignedStaffPay('${day.date}', '${st.id}', null, Number(this.value))" class="px-1.5 py-1 bg-slate-50 border border-slate-200 rounded text-[11px] font-semibold text-slate-700 outline-none focus:ring-1 focus:ring-blue-500">
                               ${rateOpts.map(opt => `<option value="${opt.value}" ${Number(st.rate) === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
                               <option value="custom" ${!matchedOpt ? 'selected' : ''}>직접 입력</option>
                             </select>
-                            <input type="text" inputmode="numeric" value="${Number(st.rate || 0).toLocaleString('ko-KR')}" oninput="formatCurrencyInput(this)" onchange="updateAssignedStaffPay('${day.date}', '${st.id}', null, parseFormattedNumber(this.value))" class="w-24 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-right text-slate-900 outline-none focus:ring-1 focus:ring-blue-500" />
-                            <button type="button" onclick="removeAssignedStaff('${day.date}', '${st.id}')" title="배정 삭제" class="text-slate-400 hover:text-red-500 p-1.5">
+                            <input type="text" inputmode="numeric" value="${Number(st.rate || 0).toLocaleString('ko-KR')}" oninput="formatCurrencyInput(this)" onchange="updateAssignedStaffPay('${day.date}', '${st.id}', null, parseFormattedNumber(this.value))" class="w-20 px-2 py-1 bg-slate-50 border border-slate-200 rounded text-[11px] font-bold text-right text-slate-900 outline-none focus:ring-1 focus:ring-blue-500" />
+                            <button type="button" onclick="removeAssignedStaff('${day.date}', '${st.id}')" title="배정 삭제" class="text-slate-400 hover:text-red-500 p-1">
                               <i class="fa-solid fa-trash-can"></i>
                             </button>
                           </div>
@@ -2418,7 +2405,7 @@
       const container = document.getElementById('schedule-days-container');
 
       if (days.length === 0) {
-        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">행사준비기간과 행사일자를 먼저 입력해 주세요.</div>`;
+        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs sm:text-sm text-slate-500">행사준비기간과 행사일자를 먼저 입력해 주세요.</div>`;
         return;
       }
 
@@ -2428,12 +2415,12 @@
       if (!useCalendar) {
         const totalPeriodQty = days.reduce((sum, d) => sum + (Number(ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || 0), 0);
         const toggleBanner = isLongEvent ? `
-          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-week mr-1.5"></i>부케 배달(${days.length}일) 목록 보기 모드</span>
-              <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-extrabold">기간 내 총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-week mr-1"></i>부케 배달(${days.length}일) 목록 보기</span>
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">총 수량: ${totalPeriodQty.toLocaleString()}</span>
             </div>
-            <button type="button" onclick="setScheduleViewMode('calendar')" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition">달력 형식으로 전환</button>
+            <button type="button" onclick="setScheduleViewMode('calendar')" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition">달력 보기</button>
           </div>
         ` : '';
         container.innerHTML = toggleBanner + days.map(day => buildDayScheduleCardHtml(ev, day, nonSeoul, isLongEvent)).join('');
@@ -2458,7 +2445,7 @@
 
         let cellsHtml = '';
         for (let i = 0; i < firstDayDow; i++) {
-          cellsHtml += `<div class="bg-slate-50/50 border border-slate-100 rounded-xl min-h-[72px] sm:min-h-[88px]"></div>`;
+          cellsHtml += `<div class="bg-slate-50/50 border border-slate-100 rounded-lg min-h-[58px] sm:min-h-[72px]"></div>`;
         }
 
         for (let dayNum = 1; dayNum <= lastDateNum; dayNum++) {
@@ -2467,7 +2454,7 @@
 
           if (!evDay) {
             cellsHtml += `
-              <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-1 sm:p-1.5 min-h-[72px] sm:min-h-[88px] opacity-40">
+              <div class="bg-slate-50/40 border border-slate-100 rounded-lg p-1 min-h-[58px] sm:min-h-[72px] opacity-40">
                 <div class="text-[11px] font-semibold text-slate-400">${dayNum}</div>
               </div>
             `;
@@ -2482,20 +2469,20 @@
           const otherStaffNames = hasQuantity ? dayStaffList.filter(s => normalizeRoleName(s.role) !== '디렉터').map(s => s.name) : [];
 
           cellsHtml += `
-            <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectCalendarDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-xl p-1 sm:p-1.5 min-h-[76px] sm:min-h-[92px] border-2 transition flex flex-col justify-start gap-0.5 ${isSelected ? 'bg-blue-50/80 border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
-              <div class="text-xs font-extrabold leading-none ${isSelected ? 'text-blue-700' : 'text-slate-900'}">${dayNum}</div>
+            <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectCalendarDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-lg p-1 min-h-[58px] sm:min-h-[72px] border transition flex flex-col justify-start gap-0.5 ${isSelected ? 'bg-blue-50/80 border-blue-600 ring-1 ring-blue-600' : 'bg-white hover:bg-slate-50 border-slate-200'}">
+              <div class="text-[11px] font-extrabold leading-none ${isSelected ? 'text-blue-700' : 'text-slate-900'}">${dayNum}</div>
               ${isSelected ? `
                 <div class="cal-inline-qty-box w-full flex flex-col gap-0.5 mt-0.5" onclick="event.stopPropagation()">
-                  <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-admin-${iso}" value="${qtyVal}" placeholder="수량" oninput="toggleInlineCalendarSaveBtn('${iso}', 'admin')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('cal-inline-save-admin-${iso}');if(btn&&!btn.classList.contains('hidden'))saveInlineCalendarQuantity('${iso}', 'admin');}" class="w-full px-1 py-0.5 bg-white border border-amber-400 rounded text-xs sm:text-sm font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
-                  <button type="button" id="cal-inline-save-admin-${iso}" onclick="saveInlineCalendarQuantity('${iso}', 'admin')" title="수량 저장" class="hidden w-full py-0.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] sm:text-[11px] font-bold">저장</button>
+                  <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-admin-${iso}" value="${qtyVal}" placeholder="수량" oninput="toggleInlineCalendarSaveBtn('${iso}', 'admin')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('cal-inline-save-admin-${iso}');if(btn&&!btn.classList.contains('hidden'))saveInlineCalendarQuantity('${iso}', 'admin');}" class="w-full px-1 py-0.5 bg-white border border-amber-400 rounded text-[11px] sm:text-xs font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
+                  <button type="button" id="cal-inline-save-admin-${iso}" onclick="saveInlineCalendarQuantity('${iso}', 'admin')" title="수량 저장" class="hidden w-full py-0.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold">저장</button>
                 </div>
               ` : (hasQuantity ? `
-                <div class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[11px] sm:text-xs font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
+                <div class="px-1 py-0.2 rounded bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
               ` : '')}
               ${hasQuantity ? `
                 <div class="w-full space-y-0.5 overflow-hidden">
-                  ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50 text-purple-800 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="디렉터: ${escapeHtml(directorNames.join(', '))}">${escapeHtml(directorNames.join(', '))}</div>` : ''}
-                  ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[10px] sm:text-[11px] font-bold truncate leading-tight" title="일용직/스태프: ${escapeHtml(otherStaffNames.join(', '))}">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
+                  ${directorNames.length > 0 ? `<div class="px-1 rounded bg-purple-50 text-purple-800 text-[9px] sm:text-[10px] font-bold truncate leading-tight" title="디렉터: ${escapeHtml(directorNames.join(', '))}">${escapeHtml(directorNames.join(', '))}</div>` : ''}
+                  ${otherStaffNames.length > 0 ? `<div class="px-1 rounded bg-amber-100/80 text-amber-900 text-[9px] sm:text-[10px] font-bold truncate leading-tight" title="일용직/스태프: ${escapeHtml(otherStaffNames.join(', '))}">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -2503,12 +2490,12 @@
         }
 
         return `
-          <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs space-y-2">
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 shadow-xs space-y-1.5">
             <div class="flex items-center justify-between">
-              <h4 class="text-sm sm:text-base font-extrabold text-slate-900">${year}년 ${month}월</h4>
+              <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">${year}년 ${month}월</h4>
               <span class="text-[11px] text-slate-500">날짜 클릭 시 수량 입력</span>
             </div>
-            <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-500">
+            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500">
               <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-600">토</div>
             </div>
             <div class="grid grid-cols-7 gap-1">
@@ -2521,11 +2508,9 @@
       const selectedDayObj = dayMap.get(state.calendarSelectedDate) || days[0];
 
       container.innerHTML = `
-        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-days mr-1.5"></i>부케 배달(${days.length}일) 달력 보기 (기간 내 총 수량 합계: <span class="underline">${totalPeriodQty.toLocaleString()}</span>)</span>
-          </div>
-          <button type="button" onclick="setScheduleViewMode('list')" class="px-3 py-1 bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 font-bold rounded-xl transition">전체 목록으로 보기</button>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-indigo-900"><i class="fa-solid fa-calendar-days mr-1"></i>부케 배달(${days.length}일) 달력 보기 (총 수량: <span class="underline">${totalPeriodQty.toLocaleString()}</span>)</span>
+          <button type="button" onclick="setScheduleViewMode('list')" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 font-bold rounded-lg transition">목록 보기</button>
         </div>
         ${calendarMonthsHtml}
         <div>
@@ -2894,66 +2879,66 @@
       const totalQty = getTotalEventQuantity(ev);
 
       document.getElementById('settlement-kpi-cards').innerHTML = `
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500">행사 매출액 ${isLongEvent ? `<span class="text-blue-600">(부케 배달 ${totalQty.toLocaleString()} × 50,000원)</span>` : ''}</p>
-          <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">${formatCurrency(revenue)}</p>
-          <p class="text-xs text-slate-400 mt-1.5">입금예정일: ${ev.depositDate || '미지정'}</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
+          <p class="text-[11px] font-semibold text-slate-500 truncate">행사 매출액 ${isLongEvent ? `<span class="text-blue-600">(${totalQty.toLocaleString()}×5만)</span>` : ''}</p>
+          <p class="text-sm sm:text-lg font-extrabold text-slate-900 mt-0.5">${formatCurrency(revenue)}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">입금예정: ${ev.depositDate || '미지정'}</p>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500">총 인건비 (3.3% 공제 전)</p>
-          <p class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">${formatCurrency(totalLabor)}</p>
-          <p class="text-xs text-rose-500 mt-1.5">세금 공제 합계: -${formatCurrency(totalTax)}</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
+          <p class="text-[11px] font-semibold text-slate-500 truncate">총 인건비 (공제 전)</p>
+          <p class="text-sm sm:text-lg font-extrabold text-slate-900 mt-0.5">${formatCurrency(totalLabor)}</p>
+          <p class="text-[11px] text-rose-500 mt-0.5">3.3% 공제: -${formatCurrency(totalTax)}</p>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500">지방 일비 + 경비 사용합계</p>
-          <p class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-1">${formatCurrency(totalPerDiem + totalExpense)}</p>
-          <p class="text-xs text-slate-400 mt-1.5">일비 ${formatCurrency(totalPerDiem)} · 경비 ${formatCurrency(totalExpense)}</p>
+        <div class="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3.5 shadow-xs">
+          <p class="text-[11px] font-semibold text-slate-500 truncate">지방 일비 + 경비 합계</p>
+          <p class="text-sm sm:text-lg font-extrabold text-emerald-700 mt-0.5">${formatCurrency(totalPerDiem + totalExpense)}</p>
+          <p class="text-[11px] text-slate-400 mt-0.5 truncate">일비 ${formatCurrency(totalPerDiem)} · 경비 ${formatCurrency(totalExpense)}</p>
         </div>
-        <div class="bg-blue-600 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
-          <p class="text-xs font-semibold text-blue-100">실지급 총액 / 예상 순수익</p>
-          <p class="text-lg sm:text-xl font-extrabold mt-1">${formatCurrency(grandTotalPayout)}</p>
-          <p class="text-xs text-blue-100 mt-1.5">순수익: ${formatCurrency(netProfit)}</p>
+        <div class="bg-blue-600 text-white rounded-xl p-2.5 sm:p-3.5 shadow-sm">
+          <p class="text-[11px] font-semibold text-blue-100 truncate">실지급 총액 / 예상 순수익</p>
+          <p class="text-sm sm:text-lg font-extrabold mt-0.5">${formatCurrency(grandTotalPayout)}</p>
+          <p class="text-[11px] text-blue-100 mt-0.5">순수익: ${formatCurrency(netProfit)}</p>
         </div>
       `;
 
       const personTbody = document.getElementById('settlement-person-tbody');
       if (peopleList.length === 0) {
-        personTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">배정된 인력이나 제출된 정산 내역이 없습니다.</td></tr>`;
+        personTbody.innerHTML = `<tr><td colspan="7" class="py-5 text-center text-xs text-slate-400">배정된 인력이나 제출된 정산 내역이 없습니다.</td></tr>`;
       } else {
         personTbody.innerHTML = peopleList.map(p => `
           <tr class="hover:bg-slate-50/80 transition">
-            <td class="py-3.5 px-4">
-              <div class="font-bold text-slate-900">${escapeHtml(p.name)}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(p.role)}</div>
+            <td class="py-2 px-3">
+              <span class="font-bold text-slate-900">${escapeHtml(p.name)}</span>
+              <span class="text-[11px] text-slate-500 ml-1">(${escapeHtml(p.role)})</span>
             </td>
-            <td class="py-3.5 px-4 text-right font-medium text-slate-700">${p.assignedDays}일</td>
-            <td class="py-3.5 px-4 text-right font-semibold text-slate-800">${formatCurrency(p.laborCost)}</td>
-            <td class="py-3.5 px-4 text-right font-semibold">
-              <label class="inline-flex items-center justify-end gap-2 cursor-pointer select-none">
-                <input type="checkbox" ${p.isTaxApplied ? 'checked' : ''} onchange="toggleStaffTaxDeduction('${escapeHtml(p.name)}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer" />
+            <td class="py-2 px-3 text-right font-medium text-slate-700">${p.assignedDays}일</td>
+            <td class="py-2 px-3 text-right font-semibold text-slate-800">${formatCurrency(p.laborCost)}</td>
+            <td class="py-2 px-3 text-right font-semibold">
+              <label class="inline-flex items-center justify-end gap-1.5 cursor-pointer select-none">
+                <input type="checkbox" ${p.isTaxApplied ? 'checked' : ''} onchange="toggleStaffTaxDeduction('${escapeHtml(p.name)}', this.checked)" class="w-3.5 h-3.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer" />
                 <span class="${p.isTaxApplied ? 'text-rose-600' : 'text-slate-400 line-through'}">-${formatCurrency(p.taxDeduction)}</span>
               </label>
             </td>
-            <td class="py-3.5 px-4 text-right font-semibold text-emerald-700">${formatCurrency(p.perDiemCost)}</td>
-            <td class="py-3.5 px-4 text-right font-semibold text-slate-800">${formatCurrency(p.expenseCost)}</td>
-            <td class="py-3.5 px-4 text-right font-extrabold text-blue-700 text-sm sm:text-base">${formatCurrency(p.finalPayout)}</td>
+            <td class="py-2 px-3 text-right font-semibold text-emerald-700">${formatCurrency(p.perDiemCost)}</td>
+            <td class="py-2 px-3 text-right font-semibold text-slate-800">${formatCurrency(p.expenseCost)}</td>
+            <td class="py-2 px-3 text-right font-extrabold text-blue-700 text-xs sm:text-sm">${formatCurrency(p.finalPayout)}</td>
           </tr>
         `).join('') + `
           <tr class="bg-slate-50 font-extrabold text-slate-900 border-t-2 border-slate-200">
-            <td class="py-3.5 px-4">합계 (${peopleList.length}명)</td>
-            <td class="py-3.5 px-4 text-right">-</td>
-            <td class="py-3.5 px-4 text-right">${formatCurrency(totalLabor)}</td>
-            <td class="py-3.5 px-4 text-right text-rose-600">-${formatCurrency(totalTax)}</td>
-            <td class="py-3.5 px-4 text-right text-emerald-700">${formatCurrency(totalPerDiem)}</td>
-            <td class="py-3.5 px-4 text-right">${formatCurrency(totalExpense)}</td>
-            <td class="py-3.5 px-4 text-right text-blue-700 text-sm sm:text-base">${formatCurrency(grandTotalPayout)}</td>
+            <td class="py-2 px-3">합계 (${peopleList.length}명)</td>
+            <td class="py-2 px-3 text-right">-</td>
+            <td class="py-2 px-3 text-right">${formatCurrency(totalLabor)}</td>
+            <td class="py-2 px-3 text-right text-rose-600">-${formatCurrency(totalTax)}</td>
+            <td class="py-2 px-3 text-right text-emerald-700">${formatCurrency(totalPerDiem)}</td>
+            <td class="py-2 px-3 text-right">${formatCurrency(totalExpense)}</td>
+            <td class="py-2 px-3 text-right text-blue-700 text-xs sm:text-sm">${formatCurrency(grandTotalPayout)}</td>
           </tr>
         `;
       }
 
       const logsTbody = document.getElementById('settlement-logs-tbody');
       if (state.workLogs.length === 0) {
-        logsTbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs text-slate-400">스태프가 입력한 근무시간 및 경비 내역이 없습니다.</td></tr>`;
+        logsTbody.innerHTML = `<tr><td colspan="11" class="py-5 text-center text-xs text-slate-400">스태프가 입력한 근무시간 및 경비 내역이 없습니다.</td></tr>`;
       } else {
         logsTbody.innerHTML = state.workLogs.map(l => {
           const assignedEntry = getAssignedStaffEntry(ev, l.staffName, l.date);
@@ -2963,28 +2948,28 @@
 
           return `
             <tr class="hover:bg-slate-50/80 transition">
-              <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${l.date}</td>
-              <td class="py-3 px-4 whitespace-nowrap">
+              <td class="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">${l.date}</td>
+              <td class="py-2 px-3 whitespace-nowrap">
                 <span class="font-bold text-slate-900">${escapeHtml(l.staffName)}</span>
-                <span class="text-xs text-slate-500 ml-1">(${escapeHtml(displayRole)})</span>
+                <span class="text-[11px] text-slate-500 ml-0.5">(${escapeHtml(displayRole)})</span>
               </td>
-              <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">
+              <td class="py-2 px-3 text-[11px] text-slate-700 whitespace-nowrap">
                 ${isTimeTracked && l.startTime && l.endTime
-                  ? `<span class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md font-semibold">${l.startTime} ~ ${l.endTime}${isNextDay ? ' (+1)' : ''} (실 ${netHours.toFixed(1)}h)</span>`
-                  : `<span class="text-slate-400">해당없음</span>`
+                  ? `<span class="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded font-semibold">${l.startTime}~${l.endTime}${isNextDay ? '(+1)' : ''} (${netHours.toFixed(1)}h)</span>`
+                  : `<span class="text-slate-400">-</span>`
                 }
               </td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">${formatCurrency(l.transport)}</td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">${formatCurrency(l.taxi)}</td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">${formatCurrency(l.meal)}</td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">${formatCurrency(l.snack)}</td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">${formatCurrency(l.lodging)}</td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">${formatCurrency(l.etc)}</td>
-              <td class="py-3 px-4 text-xs text-slate-500 max-w-[160px] truncate" title="${escapeHtml(l.memo)}">${escapeHtml(l.memo || '-')}</td>
-              <td class="py-3 px-4 text-center whitespace-nowrap">
+              <td class="py-2 px-3 text-right whitespace-nowrap">${formatCurrency(l.transport)}</td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">${formatCurrency(l.taxi)}</td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">${formatCurrency(l.meal)}</td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">${formatCurrency(l.snack)}</td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">${formatCurrency(l.lodging)}</td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">${formatCurrency(l.etc)}</td>
+              <td class="py-2 px-3 text-[11px] text-slate-500 max-w-[140px] truncate" title="${escapeHtml(l.memo)}">${escapeHtml(l.memo || '-')}</td>
+              <td class="py-2 px-3 text-center whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
-                  <button type="button" onclick="openAdminEditLogModal('${escapeHtml(l.id)}')" class="px-2.5 py-1 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-lg text-xs font-bold transition">수정</button>
-                  <button type="button" onclick="deleteWorkLogByAdmin('${escapeHtml(l.id)}')" class="px-2.5 py-1 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 rounded-lg text-xs font-bold transition">삭제</button>
+                  <button type="button" onclick="openAdminEditLogModal('${escapeHtml(l.id)}')" class="px-2 py-0.5 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded text-[11px] font-bold transition">수정</button>
+                  <button type="button" onclick="deleteWorkLogByAdmin('${escapeHtml(l.id)}')" class="px-2 py-0.5 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 rounded text-[11px] font-bold transition">삭제</button>
                 </div>
               </td>
             </tr>
@@ -3370,10 +3355,10 @@
         const qtyVal = (ev.quantitiesByDate && ev.quantitiesByDate[d.date]) || '';
 
         const todoListHtml = todos.length === 0
-          ? `<p class="text-xs text-slate-400 py-1.5 pl-1">등록된 할 일이 없습니다.</p>`
-          : `<ul class="space-y-1.5 mt-1.5">
+          ? `<p class="text-[11px] text-slate-400 py-0.5 pl-0.5">등록된 할 일이 없습니다.</p>`
+          : `<ul class="space-y-1 mt-1">
               ${todos.map((t, idx) => `
-                <li class="flex items-start gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-xs text-slate-800 leading-relaxed">
+                <li class="flex items-start gap-1.5 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 leading-snug">
                   <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold shrink-0 mt-0.5">${idx + 1}</span>
                   <span class="font-medium break-keep">${escapeHtml(t.text)}</span>
                 </li>
@@ -3382,16 +3367,16 @@
 
         if (!isAssigned) {
           return `
-            <div class="rounded-2xl p-4 bg-slate-50/70 border border-slate-200/80 opacity-65 select-none space-y-2.5">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-xs sm:text-sm font-bold text-slate-600">${d.label}</span>
-                <div class="flex items-center gap-1.5">
-                  ${isLongEvent && qtyVal !== '' ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${Number(qtyVal).toLocaleString()}</span>` : ''}
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-200/80 text-slate-500">${d.phase} · 미배정</span>
+            <div class="rounded-xl p-2.5 sm:p-3 bg-slate-50/70 border border-slate-200/80 opacity-65 select-none space-y-1.5">
+              <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-slate-600">${d.label}</span>
+                <div class="flex items-center gap-1">
+                  ${isLongEvent && qtyVal !== '' ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${Number(qtyVal).toLocaleString()}</span>` : ''}
+                  <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-200/80 text-slate-500">${d.phase} · 미배정</span>
                 </div>
               </div>
               <div>
-                <div class="text-[11px] font-bold text-slate-500 mb-1 flex items-center gap-1">
+                <div class="text-[11px] font-bold text-slate-500 flex items-center gap-1">
                   <i class="fa-solid fa-list-check text-slate-400"></i>
                   <span>해야 할 일 (${todos.length}건)</span>
                 </div>
@@ -3407,20 +3392,20 @@
           : `${assignedEntry.payType} ${rateVal.toLocaleString()}원`;
 
         return `
-          <div onclick="selectStaffWorkDate('${d.date}')" class="cursor-pointer rounded-2xl p-4 border-2 transition space-y-2.5 ${isCurrentlySelected ? 'bg-emerald-50/60 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/40 border-emerald-200 hover:border-emerald-500'}">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div onclick="selectStaffWorkDate('${d.date}')" class="cursor-pointer rounded-xl p-2.5 sm:p-3 border transition space-y-1.5 ${isCurrentlySelected ? 'bg-emerald-50/60 border-emerald-600 ring-1 ring-emerald-600' : 'bg-white hover:bg-emerald-50/40 border-emerald-200 hover:border-emerald-500'}">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
               <div class="flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                <span class="text-xs sm:text-sm font-extrabold text-slate-900">${d.label}</span>
+                <span class="text-xs font-extrabold text-slate-900">${d.label}</span>
               </div>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                ${isLongEvent && qtyVal !== '' ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${Number(qtyVal).toLocaleString()}</span>` : ''}
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700">${escapeHtml(paySummary)}</span>
-                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700">${d.phase}</span>
+              <div class="flex items-center gap-1 flex-wrap">
+                ${isLongEvent && qtyVal !== '' ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${Number(qtyVal).toLocaleString()}</span>` : ''}
+                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700">${escapeHtml(paySummary)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-700">${d.phase}</span>
               </div>
             </div>
             <div>
-              <div class="text-[11px] font-bold text-slate-500 mb-1 flex items-center gap-1">
+              <div class="text-[11px] font-bold text-slate-500 flex items-center gap-1">
                 <i class="fa-solid fa-list-check text-emerald-600"></i>
                 <span>해야 할 일 (${todos.length}건)</span>
               </div>
@@ -3432,12 +3417,12 @@
 
       if (!useStaffCalendar) {
         const listToggleBanner = isLongEvent ? `
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 text-xs">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-bold text-emerald-900">부케 배달 일정 목록 보기</span>
-              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
+              <span class="font-bold text-emerald-900">부케 배달 목록 보기</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">총 수량: ${totalPeriodQty.toLocaleString()}</span>
             </div>
-            <button type="button" onclick="setStaffViewMode('calendar')" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition">달력 형식으로 보기</button>
+            <button type="button" onclick="setStaffViewMode('calendar')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded transition">달력 보기</button>
           </div>
         ` : '';
         scheduleCardsEl.innerHTML = listToggleBanner + allDates.map(d => renderSingleStaffTodoCard(d)).join('');
@@ -3454,7 +3439,7 @@
 
           let cellsHtml = '';
           for (let i = 0; i < firstDayDow; i++) {
-            cellsHtml += `<div class="bg-slate-50/50 border border-slate-100 rounded-xl min-h-[68px] sm:min-h-[82px]"></div>`;
+            cellsHtml += `<div class="bg-slate-50/50 border border-slate-100 rounded-lg min-h-[54px] sm:min-h-[66px]"></div>`;
           }
 
           for (let dayNum = 1; dayNum <= lastDateNum; dayNum++) {
@@ -3463,8 +3448,8 @@
 
             if (!evDay) {
               cellsHtml += `
-                <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-1 min-h-[68px] sm:min-h-[82px] opacity-40">
-                  <div class="text-[11px] font-semibold text-slate-400">${dayNum}</div>
+                <div class="bg-slate-50/40 border border-slate-100 rounded-lg p-1 min-h-[54px] sm:min-h-[66px] opacity-40">
+                  <div class="text-[10px] font-semibold text-slate-400">${dayNum}</div>
                 </div>
               `;
               continue;
@@ -3481,33 +3466,33 @@
 
             if (!isAssigned) {
               cellsHtml += `
-                <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-1 min-h-[72px] sm:min-h-[86px] opacity-65 flex flex-col justify-start gap-0.5 select-none">
-                  <div class="text-[11px] font-bold text-slate-500 leading-none">${dayNum}</div>
+                <div class="bg-slate-50/70 border border-slate-200/70 rounded-lg p-1 min-h-[54px] sm:min-h-[66px] opacity-65 flex flex-col justify-start gap-0.5 select-none">
+                  <div class="text-[10px] font-bold text-slate-500 leading-none">${dayNum}</div>
                   ${hasQuantity ? `
                     <div class="w-full space-y-0.5 overflow-hidden">
-                      <div class="px-1 py-0.5 rounded bg-amber-50 text-[10px] sm:text-[11px] font-bold text-amber-700 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
-                      ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50/80 text-purple-700 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(directorNames.join(', '))}</div>` : ''}
-                      ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/70 text-amber-800 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
+                      <div class="px-1 rounded bg-amber-50 text-[10px] font-bold text-amber-700 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
+                      ${directorNames.length > 0 ? `<div class="px-1 rounded bg-purple-50/80 text-purple-700 text-[9px] font-bold truncate leading-tight">${escapeHtml(directorNames.join(', '))}</div>` : ''}
+                      ${otherStaffNames.length > 0 ? `<div class="px-1 rounded bg-amber-100/70 text-amber-800 text-[9px] font-bold truncate leading-tight">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
                     </div>
                   ` : ''}
                 </div>
               `;
             } else {
               cellsHtml += `
-                <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectStaffWorkDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-xl p-1 min-h-[72px] sm:min-h-[86px] border-2 transition flex flex-col justify-start gap-0.5 ${isSelected ? 'bg-emerald-50 border-emerald-600 shadow-xs' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
-                  <div class="text-xs font-extrabold leading-none ${isSelected ? 'text-emerald-700' : 'text-slate-900'}">${dayNum}</div>
+                <div onclick="if(!event.target.closest('.cal-inline-qty-box')) selectStaffWorkDate('${iso}')" role="button" tabindex="0" class="cursor-pointer text-left rounded-lg p-1 min-h-[54px] sm:min-h-[66px] border transition flex flex-col justify-start gap-0.5 ${isSelected ? 'bg-emerald-50 border-emerald-600 ring-1 ring-emerald-600' : 'bg-white hover:bg-emerald-50/50 border-emerald-200'}">
+                  <div class="text-[11px] font-extrabold leading-none ${isSelected ? 'text-emerald-700' : 'text-slate-900'}">${dayNum}</div>
                   ${(isSelected && isDirectorUser) ? `
                     <div class="cal-inline-qty-box w-full flex flex-col gap-0.5 mt-0.5" onclick="event.stopPropagation()">
-                      <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-staff-${iso}" value="${qtyVal}" placeholder="수량" oninput="toggleInlineCalendarSaveBtn('${iso}', 'staff')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('cal-inline-save-staff-${iso}');if(btn&&!btn.classList.contains('hidden'))saveInlineCalendarQuantity('${iso}', 'staff');}" class="w-full px-1 py-0.5 bg-white border border-amber-400 rounded text-xs font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
+                      <input type="number" inputmode="numeric" min="0" id="cal-inline-qty-staff-${iso}" value="${qtyVal}" placeholder="수량" oninput="toggleInlineCalendarSaveBtn('${iso}', 'staff')" onkeydown="if(event.key==='Enter'){event.preventDefault();const btn=document.getElementById('cal-inline-save-staff-${iso}');if(btn&&!btn.classList.contains('hidden'))saveInlineCalendarQuantity('${iso}', 'staff');}" class="w-full px-1 py-0.5 bg-white border border-amber-400 rounded text-[11px] font-extrabold text-amber-900 text-right outline-none focus:ring-1 focus:ring-amber-500" />
                       <button type="button" id="cal-inline-save-staff-${iso}" onclick="saveInlineCalendarQuantity('${iso}', 'staff')" title="수량 저장" class="hidden w-full py-0.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-[10px] font-bold">저장</button>
                     </div>
                   ` : (hasQuantity ? `
-                    <div class="px-1 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] sm:text-[11px] font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
+                    <div class="px-1 rounded bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-amber-800 leading-tight truncate">${Number(qtyVal).toLocaleString()}</div>
                   ` : '')}
                   ${hasQuantity ? `
                     <div class="w-full space-y-0.5 overflow-hidden">
-                      ${directorNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-purple-50 text-purple-800 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(directorNames.join(', '))}</div>` : ''}
-                      ${otherStaffNames.length > 0 ? `<div class="px-1 py-0.5 rounded bg-amber-100/80 text-amber-900 text-[9px] sm:text-[10px] font-bold truncate leading-tight">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
+                      ${directorNames.length > 0 ? `<div class="px-1 rounded bg-purple-50 text-purple-800 text-[9px] font-bold truncate leading-tight">${escapeHtml(directorNames.join(', '))}</div>` : ''}
+                      ${otherStaffNames.length > 0 ? `<div class="px-1 rounded bg-amber-100/80 text-amber-900 text-[9px] font-bold truncate leading-tight">${escapeHtml(otherStaffNames.join(', '))}</div>` : ''}
                     </div>
                   ` : ''}
                 </div>
@@ -3516,10 +3501,10 @@
           }
 
           return `
-            <div class="border border-slate-200 rounded-2xl p-2.5 space-y-1.5">
+            <div class="border border-slate-200 rounded-xl p-2 space-y-1">
               <div class="flex items-center justify-between">
-                <h4 class="text-sm font-extrabold text-slate-900">${year}년 ${month}월</h4>
-                <span class="text-[11px] text-slate-500">배정일 클릭</span>
+                <h4 class="text-xs sm:text-sm font-extrabold text-slate-900">${year}년 ${month}월</h4>
+                <span class="text-[10px] text-slate-500">배정일 클릭</span>
               </div>
               <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-500">
                 <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-600">토</div>
@@ -3534,12 +3519,12 @@
         const selectedDayObj = dayMap.get(targetDate) || assignedDates[0] || allDates[0];
 
         scheduleCardsEl.innerHTML = `
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 text-xs">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="font-bold text-emerald-900"><i class="fa-solid fa-calendar-days mr-1"></i>부케 배달 일정 달력 보기</span>
-              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">총 수량 합계: ${totalPeriodQty.toLocaleString()}</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">총 수량: ${totalPeriodQty.toLocaleString()}</span>
             </div>
-            <button type="button" onclick="setStaffViewMode('list')" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-emerald-700 border border-emerald-200 font-bold rounded-lg transition">전체 목록 보기</button>
+            <button type="button" onclick="setStaffViewMode('list')" class="px-2 py-0.5 bg-white hover:bg-slate-100 text-emerald-700 border border-emerald-200 font-bold rounded transition">목록 보기</button>
           </div>
           ${staffMonthsHtml}
           ${selectedDayObj ? `<div>${renderSingleStaffTodoCard(selectedDayObj)}</div>` : ''}
@@ -4263,7 +4248,7 @@
 
       const myLogs = state.workLogs.filter(l => l.staffName === staffName);
       if (myLogs.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">아직 등록한 근무/경비 내역이 없습니다.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-400 py-2.5 text-center">아직 등록한 근무/경비 내역이 없습니다.</p>`;
         return;
       }
 
@@ -4292,26 +4277,26 @@
         const { netHours, isNextDay } = getWorkTimeBreakdown(l.startTime, l.endTime);
 
         return `
-          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-extrabold text-slate-900 text-sm">${l.date}</span>
-                <span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 font-bold">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-extrabold text-slate-900">${l.date}</span>
+                <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[11px] font-bold">
                   ${payTypeLabel ? `${payTypeLabel}: ` : '인건비: '}${formatCurrency(dayLaborPay)}
                 </span>
                 ${isTimeTracked && l.startTime && l.endTime
-                  ? `<span class="text-slate-600 font-semibold">${l.startTime}~${l.endTime}${isNextDay ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">+1 (다음날)</span>' : ''} (실 ${netHours.toFixed(1)}h)</span>`
+                  ? `<span class="text-slate-600 text-[11px] font-semibold">${l.startTime}~${l.endTime}${isNextDay ? ' <span class="px-1 py-0.2 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">+1</span>' : ''} (실 ${netHours.toFixed(1)}h)</span>`
                   : ''
                 }
               </div>
-              <div class="text-slate-600 flex flex-wrap gap-x-3 gap-y-1">
+              <div class="text-[11px] text-slate-600 flex flex-wrap gap-x-2.5 gap-y-0.5">
                 ${canExpense ? `<span>경비 합계: <strong class="text-emerald-700">${formatCurrency(expSum)}</strong></span>` : ''}
                 ${l.memo ? `<span class="text-slate-500">메모: ${escapeHtml(l.memo)}</span>` : ''}
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="selectStaffWorkDate('${l.date}')" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg font-bold transition">수정</button>
-              <button type="button" onclick="deleteMyWorkLog('${escapeHtml(l.id)}')" class="px-3 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded-lg font-bold transition">삭제</button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="selectStaffWorkDate('${l.date}')" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded text-[11px] font-bold transition">수정</button>
+              <button type="button" onclick="deleteMyWorkLog('${escapeHtml(l.id)}')" class="px-2.5 py-1 bg-white hover:bg-red-50 text-red-600 border border-red-200 rounded text-[11px] font-bold transition">삭제</button>
             </div>
           </div>
         `;
