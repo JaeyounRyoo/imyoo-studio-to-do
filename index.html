@@ -2168,6 +2168,8 @@
       state.ordersImportPanelOpen = true;
       const oFile = document.getElementById('orders-excel-file');
       if (oFile) oFile.value = '';
+      const oSearch = document.getElementById('orders-search-input');
+      if (oSearch) oSearch.value = '';
       const oSheet = document.getElementById('orders-sheet-select');
       if (oSheet) { oSheet.innerHTML = '<option value="">파일을 먼저 선택하세요</option>'; oSheet.disabled = true; }
       const oDim = document.getElementById('orders-sheet-dim-badge');
@@ -3597,23 +3599,70 @@
       let qtyIdx = -1;
       let totalAmountIdx = -1;
 
+      // 1차 패스: '업체단가'가 '업체'로 오인되거나 중간 '수량' 열이 '총수량'으로 잡히지 않도록 핵심 열 우선 매칭
       headers.forEach((h, idx) => {
         const key = normalizeHeaderKey(h);
         if (!key) return;
-        if (vendorIdx === -1 && (key.includes('업체') || key.includes('거래처') || key.includes('공급사') || key.includes('구매처'))) {
+        if (unitPriceIdx === -1 && (key.includes('단가') || key === '가격')) {
+          unitPriceIdx = idx;
+        }
+        if (qtyIdx === -1 && (key.includes('총수량') || key.includes('합계수량') || key.includes('전체수량'))) {
+          qtyIdx = idx;
+        }
+        if (totalAmountIdx === -1 && (key.includes('총금액') || key.includes('합계금액') || key.includes('발주금액'))) {
+          totalAmountIdx = idx;
+        }
+      });
+
+      // 2차 패스: 나머지 및 일반 명칭 보완 매칭
+      headers.forEach((h, idx) => {
+        const key = normalizeHeaderKey(h);
+        if (!key) return;
+        if (idx === unitPriceIdx || idx === qtyIdx || idx === totalAmountIdx) return;
+
+        if (vendorIdx === -1 && !key.includes('단가') && (key.includes('업체') || key.includes('거래처') || key.includes('공급사') || key.includes('구매처'))) {
           vendorIdx = idx;
         } else if (itemIdx === -1 && (key.includes('품목') || key.includes('품명') || key.includes('상품') || key.includes('자재'))) {
           itemIdx = idx;
-        } else if (unitPriceIdx === -1 && (key.includes('단가') || key === '가격')) {
-          unitPriceIdx = idx;
-        } else if (totalAmountIdx === -1 && (key.includes('총금액') || key.includes('합계금액') || key.includes('발주금액') || key === '금액' || key === '합계' || key === '총액')) {
+        } else if (totalAmountIdx === -1 && (key === '금액' || key === '합계' || key === '총액')) {
           totalAmountIdx = idx;
-        } else if (qtyIdx === -1 && (key.includes('총수량') || key.includes('수량') || key === '개수' || key === 'qty')) {
+        } else if (qtyIdx === -1 && (key.includes('수량') || key === '개수' || key === 'qty')) {
           qtyIdx = idx;
         }
       });
 
       return { vendorIdx, itemIdx, unitPriceIdx, qtyIdx, totalAmountIdx };
+    }
+
+    function isEnteredQtyValue(val) {
+      if (val === null || val === undefined) return false;
+      const t = String(val).trim();
+      if (t === '' || t === '-') return false;
+      const cleaned = t.replace(/[,\s]/g, '');
+      if (cleaned === '') return false;
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed);
+    }
+
+    function getOrderBetweenPriceAndQtyCols(mapping, headerCount) {
+      const cols = [];
+      if (!mapping || mapping.unitPriceIdx < 0 || mapping.qtyIdx < 0 || mapping.unitPriceIdx >= mapping.qtyIdx) {
+        return cols;
+      }
+      const limit = Number.isFinite(headerCount) ? headerCount : mapping.qtyIdx;
+      for (let i = mapping.unitPriceIdx + 1; i < mapping.qtyIdx; i++) {
+        if (i >= limit) break;
+        if (i === mapping.vendorIdx || i === mapping.itemIdx || i === mapping.totalAmountIdx) continue;
+        cols.push(i);
+      }
+      return cols;
+    }
+
+    function hasRowAutoQtyInputs(row, mapping, headers) {
+      const betweenCols = getOrderBetweenPriceAndQtyCols(mapping, Array.isArray(headers) ? headers.length : Infinity);
+      const hasAnyBetweenQty = betweenCols.some(colIdx => isEnteredQtyValue(row.cells && row.cells[String(colIdx)]));
+      const hasAnyDailyQty = Object.values(row.dailyQty || {}).some(v => isEnteredQtyValue(v));
+      return hasAnyBetweenQty || hasAnyDailyQty;
     }
 
     function hydrateOrdersDraftFromEvent(ev) {
@@ -3633,7 +3682,15 @@
       try {
         const rows = saved.rowsJson ? JSON.parse(saved.rowsJson) : [];
         const safeRows = Array.isArray(rows) ? rows : [];
-        const mapping = saved.mapping || detectOrderColumnMapping(saved.headers);
+        const detected = detectOrderColumnMapping(saved.headers);
+        const mapping = {
+          vendorIdx: detected.vendorIdx >= 0 ? detected.vendorIdx : (saved.mapping?.vendorIdx ?? -1),
+          itemIdx: detected.itemIdx >= 0 ? detected.itemIdx : (saved.mapping?.itemIdx ?? -1),
+          unitPriceIdx: detected.unitPriceIdx >= 0 ? detected.unitPriceIdx : (saved.mapping?.unitPriceIdx ?? -1),
+          qtyIdx: detected.qtyIdx >= 0 ? detected.qtyIdx : (saved.mapping?.qtyIdx ?? -1),
+          totalAmountIdx: detected.totalAmountIdx >= 0 ? detected.totalAmountIdx : (saved.mapping?.totalAmountIdx ?? -1)
+        };
+        safeRows.forEach(r => recalculateOrderRow(r, mapping, saved.headers));
         state.ordersDraft = {
           fileName: saved.fileName || '',
           sheetName: saved.sheetName || '',
@@ -3655,18 +3712,31 @@
       }
     }
 
-    function recalculateOrderRow(row, mapping) {
+    function recalculateOrderRow(row, mapping, headers) {
+      if (!row.cells) row.cells = {};
+      if (!row.dailyQty) row.dailyQty = {};
+
       const unitPrice = parseOrderNumber(
         mapping.unitPriceIdx >= 0 ? row.cells[String(mapping.unitPriceIdx)] : row.unitPrice
       );
       row.unitPrice = unitPrice;
 
-      const dailyEntries = Object.entries(row.dailyQty || {});
-      const hasAnyDailyQty = dailyEntries.some(([, v]) => v !== '' && v !== null && v !== undefined && String(v).trim() !== '');
+      const betweenCols = getOrderBetweenPriceAndQtyCols(mapping, Array.isArray(headers) ? headers.length : Infinity);
+      const betweenQtySum = betweenCols.reduce((sum, colIdx) => {
+        const val = row.cells[String(colIdx)];
+        return isEnteredQtyValue(val) ? sum + parseOrderNumber(val) : sum;
+      }, 0);
+      const hasAnyBetweenQty = betweenCols.some(colIdx => isEnteredQtyValue(row.cells[String(colIdx)]));
+
+      const dailyEntries = Object.entries(row.dailyQty);
+      const hasAnyDailyQty = dailyEntries.some(([, v]) => isEnteredQtyValue(v));
+      const dailyQtySum = dailyEntries.reduce((sum, [, v]) => isEnteredQtyValue(v) ? sum + parseOrderNumber(v) : sum, 0);
+
+      const hasAnyAutoQty = hasAnyBetweenQty || hasAnyDailyQty;
 
       let qty = 0;
-      if (hasAnyDailyQty) {
-        qty = dailyEntries.reduce((sum, [, v]) => sum + parseOrderNumber(v), 0);
+      if (hasAnyAutoQty) {
+        qty = betweenQtySum + dailyQtySum;
       } else {
         const rawQty = mapping.qtyIdx >= 0 ? row.cells[String(mapping.qtyIdx)] : row.qty;
         const parsedRawQty = parseOrderNumber(rawQty);
@@ -3678,17 +3748,17 @@
       }
 
       const rawTotal = mapping.totalAmountIdx >= 0 ? parseOrderNumber(row.cells[String(mapping.totalAmountIdx)]) : 0;
-      const totalAmount = (unitPrice > 0 || hasAnyDailyQty)
+      const totalAmount = (unitPrice > 0 || hasAnyAutoQty)
         ? Math.round(unitPrice * qty)
         : rawTotal;
       row.qty = qty;
       row.totalAmount = totalAmount;
 
       if (mapping.qtyIdx >= 0) {
-        row.cells[String(mapping.qtyIdx)] = qty > 0 ? formatOrderNumber(qty) : (hasAnyDailyQty ? '0' : '');
+        row.cells[String(mapping.qtyIdx)] = qty > 0 ? formatOrderNumber(qty) : (hasAnyAutoQty ? '0' : '');
       }
       if (mapping.totalAmountIdx >= 0) {
-        row.cells[String(mapping.totalAmountIdx)] = totalAmount > 0 ? formatOrderNumber(totalAmount) : (hasAnyDailyQty ? '0' : '');
+        row.cells[String(mapping.totalAmountIdx)] = totalAmount > 0 ? formatOrderNumber(totalAmount) : (hasAnyAutoQty ? '0' : '');
       }
     }
 
@@ -3739,7 +3809,10 @@
         }
       }
 
-      return { fixedVendorIdx, fixedItemIdx, beforeDatesCols, afterDatesCols };
+      const betweenCols = getOrderBetweenPriceAndQtyCols(mapping, safeHeaders.length)
+        .filter(i => i !== fixedVendorIdx && i !== fixedItemIdx);
+
+      return { fixedVendorIdx, fixedItemIdx, beforeDatesCols, afterDatesCols, betweenCols };
     }
 
     function getFilteredOrderRows(draft) {
@@ -3780,6 +3853,7 @@
 
       const filteredRows = getFilteredOrderRows(draft);
       const displayDates = getOrderDisplayDates(ev, state.ordersIncludePrepDates);
+      const betweenCols = getOrderBetweenPriceAndQtyCols(draft.mapping, (draft.headers || []).length);
 
       const footQty = filteredRows.reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
       const footAmt = filteredRows.reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
@@ -3790,6 +3864,16 @@
       if (footCountEl) footCountEl.textContent = `${filteredRows.length}건`;
       if (footQtyEl) footQtyEl.textContent = formatOrderNumber(footQty);
       if (footAmtEl) footAmtEl.textContent = formatCurrency(footAmt);
+
+      betweenCols.forEach(colIdx => {
+        const el = document.getElementById(`order-foot-col-${colIdx}`);
+        if (!el) return;
+        const colSum = filteredRows.reduce((sum, r) => {
+          const val = r.cells && r.cells[String(colIdx)];
+          return isEnteredQtyValue(val) ? sum + parseOrderNumber(val) : sum;
+        }, 0);
+        el.textContent = colSum > 0 ? formatOrderNumber(colSum) : '-';
+      });
 
       displayDates.forEach(d => {
         const el = document.getElementById(`order-foot-date-${d.date}`);
@@ -3930,6 +4014,7 @@
       }
 
       const mapping = detectOrderColumnMapping(headers);
+      const betweenSet = new Set(getOrderBetweenPriceAndQtyCols(mapping, headers.length));
       const tagMap = new Map();
       if (mapping.vendorIdx >= 0) tagMap.set(mapping.vendorIdx, '업체');
       if (mapping.itemIdx >= 0) tagMap.set(mapping.itemIdx, '품목');
@@ -3940,9 +4025,13 @@
       const chips = headers.map((h, i) => {
         const colLabel = colIndexToLetter(startCol + i);
         const tag = tagMap.get(i);
-        return tag
-          ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">${colLabel}: ${escapeHtml(h)} <em class="not-italic text-[10px] text-indigo-600">[${tag}]</em></span>`
-          : `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${colLabel}: ${escapeHtml(h)}</span>`;
+        if (tag) {
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">${colLabel}: ${escapeHtml(h)} <em class="not-italic text-[10px] text-indigo-600">[${tag}]</em></span>`;
+        }
+        if (betweenSet.has(i)) {
+          return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-semibold">${colLabel}: ${escapeHtml(h)} <em class="not-italic text-[10px] text-sky-600">[자동합산]</em></span>`;
+        }
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${colLabel}: ${escapeHtml(h)}</span>`;
       }).join(' ');
 
       previewEl.innerHTML = `
@@ -4013,7 +4102,7 @@
           totalAmount: 0,
           dailyQty: {}
         };
-        recalculateOrderRow(rowObj, mapping);
+        recalculateOrderRow(rowObj, mapping, headers);
         rows.push(rowObj);
       }
 
@@ -4028,11 +4117,17 @@
       };
       state.ordersDraftEventId = ev.id;
       state.ordersDirty = true;
-      state.ordersImportPanelOpen = false;
       state.ordersSearchKeyword = '';
+      state.ordersImportPanelOpen = false;
 
       renderOrdersTab();
-      showToast(`발주내역 ${rows.length}건을 불러왔습니다 (빈 행 ${skippedBlankCount}건 제외 · [발주내역 저장]을 눌러 저장하세요).`);
+      const skipMsg = skippedBlankCount > 0 ? ` (빈 행 ${skippedBlankCount}건 제외)` : '';
+      showToast(`[${sheetName}]에서 ${rows.length}건의 발주내역을 가져왔습니다${skipMsg}. [발주내역 저장]을 눌러 저장하세요.`);
+    };
+
+    window.handleOrdersSearch = function(keyword) {
+      state.ordersSearchKeyword = keyword || '';
+      renderOrdersTab();
     };
 
     window.toggleOrdersIncludePrepDates = function(checked) {
@@ -4040,10 +4135,38 @@
       renderOrdersTab();
     };
 
-    window.handleOrdersSearch = function(keyword) {
-      state.ordersSearchKeyword = keyword || '';
-      renderOrdersTab();
+    window.formatOrderQtyInputBlur = function(inputEl) {
+      if (!inputEl) return;
+      const t = String(inputEl.value || '').trim();
+      if (t !== '' && t !== '-') {
+        const cleaned = t.replace(/[,\s]/g, '');
+        const parsed = Number(cleaned);
+        if (cleaned !== '' && Number.isFinite(parsed)) {
+          inputEl.value = formatOrderNumber(parsed);
+        }
+      }
     };
+
+    function syncOrderRowComputedDOM(row, mapping, headers, skipQtyInputValue = false) {
+      const hasAnyAutoQty = hasRowAutoQtyInputs(row, mapping, headers);
+      const qtyInput = document.getElementById(`order-qty-input-${row.id}`);
+      if (qtyInput) {
+        if (!skipQtyInputValue) {
+          qtyInput.value = row.qty > 0 ? formatOrderNumber(row.qty) : (hasAnyAutoQty ? '0' : '');
+        }
+        qtyInput.readOnly = hasAnyAutoQty;
+        qtyInput.classList.toggle('bg-slate-100', hasAnyAutoQty);
+        qtyInput.classList.toggle('text-blue-800', hasAnyAutoQty);
+        qtyInput.classList.toggle('bg-transparent', !hasAnyAutoQty);
+        qtyInput.classList.toggle('hover:bg-slate-50', !hasAnyAutoQty);
+        qtyInput.classList.toggle('focus:bg-white', !hasAnyAutoQty);
+        qtyInput.classList.toggle('text-slate-900', !hasAnyAutoQty);
+      }
+      const totalSpan = document.getElementById(`order-total-cell-${row.id}`);
+      if (totalSpan) {
+        totalSpan.textContent = row.totalAmount > 0 ? formatOrderNumber(row.totalAmount) : (hasAnyAutoQty ? '0' : '-');
+      }
+    }
 
     window.handleOrderCellChange = function(rowId, colIdx, value) {
       const draft = state.ordersDraft;
@@ -4052,16 +4175,16 @@
       if (!row) return;
 
       row.cells[String(colIdx)] = value;
-      const { mapping } = draft;
-      if (colIdx === mapping.unitPriceIdx || colIdx === mapping.qtyIdx || colIdx === mapping.totalAmountIdx) {
-        recalculateOrderRow(row, mapping);
+      const { mapping, headers } = draft;
+      const betweenCols = getOrderBetweenPriceAndQtyCols(mapping, (headers || []).length);
+      const isBetweenCol = betweenCols.includes(colIdx);
 
-        const qtyInput = document.getElementById(`order-qty-input-${rowId}`);
-        const totalSpan = document.getElementById(`order-total-cell-${rowId}`);
-        if (qtyInput && colIdx !== mapping.qtyIdx) {
-          qtyInput.value = row.qty > 0 ? formatOrderNumber(row.qty) : '';
+      if (colIdx === mapping.unitPriceIdx || colIdx === mapping.qtyIdx || colIdx === mapping.totalAmountIdx || isBetweenCol) {
+        if (isBetweenCol && !hasRowAutoQtyInputs(row, mapping, headers) && mapping.qtyIdx >= 0) {
+          row.cells[String(mapping.qtyIdx)] = '';
         }
-        if (totalSpan) totalSpan.textContent = row.totalAmount > 0 ? formatOrderNumber(row.totalAmount) : '-';
+        recalculateOrderRow(row, mapping, headers);
+        syncOrderRowComputedDOM(row, mapping, headers, colIdx === mapping.qtyIdx);
         updateOrdersFooterSums();
       }
 
@@ -4080,20 +4203,12 @@
       if (trimmed === '') delete row.dailyQty[dateStr];
       else row.dailyQty[dateStr] = trimmed;
 
-      recalculateOrderRow(row, draft.mapping);
+      if (!hasRowAutoQtyInputs(row, draft.mapping, draft.headers) && draft.mapping.qtyIdx >= 0) {
+        row.cells[String(draft.mapping.qtyIdx)] = '';
+      }
 
-      const hasAnyDailyQty = Object.values(row.dailyQty).some(v => v !== '' && v !== null && v !== undefined && String(v).trim() !== '');
-      const qtyInput = document.getElementById(`order-qty-input-${rowId}`);
-      if (qtyInput) {
-        qtyInput.value = row.qty > 0 ? formatOrderNumber(row.qty) : (hasAnyDailyQty ? '0' : '');
-        qtyInput.readOnly = hasAnyDailyQty;
-        qtyInput.classList.toggle('bg-slate-100', hasAnyDailyQty);
-        qtyInput.classList.toggle('text-blue-800', hasAnyDailyQty);
-      }
-      const totalSpan = document.getElementById(`order-total-cell-${rowId}`);
-      if (totalSpan) {
-        totalSpan.textContent = row.totalAmount > 0 ? formatOrderNumber(row.totalAmount) : (hasAnyDailyQty ? '0' : '-');
-      }
+      recalculateOrderRow(row, draft.mapping, draft.headers);
+      syncOrderRowComputedDOM(row, draft.mapping, draft.headers, false);
 
       state.ordersDirty = true;
       updateOrdersFooterSums();
@@ -4191,6 +4306,8 @@
 
       const { headers, mapping } = draft;
       const plan = buildOrdersDisplayColumnPlan(headers, mapping);
+      const betweenColsSet = new Set(plan.betweenCols || []);
+      const qtyColWidthClass = 'w-[76px] min-w-[76px] max-w-[76px] box-border';
       const displayDates = getOrderDisplayDates(ev, state.ordersIncludePrepDates);
       const filteredRows = getFilteredOrderRows(draft);
 
@@ -4199,11 +4316,16 @@
       const hasCol2 = plan.fixedItemIdx >= 0;
 
       const headBeforeHtml = plan.beforeDatesCols.map(i => {
-        const isNumCol = i === mapping.unitPriceIdx || i === mapping.qtyIdx || i === mapping.totalAmountIdx;
+        const isBetweenCol = betweenColsSet.has(i);
+        const isQtyCol = i === mapping.qtyIdx;
+        const isNumCol = i === mapping.unitPriceIdx || isQtyCol || i === mapping.totalAmountIdx || isBetweenCol;
         const bgClass = i === mapping.totalAmountIdx
           ? 'bg-indigo-50 text-indigo-800'
-          : (i === mapping.qtyIdx ? 'bg-blue-50 text-blue-800' : 'bg-slate-50 text-slate-600');
-        return `<th class="py-2 px-2 border-b border-r border-slate-200 whitespace-nowrap ${bgClass} ${isNumCol ? 'text-right' : 'text-left'}">${escapeHtml(headers[i])}</th>`;
+          : (isQtyCol ? 'bg-blue-50 text-blue-800' : (isBetweenCol ? 'bg-sky-50/70 text-sky-900' : 'bg-slate-50 text-slate-600'));
+        const widthAndWrapClass = (isQtyCol || isBetweenCol)
+          ? `${qtyColWidthClass} px-1.5 whitespace-normal break-words leading-tight`
+          : 'px-2 whitespace-nowrap';
+        return `<th title="${escapeHtml(headers[i])}" class="py-2 border-b border-r border-slate-200 ${widthAndWrapClass} ${bgClass} ${isNumCol ? 'text-right' : 'text-left'}">${escapeHtml(headers[i])}</th>`;
       }).join('');
 
       const headDatesHtml = displayDates.map(d => {
@@ -4226,7 +4348,7 @@
       const bodyHtml = filteredRows.length === 0
         ? `<tr><td colspan="${totalColSpan}" class="py-8 text-center text-xs text-slate-400">표시할 발주 품목이 없습니다.</td></tr>`
         : filteredRows.map(r => {
-            const hasAnyDailyQty = Object.values(r.dailyQty || {}).some(v => v !== '' && v !== null && v !== undefined && String(v).trim() !== '');
+            const hasAnyAutoQty = hasRowAutoQtyInputs(r, mapping, headers);
             const vendorVal = plan.fixedVendorIdx >= 0 ? (r.cells[String(plan.fixedVendorIdx)] ?? '') : '';
             const itemVal = hasCol2 ? (r.cells[String(plan.fixedItemIdx)] ?? '') : '';
 
@@ -4239,17 +4361,24 @@
                   </td>
                 `;
               }
+              if (betweenColsSet.has(i)) {
+                return `
+                  <td class="${qtyColWidthClass} py-1 px-1.5 border-b border-r border-slate-100 whitespace-nowrap text-right bg-sky-50/20">
+                    <input type="text" inputmode="decimal" value="${escapeHtml(cellVal)}" oninput="handleOrderCellChange('${r.id}', ${i}, this.value)" onblur="formatOrderQtyInputBlur(this)" placeholder="-" class="w-full min-w-0 px-1.5 py-1 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-indigo-400 rounded text-xs font-semibold text-right text-slate-800 outline-none" />
+                  </td>
+                `;
+              }
               if (i === mapping.qtyIdx) {
                 return `
-                  <td class="py-1 px-1.5 border-b border-r border-slate-100 whitespace-nowrap text-right bg-blue-50/30">
-                    <input type="text" inputmode="decimal" id="order-qty-input-${r.id}" ${hasAnyDailyQty ? 'readonly' : ''} value="${escapeHtml(cellVal)}" oninput="handleOrderCellChange('${r.id}', ${i}, this.value)" class="w-16 px-1.5 py-1 ${hasAnyDailyQty ? 'bg-slate-100 text-blue-800' : 'bg-transparent hover:bg-slate-50 focus:bg-white text-slate-900'} border border-transparent focus:border-blue-400 rounded text-xs font-bold text-right outline-none" />
+                  <td class="${qtyColWidthClass} py-1 px-1.5 border-b border-r border-slate-100 whitespace-nowrap text-right bg-blue-50/30">
+                    <input type="text" inputmode="decimal" id="order-qty-input-${r.id}" ${hasAnyAutoQty ? 'readonly' : ''} value="${escapeHtml(cellVal)}" oninput="handleOrderCellChange('${r.id}', ${i}, this.value)" class="w-full min-w-0 px-1.5 py-1 ${hasAnyAutoQty ? 'bg-slate-100 text-blue-800' : 'bg-transparent hover:bg-slate-50 focus:bg-white text-slate-900'} border border-transparent focus:border-blue-400 rounded text-xs font-bold text-right outline-none" />
                   </td>
                 `;
               }
               if (i === mapping.totalAmountIdx) {
                 return `
                   <td class="py-1.5 px-2 border-b border-r border-slate-100 whitespace-nowrap text-right bg-indigo-50/30 font-extrabold text-indigo-800">
-                    <span id="order-total-cell-${r.id}">${r.totalAmount > 0 ? formatOrderNumber(r.totalAmount) : (hasAnyDailyQty ? '0' : '-')}</span>
+                    <span id="order-total-cell-${r.id}">${r.totalAmount > 0 ? formatOrderNumber(r.totalAmount) : (hasAnyAutoQty ? '0' : '-')}</span>
                   </td>
                 `;
               }
@@ -4301,8 +4430,11 @@
           }).join('');
 
       const footBeforeHtml = plan.beforeDatesCols.map(i => {
+        if (betweenColsSet.has(i)) {
+          return `<td id="order-foot-col-${i}" class="${qtyColWidthClass} py-2 px-1.5 border-t-2 border-r border-slate-200 text-right font-extrabold text-sky-800 whitespace-nowrap bg-slate-50">-</td>`;
+        }
         if (i === mapping.qtyIdx) {
-          return `<td id="order-foot-qty" class="py-2 px-2 border-t-2 border-r border-slate-200 text-right font-extrabold text-blue-800 whitespace-nowrap bg-slate-50">0</td>`;
+          return `<td id="order-foot-qty" class="${qtyColWidthClass} py-2 px-1.5 border-t-2 border-r border-slate-200 text-right font-extrabold text-blue-800 whitespace-nowrap bg-slate-50">0</td>`;
         }
         if (i === mapping.totalAmountIdx) {
           return `<td id="order-foot-amt" class="py-2 px-2 border-t-2 border-r border-slate-200 text-right font-extrabold text-indigo-800 whitespace-nowrap bg-slate-50">0원</td>`;
@@ -4354,7 +4486,7 @@
       if (!ev || !currentUser || !state.ordersDraft) return;
 
       const draft = state.ordersDraft;
-      (draft.rows || []).forEach(r => recalculateOrderRow(r, draft.mapping));
+      (draft.rows || []).forEach(r => recalculateOrderRow(r, draft.mapping, draft.headers));
 
       const totalQty = (draft.rows || []).reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
       const totalAmount = (draft.rows || []).reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
@@ -4414,6 +4546,8 @@
         state.ordersImportPanelOpen = true;
 
         if (fileInput) fileInput.value = '';
+        const searchInput = document.getElementById('orders-search-input');
+        if (searchInput) searchInput.value = '';
         const sheetSelect = document.getElementById('orders-sheet-select');
         if (sheetSelect) {
           sheetSelect.innerHTML = '<option value="">파일을 먼저 선택하세요</option>';
