@@ -349,6 +349,11 @@
             <span>지출내역</span>
           </button>
         </div>
+
+        <!-- 종합 손익 계산표 (매출 · 부가세 · 공급가액 · 재료비 · 인건비 · 행사추진비 · 공통경비 · 총지출 · 순이익 · 순이익률) -->
+        <div id="admin-comprehensive-pnl" class="mt-4 pt-4 border-t border-slate-200 space-y-3">
+          <!-- JS 동적 렌더링 -->
+        </div>
       </div>
 
       <!-- TAB: 발주내역 -->
@@ -467,12 +472,124 @@
       </div>
 
       <!-- TAB: 지출내역 -->
-      <div id="admin-tab-expenses" class="hidden bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs text-center space-y-2">
-        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg mx-auto">
-          <i class="fa-solid fa-receipt"></i>
+      <div id="admin-tab-expenses" class="hidden space-y-2.5">
+        <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm space-y-3">
+          <!-- 상단 타이틀 및 액션 버튼 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
+                  <i class="fa-solid fa-receipt text-emerald-600"></i>
+                  <span>지출내역 관리 (재료비 · 행사추진비 · 공통경비)</span>
+                </h3>
+                <span id="expenses-dirty-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">저장 전 변경사항 있음</span>
+              </div>
+              <p id="expenses-meta-summary" class="text-[11px] text-slate-500 mt-0.5">단일 엑셀 파일에서 재료비 · 행사추진비 · 공통경비(살림살이) 시트를 선택해 행사 기준에 맞게 자동 필터링합니다.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="toggleExpensesImportPanel()" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-file-excel"></i>
+                <span id="expenses-import-toggle-label">엑셀 가져오기</span>
+              </button>
+              <button type="button" onclick="exportExpensesToCSV()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                <span>CSV 저장</span>
+              </button>
+              <button type="button" id="expenses-save-btn" disabled onclick="saveExpensesData()" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-1">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>지출내역 저장</span>
+              </button>
+              <button type="button" onclick="clearExpensesData()" class="px-2.5 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>초기화</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 필터 기준 안내 -->
+          <div id="expenses-filter-criteria-bar" class="bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 text-[11px] sm:text-xs text-emerald-900 space-y-0.5">
+            <!-- JS 동적 렌더링 -->
+          </div>
+
+          <!-- 엑셀 파일 및 3개 시트 선택 패널 -->
+          <div id="expenses-import-panel" class="bg-slate-50/90 border border-slate-200 rounded-xl p-3 space-y-2.5">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+              <div class="md:col-span-6">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">1. 지출내역 엑셀 파일 선택 (.xlsx / .xls / .csv)</label>
+                <input type="file" id="expenses-excel-file" accept=".xlsx,.xls,.csv" onchange="handleExpensesExcelFile(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 bg-white border border-slate-200 rounded-lg cursor-pointer" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">헤더 행 번호 (0=자동감지)</label>
+                <input type="number" min="0" value="0" id="expenses-header-row-input" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div class="md:col-span-3 text-right">
+                <span id="expenses-file-status-badge" class="text-[11px] font-semibold text-slate-500">파일 미선택</span>
+              </div>
+            </div>
+
+            <div id="expenses-sheet-selectors" class="hidden pt-2 border-t border-slate-200 space-y-2">
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">재료비 시트</label>
+                  <select id="expenses-sheet-materials" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">행사추진비 시트</label>
+                  <select id="expenses-sheet-promotion" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">공통경비(살림살이) 시트</label>
+                  <select id="expenses-sheet-common" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                </div>
+                <div>
+                  <button type="button" onclick="importExpensesFromSelectedSheets()" class="w-full py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-filter"></i>
+                    <span>필터링 가져오기</span>
+                  </button>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500">
+                ※ 재료비·행사추진비는 <strong>본행사 기간 · 행사명 · 행사지역</strong>이 모두 일치하는 행만, 공통경비(살림살이)는 <strong>행사준비 시작일 ~ 행사 종료일</strong> 기간의 행만 자동 추출합니다.
+              </p>
+            </div>
+          </div>
+
+          <!-- 3개 지출 카테고리 요약 KPI 카드 -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2" id="expenses-kpi-cards">
+            <!-- JS 동적 렌더링 -->
+          </div>
+
+          <!-- 카테고리 서브탭 + 금액 열 조정 + 수동 행 추가 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg w-full sm:w-auto">
+              <button type="button" id="exp-cat-btn-materials" onclick="switchExpenseCategory('materials')" class="px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-bold bg-white text-emerald-700 shadow-sm transition whitespace-nowrap">
+                재료비 (<span id="exp-cat-cnt-materials">0</span>)
+              </button>
+              <button type="button" id="exp-cat-btn-promotion" onclick="switchExpenseCategory('promotion')" class="px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
+                행사추진비 (<span id="exp-cat-cnt-promotion">0</span>)
+              </button>
+              <button type="button" id="exp-cat-btn-common" onclick="switchExpenseCategory('common')" class="px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
+                공통경비 (<span id="exp-cat-cnt-common">0</span>)
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div id="expenses-amount-col-wrap" class="hidden flex items-center gap-1 text-xs">
+                <span class="text-[11px] font-bold text-slate-600 whitespace-nowrap">합산 금액 열:</span>
+                <select id="expenses-amount-col-select" onchange="changeExpenseAmountColumn(this.value)" class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none focus:ring-1 focus:ring-emerald-500"></select>
+              </div>
+              <button type="button" onclick="addManualExpenseRow()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-plus"></i>
+                <span>행 추가</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 지출내역 테이블 -->
+          <div id="expenses-table-wrapper" class="border border-slate-200 rounded-xl overflow-x-auto max-h-[60vh] bg-white">
+            <!-- JS 동적 렌더링 -->
+          </div>
         </div>
-        <h3 class="text-sm sm:text-base font-bold text-slate-900">지출내역 관리</h3>
-        <p class="text-xs text-slate-500">행사별 기타 지출 및 비용 내역을 관리하는 페이지입니다. (추후 기능 추가 예정)</p>
       </div>
 
       <!-- TAB 2: 날짜별 할 일 및 인력 배정 -->
@@ -1183,7 +1300,14 @@
       ordersDirty: false,          // 발주내역 미저장 변경 여부
       ordersImportPanelOpen: true, // 엑셀 가져오기 패널 펼침 여부
       ordersIncludePrepDates: false, // 발주내역 날짜열에 준비기간 포함 여부 (기본: 본행사 기간)
-      ordersSearchKeyword: ''      // 발주내역 업체/품목 검색어
+      ordersSearchKeyword: '',     // 발주내역 업체/품목 검색어
+      expensesWorkbook: null,      // 불러온 지출내역 Excel Workbook 객체
+      expensesFileName: '',        // 불러온 지출내역 Excel 파일명
+      expensesDraft: null,         // 현재 편집 중인 지출내역 데이터 ({ materials, promotion, common })
+      expensesDraftEventId: null,  // expensesDraft가 속한 행사 ID
+      expensesDirty: false,        // 지출내역 미저장 변경 여부
+      expensesImportPanelOpen: true, // 지출내역 엑셀 패널 펼침 여부
+      expensesActiveCategory: 'materials' // 'materials' | 'promotion' | 'common'
     };
 
     // 로컬 쓰기 직후 일정 시간 동안은 자기 자신의 onSnapshot을 즉시 반영하도록 표시
@@ -1211,6 +1335,9 @@
           if (infoBtn && !infoBtn.disabled) return true;
         }
         if (state.adminTab === 'orders' && state.ordersDirty) {
+          return true;
+        }
+        if (state.adminTab === 'expenses' && state.expensesDirty) {
           return true;
         }
       } else if (state.mode === 'staff') {
@@ -1886,6 +2013,8 @@
         if (state.screenStep === 'workspace') {
           if (state.mode === 'admin' && state.adminTab === 'settlement') {
             renderSettlementTab();
+          } else if (state.mode === 'admin' && state.adminTab === 'info') {
+            renderComprehensivePnlSection();
           } else if (state.mode === 'staff') {
             renderStaffMyLogs();
           }
@@ -1933,6 +2062,10 @@
       state.ordersDraftEventId = null;
       state.ordersDirty = false;
       state.ordersSearchKeyword = '';
+      state.expensesDraft = null;
+      state.expensesDraftEventId = null;
+      state.expensesDirty = false;
+      state.expensesActiveCategory = 'materials';
       state.pendingSyncRefresh = false;
       updateDeferredSyncBanner();
       state.screenStep = 'workspace';
@@ -1948,17 +2081,12 @@
       state.ordersDraftEventId = null;
       state.ordersDirty = false;
       state.ordersSearchKeyword = '';
+      state.expensesDraft = null;
+      state.expensesDraftEventId = null;
+      state.expensesDirty = false;
+      state.expensesActiveCategory = 'materials';
       state.pendingSyncRefresh = false;
       updateDeferredSyncBanner();
-      state.screenStep = 'workspace';
-      subscribeLogs(eventId);
-      renderApp();
-    };
-
-    window.openEventFromHub = function(eventId) {
-      state.selectedEventId = eventId;
-      state.adminTab = 'info';
-      state.calendarSelectedDate = '';
       state.screenStep = 'workspace';
       subscribeLogs(eventId);
       renderApp();
@@ -2366,6 +2494,8 @@
         renderSettlementTab();
       } else if (state.adminTab === 'orders') {
         renderOrdersTab();
+      } else if (state.adminTab === 'expenses') {
+        renderExpensesTab();
       }
     }
 
@@ -2401,6 +2531,175 @@
       document.getElementById('info-accountHolder').value = ev.accountHolder || '';
       setupDateInputsEnhancement();
       setupEventInfoChangeDetection();
+      renderComprehensivePnlSection();
+    }
+
+    // 종합 손익 계산 (공급가액 = 매출 - 부가세 / 인건비 = 공제전 인건비 + 일비 + 스태프경비 / 순이익률 = 순이익 ÷ 공급가액)
+    function computeComprehensivePnL(ev, logs) {
+      const grossRevenue = calculateEventRevenue(ev);
+      const vat = Math.round(grossRevenue / 11);
+      const supplyRevenue = grossRevenue - vat;
+
+      const settlement = computeSettlementSummary(ev, logs || []);
+      const laborAll = settlement.totalLabor + settlement.totalPerDiem + settlement.totalExpense;
+
+      const useDraft = state.expensesDraft && state.expensesDraftEventId === ev.id && state.expensesDirty;
+      const expSrc = useDraft ? state.expensesDraft : (ev.expensesData || null);
+
+      const materialCost = Number(expSrc?.materials?.totalAmount) || 0;
+      const promoCost = Number(expSrc?.promotion?.totalAmount) || 0;
+      const commonCost = Number(expSrc?.common?.totalAmount) || 0;
+
+      const totalExpenditure = materialCost + laborAll + promoCost + commonCost;
+      const netProfit = supplyRevenue - totalExpenditure;
+      const profitMargin = supplyRevenue > 0 ? (netProfit / supplyRevenue) * 100 : 0;
+
+      return {
+        grossRevenue,
+        vat,
+        supplyRevenue,
+        materialCost,
+        laborAll,
+        laborBreakdown: {
+          baseLabor: settlement.totalLabor,
+          perDiem: settlement.totalPerDiem,
+          staffExpense: settlement.totalExpense
+        },
+        promoCost,
+        commonCost,
+        totalExpenditure,
+        netProfit,
+        profitMargin,
+        counts: {
+          materials: Number(expSrc?.materials?.itemCount) || 0,
+          promotion: Number(expSrc?.promotion?.itemCount) || 0,
+          common: Number(expSrc?.common?.itemCount) || 0
+        }
+      };
+    }
+
+    function renderComprehensivePnlSection() {
+      const container = document.getElementById('admin-comprehensive-pnl');
+      const ev = getCurrentEvent();
+      if (!container || !ev) return;
+
+      const pnl = computeComprehensivePnL(ev, state.workLogs);
+      const isProfit = pnl.netProfit >= 0;
+      const ratioText = (val) => pnl.supplyRevenue > 0 ? `${((val / pnl.supplyRevenue) * 100).toFixed(1)}%` : '-';
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-chart-pie text-blue-600"></i>
+              <span>종합 손익 계산표</span>
+            </h4>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              매출액(공급가액 = 매출 − 부가세) 기준 · 인건비는 공제 전 인건비 + 지방 일비 + 스태프 경비 전체 합산
+            </p>
+          </div>
+          <button type="button" onclick="switchAdminTab('expenses')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold transition flex items-center gap-1">
+            <i class="fa-solid fa-receipt"></i>
+            <span>지출내역 관리</span>
+          </button>
+        </div>
+
+        <!-- 핵심 KPI 카드 4개 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 sm:p-3">
+            <p class="text-[11px] font-semibold text-slate-500">공급가액 (매출 − 부가세)</p>
+            <p class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${formatCurrency(pnl.supplyRevenue)}</p>
+            <p class="text-[10px] text-slate-400 mt-0.5 truncate">총매출 ${formatCurrency(pnl.grossRevenue)} · 부가세 ${formatCurrency(pnl.vat)}</p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 sm:p-3">
+            <p class="text-[11px] font-semibold text-slate-500">총지출 (재료·인건·추진·공통)</p>
+            <p class="text-sm sm:text-base font-extrabold text-rose-700 mt-0.5">${formatCurrency(pnl.totalExpenditure)}</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">공급가액 대비 ${ratioText(pnl.totalExpenditure)}</p>
+          </div>
+          <div class="${isProfit ? 'bg-blue-50 border-blue-200' : 'bg-red-50 border-red-200'} border rounded-xl p-2.5 sm:p-3">
+            <p class="text-[11px] font-semibold ${isProfit ? 'text-blue-700' : 'text-red-700'}">순이익 (공급가액 − 총지출)</p>
+            <p class="text-sm sm:text-base font-extrabold ${isProfit ? 'text-blue-800' : 'text-red-700'} mt-0.5">${formatCurrency(pnl.netProfit)}</p>
+            <p class="text-[10px] ${isProfit ? 'text-blue-600' : 'text-red-500'} mt-0.5">${isProfit ? '흑자 정산' : '적자 주의'}</p>
+          </div>
+          <div class="${isProfit ? 'bg-blue-600 text-white' : 'bg-red-600 text-white'} rounded-xl p-2.5 sm:p-3 shadow-sm">
+            <p class="text-[11px] font-semibold opacity-90">순이익률 (공급가액 기준)</p>
+            <p class="text-base sm:text-xl font-extrabold mt-0.5">${pnl.supplyRevenue > 0 ? pnl.profitMargin.toFixed(1) + '%' : '-'}</p>
+            <p class="text-[10px] opacity-80 mt-0.5">순이익 ÷ 공급가액 × 100</p>
+          </div>
+        </div>
+
+        <!-- 상세 항목별 손익 명세표 -->
+        <div class="border border-slate-200 rounded-xl overflow-x-auto bg-white">
+          <table class="w-full text-left border-collapse min-w-[520px] text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+                <th class="py-2 px-3">구분</th>
+                <th class="py-2 px-3">산출 기준 / 세부 내역</th>
+                <th class="py-2 px-3 text-right">금액</th>
+                <th class="py-2 px-3 text-right">공급가액 대비</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="py-2 px-3 font-bold text-slate-800">매출 (VAT 포함)</td>
+                <td class="py-2 px-3 text-[11px] text-slate-500">기본정보 입력 매출액</td>
+                <td class="py-2 px-3 text-right font-semibold text-slate-800">${formatCurrency(pnl.grossRevenue)}</td>
+                <td class="py-2 px-3 text-right text-slate-400">-</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-bold text-slate-700">부가세 (VAT)</td>
+                <td class="py-2 px-3 text-[11px] text-slate-500">매출액의 10% (매출 ÷ 11)</td>
+                <td class="py-2 px-3 text-right font-semibold text-slate-600">-${formatCurrency(pnl.vat)}</td>
+                <td class="py-2 px-3 text-right text-slate-400">-</td>
+              </tr>
+              <tr class="bg-blue-50/40">
+                <td class="py-2 px-3 font-extrabold text-blue-900">매출액 (공급가액)</td>
+                <td class="py-2 px-3 text-[11px] text-blue-700 font-medium">매출 − 부가세 (손익 계산 기준)</td>
+                <td class="py-2 px-3 text-right font-extrabold text-blue-900">${formatCurrency(pnl.supplyRevenue)}</td>
+                <td class="py-2 px-3 text-right font-bold text-blue-700">${pnl.supplyRevenue > 0 ? '100.0%' : '-'}</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-bold text-slate-800">재료비</td>
+                <td class="py-2 px-3 text-[11px] text-slate-500">지출내역 · 재료비 시트 (${pnl.counts.materials}건)</td>
+                <td class="py-2 px-3 text-right font-semibold text-slate-800">${formatCurrency(pnl.materialCost)}</td>
+                <td class="py-2 px-3 text-right text-slate-600">${ratioText(pnl.materialCost)}</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-bold text-slate-800">인건비</td>
+                <td class="py-2 px-3 text-[11px] text-slate-500">
+                  공제전 ${formatCurrency(pnl.laborBreakdown.baseLabor)} + 일비 ${formatCurrency(pnl.laborBreakdown.perDiem)} + 스태프경비 ${formatCurrency(pnl.laborBreakdown.staffExpense)}
+                </td>
+                <td class="py-2 px-3 text-right font-semibold text-slate-800">${formatCurrency(pnl.laborAll)}</td>
+                <td class="py-2 px-3 text-right text-slate-600">${ratioText(pnl.laborAll)}</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-bold text-slate-800">행사추진비</td>
+                <td class="py-2 px-3 text-[11px] text-slate-500">지출내역 · 행사추진비 시트 (${pnl.counts.promotion}건)</td>
+                <td class="py-2 px-3 text-right font-semibold text-slate-800">${formatCurrency(pnl.promoCost)}</td>
+                <td class="py-2 px-3 text-right text-slate-600">${ratioText(pnl.promoCost)}</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-bold text-slate-800">공통경비 (살림살이)</td>
+                <td class="py-2 px-3 text-[11px] text-slate-500">지출내역 · 준비~행사기간 (${pnl.counts.common}건)</td>
+                <td class="py-2 px-3 text-right font-semibold text-slate-800">${formatCurrency(pnl.commonCost)}</td>
+                <td class="py-2 px-3 text-right text-slate-600">${ratioText(pnl.commonCost)}</td>
+              </tr>
+              <tr class="bg-rose-50/50">
+                <td class="py-2 px-3 font-extrabold text-rose-800">총지출</td>
+                <td class="py-2 px-3 text-[11px] text-rose-700">재료비 + 인건비 + 행사추진비 + 공통경비</td>
+                <td class="py-2 px-3 text-right font-extrabold text-rose-800">${formatCurrency(pnl.totalExpenditure)}</td>
+                <td class="py-2 px-3 text-right font-bold text-rose-700">${ratioText(pnl.totalExpenditure)}</td>
+              </tr>
+              <tr class="${isProfit ? 'bg-blue-50/70' : 'bg-red-50/70'} border-t-2 border-slate-200">
+                <td class="py-2.5 px-3 font-extrabold ${isProfit ? 'text-blue-900' : 'text-red-800'}">순이익 / 순이익률</td>
+                <td class="py-2.5 px-3 text-[11px] ${isProfit ? 'text-blue-700' : 'text-red-700'} font-semibold">공급가액 − 총지출 (공급가액 기준)</td>
+                <td class="py-2.5 px-3 text-right font-extrabold text-sm ${isProfit ? 'text-blue-800' : 'text-red-700'}">${formatCurrency(pnl.netProfit)}</td>
+                <td class="py-2.5 px-3 text-right font-extrabold text-sm ${isProfit ? 'text-blue-800' : 'text-red-700'}">${pnl.supplyRevenue > 0 ? pnl.profitMargin.toFixed(1) + '%' : '-'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function getCurrentEventInfoSnapshot() {
@@ -2510,6 +2809,9 @@
         state.ordersDraft = null;
         state.ordersDraftEventId = null;
         state.ordersDirty = false;
+        state.expensesDraft = null;
+        state.expensesDraftEventId = null;
+        state.expensesDirty = false;
         closeDeleteEventModal();
         state.selectedEventId = null;
         state.screenStep = 'hub';
@@ -4008,6 +4310,823 @@
     };
 
     // =========================================================================
+    // TAB: 지출내역 관리 (재료비 · 행사추진비 · 공통경비 Excel 시트 자동 필터링)
+    // =========================================================================
+    const EXPENSE_CATEGORY_META = {
+      materials: { label: '재료비', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+      promotion: { label: '행사추진비', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+      common: { label: '공통경비(살림살이)', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+    };
+
+    function normalizeCompareText(str) {
+      return String(str ?? '')
+        .replace(/\s+/g, '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function formatIsoDateParts(y, m, d) {
+      const yy = Number(y);
+      const mm = Number(m);
+      const dd = Number(d);
+      if (!Number.isInteger(yy) || !Number.isInteger(mm) || !Number.isInteger(dd)) return '';
+      if (yy < 1900 || yy > 2200 || mm < 1 || mm > 12 || dd < 1 || dd > 31) return '';
+      return `${String(yy).padStart(4, '0')}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    }
+
+    function parseExcelDateRange(rawVal, fmtVal, fallbackYear) {
+      const yrFallback = Number(fallbackYear) || new Date().getFullYear();
+
+      // 1) Date 객체
+      if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+        const iso = formatIsoDateParts(rawVal.getFullYear(), rawVal.getMonth() + 1, rawVal.getDate());
+        return iso ? { start: iso, end: iso } : null;
+      }
+
+      // 2) Excel 숫자 날짜 시리얼 코드
+      if (typeof rawVal === 'number' && rawVal > 25000 && rawVal < 80000 && typeof XLSX !== 'undefined' && XLSX.SSF?.parse_date_code) {
+        const parsed = XLSX.SSF.parse_date_code(rawVal);
+        if (parsed && parsed.y && parsed.m && parsed.d) {
+          const iso = formatIsoDateParts(parsed.y, parsed.m, parsed.d);
+          if (iso) return { start: iso, end: iso };
+        }
+      }
+
+      const candidates = [String(fmtVal ?? '').trim(), String(rawVal ?? '').trim()].filter(Boolean);
+      for (const text of candidates) {
+        const foundDates = [];
+
+        // YYYY-MM-DD / YYYY.MM.DD / YYYY/MM/DD / YYYY년 M월 D일
+        const fullRegex = /(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?/g;
+        let m;
+        while ((m = fullRegex.exec(text)) !== null) {
+          const iso = formatIsoDateParts(m[1], m[2], m[3]);
+          if (iso) foundDates.push(iso);
+        }
+
+        // YYYYMMDD 8자리 숫자 문자열
+        if (foundDates.length === 0) {
+          const compactRegex = /\b(20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\b/g;
+          while ((m = compactRegex.exec(text)) !== null) {
+            const iso = formatIsoDateParts(m[1], m[2], m[3]);
+            if (iso) foundDates.push(iso);
+          }
+        }
+
+        // YY-MM-DD / YY.MM.DD 또는 M/D/YY (SheetJS 기본 미국식 포맷 대응)
+        if (foundDates.length === 0) {
+          const slashRegex = /(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{2,4})/g;
+          while ((m = slashRegex.exec(text)) !== null) {
+            const p1 = Number(m[1]);
+            const p2 = Number(m[2]);
+            const p3 = Number(m[3]);
+            let iso = '';
+            if (p3 >= 1900) {
+              iso = formatIsoDateParts(p3, p1, p2);
+            } else if (p1 >= 20 && p1 <= 50 && p2 <= 12) {
+              // YY-MM-DD 형태 (예: 26-05-15)
+              iso = formatIsoDateParts(2000 + p1, p2, p3);
+            } else if (p3 >= 20 && p3 <= 50) {
+              // M/D/YY 형태 (예: 5/15/26)
+              iso = formatIsoDateParts(2000 + p3, p1, p2);
+            }
+            if (iso) foundDates.push(iso);
+          }
+        }
+
+        // M월 D일 또는 MM.DD / MM-DD (연도 생략 시 행사 시작 연도 적용)
+        if (foundDates.length === 0) {
+          const mdRegex = /(?:^|[^\d])(\d{1,2})\s*(?:월\s*|[.\-\/])\s*(\d{1,2})\s*일?(?:$|[^\d])/g;
+          while ((m = mdRegex.exec(text)) !== null) {
+            const iso = formatIsoDateParts(yrFallback, m[1], m[2]);
+            if (iso) foundDates.push(iso);
+          }
+        }
+
+        if (foundDates.length > 0) {
+          foundDates.sort();
+          return { start: foundDates[0], end: foundDates[foundDates.length - 1] };
+        }
+      }
+
+      return null;
+    }
+
+    function getEventMainPeriod(ev) {
+      const start = ev?.eventStartDate || '';
+      const end = ev?.eventEndDate || start;
+      if (!start) return { start: '', end: '' };
+      return start <= end ? { start, end } : { start: end, end: start };
+    }
+
+    function getEventPrepToEndPeriod(ev) {
+      const dates = [ev?.prepStartDate, ev?.prepEndDate, ev?.eventStartDate, ev?.eventEndDate].filter(Boolean).sort();
+      if (dates.length === 0) return { start: '', end: '' };
+      return { start: dates[0], end: dates[dates.length - 1] };
+    }
+
+    function detectExpenseHeaderRowIndex(fmtMatrix, manualRowNum) {
+      if (manualRowNum && manualRowNum >= 1) {
+        return Math.min(manualRowNum - 1, Math.max(0, fmtMatrix.length - 1));
+      }
+      const keywords = ['일자', '날짜', '행사명', '지역', '장소', '금액', '합계', '품목', '내역', '적요', '거래처', '업체'];
+      const scanLimit = Math.min(10, fmtMatrix.length);
+      let bestIdx = 0;
+      let bestScore = -1;
+      for (let r = 0; r < scanLimit; r++) {
+        const row = fmtMatrix[r] || [];
+        let score = 0;
+        let nonEmpty = 0;
+        row.forEach(cell => {
+          const t = String(cell ?? '').replace(/\s+/g, '').toLowerCase();
+          if (!t) return;
+          nonEmpty++;
+          if (keywords.some(k => t.includes(k))) score += 3;
+        });
+        if (nonEmpty > 0 && score > bestScore) {
+          bestScore = score;
+          bestIdx = r;
+        }
+      }
+      return bestIdx;
+    }
+
+    function detectExpenseColumnMapping(headers) {
+      const norm = headers.map(h => String(h || '').replace(/\s+/g, '').toLowerCase());
+
+      let dateIdx = norm.findIndex(h => h.includes('행사일자') || h.includes('행사일'));
+      if (dateIdx === -1) dateIdx = norm.findIndex(h => h.includes('지출일') || h.includes('사용일') || h.includes('결제일') || h.includes('거래일') || h.includes('구입일'));
+      if (dateIdx === -1) dateIdx = norm.findIndex(h => h.includes('일자') || h.includes('날짜') || h === '일시' || h === 'date');
+
+      let eventNameIdx = norm.findIndex(h => h.includes('행사명') || h.includes('프로젝트명'));
+      if (eventNameIdx === -1) eventNameIdx = norm.findIndex(h => h === '행사' || h.includes('행사내용'));
+
+      let locationIdx = norm.findIndex(h => h.includes('행사지역') || h.includes('행사장소'));
+      if (locationIdx === -1) locationIdx = norm.findIndex(h => h.includes('지역') || h.includes('장소'));
+
+      let amountIdx = norm.findIndex(h => h.includes('지출금액') || h.includes('결제금액') || h.includes('총금액') || h.includes('합계금액') || h.includes('사용금액'));
+      if (amountIdx === -1) amountIdx = norm.findIndex(h => h.includes('금액') || h === '합계' || h === '총액' || h === '비용');
+      if (amountIdx === -1) amountIdx = norm.findIndex(h => h.includes('단가'));
+
+      return { dateIdx, eventNameIdx, locationIdx, amountIdx };
+    }
+
+    function createEmptyExpenseCategory(sheetName = '') {
+      return {
+        sheetName,
+        headers: [],
+        amountColIdx: -1,
+        rows: [],
+        totalAmount: 0,
+        itemCount: 0
+      };
+    }
+
+    function recalcExpenseCategoryTotals(catData) {
+      if (!catData) return;
+      const rows = catData.rows || [];
+      rows.forEach(r => {
+        if (catData.amountColIdx >= 0 && r.cells) {
+          r.amount = parseOrderNumber(r.cells[String(catData.amountColIdx)]);
+        } else {
+          r.amount = Number(r.amount) || 0;
+        }
+      });
+      catData.itemCount = rows.length;
+      catData.totalAmount = rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+    }
+
+    function hydrateExpensesDraftFromEvent(ev) {
+      if (!ev) return null;
+      if (state.expensesDraft && state.expensesDraftEventId === ev.id && state.expensesDirty) {
+        return state.expensesDraft;
+      }
+
+      state.expensesDraftEventId = ev.id;
+      const saved = ev.expensesData;
+      if (!saved) {
+        state.expensesDraft = {
+          fileName: '',
+          materials: createEmptyExpenseCategory(),
+          promotion: createEmptyExpenseCategory(),
+          common: createEmptyExpenseCategory(),
+          updatedAt: null
+        };
+        state.expensesDirty = false;
+        state.expensesImportPanelOpen = true;
+        return state.expensesDraft;
+      }
+
+      const parseCat = (src) => {
+        if (!src) return createEmptyExpenseCategory();
+        let rows = [];
+        try {
+          rows = src.rowsJson ? JSON.parse(src.rowsJson) : [];
+        } catch (e) {
+          rows = [];
+        }
+        const cat = {
+          sheetName: src.sheetName || '',
+          headers: Array.isArray(src.headers) ? [...src.headers] : [],
+          amountColIdx: typeof src.amountColIdx === 'number' ? src.amountColIdx : -1,
+          rows: Array.isArray(rows) ? rows : [],
+          totalAmount: Number(src.totalAmount) || 0,
+          itemCount: Array.isArray(rows) ? rows.length : 0
+        };
+        recalcExpenseCategoryTotals(cat);
+        return cat;
+      };
+
+      state.expensesDraft = {
+        fileName: saved.fileName || '',
+        materials: parseCat(saved.materials),
+        promotion: parseCat(saved.promotion),
+        common: parseCat(saved.common),
+        updatedAt: saved.updatedAt || null
+      };
+      state.expensesDirty = false;
+
+      const totalCount = state.expensesDraft.materials.itemCount + state.expensesDraft.promotion.itemCount + state.expensesDraft.common.itemCount;
+      if (totalCount > 0 && !state.expensesWorkbook) {
+        state.expensesImportPanelOpen = false;
+      }
+      return state.expensesDraft;
+    }
+
+    function filterSheetForExpenseCategory(sheet, sheetName, categoryKey, ev, manualHeaderRow) {
+      const fmtMatrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      const rawMatrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: '' });
+      if (fmtMatrix.length === 0) return createEmptyExpenseCategory(sheetName);
+
+      const headerIdx = detectExpenseHeaderRowIndex(fmtMatrix, manualHeaderRow);
+      const rawHeaderRow = fmtMatrix[headerIdx] || [];
+
+      // 끝쪽 빈 열 제거
+      let lastColIdx = rawHeaderRow.length - 1;
+      while (lastColIdx >= 0 && String(rawHeaderRow[lastColIdx] ?? '').trim() === '') {
+        lastColIdx--;
+      }
+      if (lastColIdx < 0) return createEmptyExpenseCategory(sheetName);
+
+      const headers = [];
+      for (let c = 0; c <= lastColIdx; c++) {
+        const label = String(rawHeaderRow[c] ?? '').trim();
+        headers.push(label || `${colIndexToLetter(c)}열`);
+      }
+
+      const mapping = detectExpenseColumnMapping(headers);
+      const mainPeriod = getEventMainPeriod(ev);
+      const fullPeriod = getEventPrepToEndPeriod(ev);
+      const fallbackYear = (ev.eventStartDate || ev.prepStartDate || '').slice(0, 4);
+      const targetName = normalizeCompareText(ev.eventName);
+      const targetLoc = normalizeCompareText(ev.location);
+
+      const rows = [];
+
+      for (let r = headerIdx + 1; r < fmtMatrix.length; r++) {
+        const fmtRow = fmtMatrix[r] || [];
+        const rawRow = rawMatrix[r] || [];
+
+        let hasAny = false;
+        for (let c = 0; c <= lastColIdx; c++) {
+          if (String(fmtRow[c] ?? '').trim() !== '') {
+            hasAny = true;
+            break;
+          }
+        }
+        if (!hasAny) continue;
+
+        // 날짜 필터링
+        const parsedRange = mapping.dateIdx >= 0
+          ? parseExcelDateRange(rawRow[mapping.dateIdx], fmtRow[mapping.dateIdx], fallbackYear)
+          : null;
+
+        if (categoryKey === 'materials' || categoryKey === 'promotion') {
+          // 본행사 기간(준비기간 미포함) + 행사명 + 행사지역 모두 일치
+          if (!parsedRange || !mainPeriod.start || !mainPeriod.end) continue;
+          const dateInMain = parsedRange.start <= mainPeriod.end && parsedRange.end >= mainPeriod.start;
+          if (!dateInMain) continue;
+
+          if (mapping.eventNameIdx === -1 || mapping.locationIdx === -1) continue;
+          const rowEventName = normalizeCompareText(fmtRow[mapping.eventNameIdx]);
+          const rowLocation = normalizeCompareText(fmtRow[mapping.locationIdx]);
+          if (rowEventName !== targetName || rowLocation !== targetLoc) continue;
+        } else {
+          // 공통경비(살림살이): 행사준비기간 시작 ~ 행사 종료일
+          if (!parsedRange || !fullPeriod.start || !fullPeriod.end) continue;
+          const dateInFull = parsedRange.start <= fullPeriod.end && parsedRange.end >= fullPeriod.start;
+          if (!dateInFull) continue;
+        }
+
+        const cells = {};
+        for (let c = 0; c <= lastColIdx; c++) {
+          let cellDisplay = String(fmtRow[c] ?? '').trim();
+          // 날짜 열은 YYYY-MM-DD 형태로 깔끔하게 정규화 표시
+          if (c === mapping.dateIdx && parsedRange) {
+            cellDisplay = parsedRange.start === parsedRange.end
+              ? parsedRange.start
+              : `${parsedRange.start} ~ ${parsedRange.end}`;
+          }
+          cells[String(c)] = cellDisplay;
+        }
+
+        const amountVal = mapping.amountIdx >= 0
+          ? parseOrderNumber(rawRow[mapping.amountIdx] !== '' ? rawRow[mapping.amountIdx] : fmtRow[mapping.amountIdx])
+          : 0;
+
+        if (mapping.amountIdx >= 0 && amountVal > 0) {
+          cells[String(mapping.amountIdx)] = formatOrderNumber(amountVal);
+        }
+
+        rows.push({
+          id: `exp_${categoryKey}_${Date.now()}_${r}_${Math.random().toString(36).slice(2, 6)}`,
+          cells,
+          amount: amountVal
+        });
+      }
+
+      const result = {
+        sheetName,
+        headers,
+        amountColIdx: mapping.amountIdx,
+        rows,
+        totalAmount: 0,
+        itemCount: rows.length
+      };
+      recalcExpenseCategoryTotals(result);
+      return result;
+    }
+
+    window.toggleExpensesImportPanel = function() {
+      state.expensesImportPanelOpen = !state.expensesImportPanelOpen;
+      const panel = document.getElementById('expenses-import-panel');
+      const label = document.getElementById('expenses-import-toggle-label');
+      if (panel) {
+        if (state.expensesImportPanelOpen) panel.classList.remove('hidden');
+        else panel.classList.add('hidden');
+      }
+      if (label) {
+        label.textContent = state.expensesImportPanelOpen ? '엑셀 패널 숨기기' : '엑셀 가져오기';
+      }
+    };
+
+    window.handleExpensesExcelFile = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showToast('엑셀 라이브러리(SheetJS)를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+            showToast('엑셀 파일에 시트가 없습니다.', 'warning');
+            return;
+          }
+
+          state.expensesWorkbook = workbook;
+          state.expensesFileName = file.name;
+
+          const names = workbook.SheetNames;
+          const baseOpts = `<option value="">-- 선택 안 함 --</option>` +
+            names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+
+          const matSel = document.getElementById('expenses-sheet-materials');
+          const proSel = document.getElementById('expenses-sheet-promotion');
+          const comSel = document.getElementById('expenses-sheet-common');
+          if (matSel) matSel.innerHTML = baseOpts;
+          if (proSel) proSel.innerHTML = baseOpts;
+          if (comSel) comSel.innerHTML = baseOpts;
+
+          // 시트명 키워드로 자동 매칭 선택
+          const findSheet = (keywords) => names.find(n => keywords.some(k => n.replace(/\s+/g, '').includes(k))) || '';
+          const autoMat = findSheet(['재료비', '재료']);
+          const autoPro = findSheet(['행사추진비', '추진비', '행사추진']);
+          const autoCom = findSheet(['공통경비', '살림살이', '공통', '살림']);
+
+          if (matSel && autoMat) matSel.value = autoMat;
+          if (proSel && autoPro) proSel.value = autoPro;
+          if (comSel && autoCom) comSel.value = autoCom;
+
+          const statusBadge = document.getElementById('expenses-file-status-badge');
+          if (statusBadge) statusBadge.textContent = `${file.name} (시트 ${names.length}개)`;
+          document.getElementById('expenses-sheet-selectors')?.classList.remove('hidden');
+
+          showToast(`[${file.name}] 시트를 불러왔습니다. 각 항목의 시트를 확인하고 [필터링 가져오기]를 눌러주세요.`);
+        } catch (err) {
+          console.error('지출내역 Excel 읽기 오류:', err);
+          showToast('지출내역 엑셀 파일을 읽는 중 오류가 발생했습니다.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    };
+
+    window.importExpensesFromSelectedSheets = function() {
+      const ev = getCurrentEvent();
+      if (!ev || !state.expensesWorkbook) {
+        showToast('먼저 지출내역 엑셀 파일을 선택해 주세요.', 'warning');
+        return;
+      }
+
+      const matSheetName = document.getElementById('expenses-sheet-materials')?.value || '';
+      const proSheetName = document.getElementById('expenses-sheet-promotion')?.value || '';
+      const comSheetName = document.getElementById('expenses-sheet-common')?.value || '';
+      const manualHeaderRow = Math.max(0, parseInt(document.getElementById('expenses-header-row-input')?.value || '0', 10));
+
+      if (!matSheetName && !proSheetName && !comSheetName) {
+        showToast('최소 1개 이상의 시트를 선택해 주세요.', 'warning');
+        return;
+      }
+
+      const prevDraft = hydrateExpensesDraftFromEvent(ev);
+      const nextDraft = {
+        fileName: state.expensesFileName || prevDraft.fileName || '',
+        materials: matSheetName
+          ? filterSheetForExpenseCategory(state.expensesWorkbook.Sheets[matSheetName], matSheetName, 'materials', ev, manualHeaderRow)
+          : prevDraft.materials,
+        promotion: proSheetName
+          ? filterSheetForExpenseCategory(state.expensesWorkbook.Sheets[proSheetName], proSheetName, 'promotion', ev, manualHeaderRow)
+          : prevDraft.promotion,
+        common: comSheetName
+          ? filterSheetForExpenseCategory(state.expensesWorkbook.Sheets[comSheetName], comSheetName, 'common', ev, manualHeaderRow)
+          : prevDraft.common,
+        updatedAt: Date.now()
+      };
+
+      state.expensesDraft = nextDraft;
+      state.expensesDraftEventId = ev.id;
+      state.expensesDirty = true;
+      state.expensesImportPanelOpen = false;
+
+      renderExpensesTab();
+      showToast(
+        `필터링 완료 — 재료비 ${nextDraft.materials.itemCount}건 · 행사추진비 ${nextDraft.promotion.itemCount}건 · 공통경비 ${nextDraft.common.itemCount}건 ([지출내역 저장]을 눌러 저장하세요)`
+      );
+    };
+
+    window.switchExpenseCategory = function(catKey) {
+      state.expensesActiveCategory = catKey;
+      renderExpensesTab();
+    };
+
+    window.changeExpenseAmountColumn = function(colIdxStr) {
+      if (!state.expensesDraft) return;
+      const cat = state.expensesDraft[state.expensesActiveCategory];
+      if (!cat) return;
+      cat.amountColIdx = Number(colIdxStr);
+      recalcExpenseCategoryTotals(cat);
+      state.expensesDirty = true;
+      renderExpensesTab();
+    };
+
+    window.handleExpenseCellChange = function(catKey, rowId, colIdx, value) {
+      if (!state.expensesDraft) return;
+      const cat = state.expensesDraft[catKey];
+      if (!cat) return;
+      const row = cat.rows.find(r => r.id === rowId);
+      if (!row) return;
+
+      row.cells[String(colIdx)] = value;
+      if (colIdx === cat.amountColIdx) {
+        row.amount = parseOrderNumber(value);
+        recalcExpenseCategoryTotals(cat);
+        updateExpensesKpiAndButtonsUI();
+      }
+      state.expensesDirty = true;
+      updateExpensesKpiAndButtonsUI();
+    };
+
+    window.addManualExpenseRow = function() {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+      const draft = hydrateExpensesDraftFromEvent(ev);
+      const catKey = state.expensesActiveCategory;
+      const cat = draft[catKey];
+
+      if (!cat.headers || cat.headers.length === 0) {
+        cat.headers = catKey === 'common'
+          ? ['일자', '항목', '내역', '금액', '비고']
+          : ['행사일자', '행사명', '행사지역', '내역', '금액', '비고'];
+        cat.amountColIdx = cat.headers.indexOf('금액');
+      }
+
+      const cells = {};
+      cat.headers.forEach((_, idx) => { cells[String(idx)] = ''; });
+      const mapping = detectExpenseColumnMapping(cat.headers);
+      if (mapping.dateIdx >= 0) cells[String(mapping.dateIdx)] = ev.eventStartDate || '';
+      if (catKey !== 'common') {
+        if (mapping.eventNameIdx >= 0) cells[String(mapping.eventNameIdx)] = ev.eventName || '';
+        if (mapping.locationIdx >= 0) cells[String(mapping.locationIdx)] = ev.location || '';
+      }
+
+      cat.rows.push({
+        id: `exp_manual_${catKey}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        cells,
+        amount: 0
+      });
+      recalcExpenseCategoryTotals(cat);
+      state.expensesDirty = true;
+      renderExpensesTab();
+    };
+
+    window.deleteExpenseRow = function(catKey, rowId) {
+      if (!state.expensesDraft) return;
+      const cat = state.expensesDraft[catKey];
+      if (!cat) return;
+      cat.rows = cat.rows.filter(r => r.id !== rowId);
+      recalcExpenseCategoryTotals(cat);
+      state.expensesDirty = true;
+      renderExpensesTab();
+    };
+
+    function updateExpensesKpiAndButtonsUI() {
+      const draft = state.expensesDraft;
+      const saveBtn = document.getElementById('expenses-save-btn');
+      const dirtyBadge = document.getElementById('expenses-dirty-badge');
+      if (saveBtn) saveBtn.disabled = !state.expensesDirty || !draft;
+      if (dirtyBadge) {
+        if (state.expensesDirty) dirtyBadge.classList.remove('hidden');
+        else dirtyBadge.classList.add('hidden');
+      }
+
+      const matAmt = Number(draft?.materials?.totalAmount) || 0;
+      const proAmt = Number(draft?.promotion?.totalAmount) || 0;
+      const comAmt = Number(draft?.common?.totalAmount) || 0;
+      const totalExpAmt = matAmt + proAmt + comAmt;
+
+      const matCnt = Number(draft?.materials?.itemCount) || 0;
+      const proCnt = Number(draft?.promotion?.itemCount) || 0;
+      const comCnt = Number(draft?.common?.itemCount) || 0;
+
+      const cntMatEl = document.getElementById('exp-cat-cnt-materials');
+      const cntProEl = document.getElementById('exp-cat-cnt-promotion');
+      const cntComEl = document.getElementById('exp-cat-cnt-common');
+      if (cntMatEl) cntMatEl.textContent = matCnt;
+      if (cntProEl) cntProEl.textContent = proCnt;
+      if (cntComEl) cntComEl.textContent = comCnt;
+
+      const kpiEl = document.getElementById('expenses-kpi-cards');
+      if (kpiEl) {
+        kpiEl.innerHTML = `
+          <button type="button" onclick="switchExpenseCategory('materials')" class="text-left bg-white border ${state.expensesActiveCategory === 'materials' ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-200'} rounded-xl p-2.5 sm:p-3 transition">
+            <p class="text-[11px] font-semibold text-slate-500">재료비 (${matCnt}건)</p>
+            <p class="text-sm sm:text-base font-extrabold text-amber-800 mt-0.5">${formatCurrency(matAmt)}</p>
+            <p class="text-[10px] text-slate-400 truncate mt-0.5">${draft?.materials?.sheetName ? `시트: ${escapeHtml(draft.materials.sheetName)}` : '시트 미지정'}</p>
+          </button>
+          <button type="button" onclick="switchExpenseCategory('promotion')" class="text-left bg-white border ${state.expensesActiveCategory === 'promotion' ? 'border-indigo-500 ring-1 ring-indigo-500' : 'border-slate-200'} rounded-xl p-2.5 sm:p-3 transition">
+            <p class="text-[11px] font-semibold text-slate-500">행사추진비 (${proCnt}건)</p>
+            <p class="text-sm sm:text-base font-extrabold text-indigo-800 mt-0.5">${formatCurrency(proAmt)}</p>
+            <p class="text-[10px] text-slate-400 truncate mt-0.5">${draft?.promotion?.sheetName ? `시트: ${escapeHtml(draft.promotion.sheetName)}` : '시트 미지정'}</p>
+          </button>
+          <button type="button" onclick="switchExpenseCategory('common')" class="text-left bg-white border ${state.expensesActiveCategory === 'common' ? 'border-emerald-500 ring-1 ring-emerald-500' : 'border-slate-200'} rounded-xl p-2.5 sm:p-3 transition">
+            <p class="text-[11px] font-semibold text-slate-500">공통경비 · 살림살이 (${comCnt}건)</p>
+            <p class="text-sm sm:text-base font-extrabold text-emerald-800 mt-0.5">${formatCurrency(comAmt)}</p>
+            <p class="text-[10px] text-slate-400 truncate mt-0.5">${draft?.common?.sheetName ? `시트: ${escapeHtml(draft.common.sheetName)}` : '시트 미지정'}</p>
+          </button>
+          <div class="bg-slate-800 text-white rounded-xl p-2.5 sm:p-3 shadow-sm">
+            <p class="text-[11px] font-semibold text-slate-300">지출내역 소계 (인건비 제외)</p>
+            <p class="text-sm sm:text-base font-extrabold mt-0.5">${formatCurrency(totalExpAmt)}</p>
+            <p class="text-[10px] text-slate-300 mt-0.5">총 ${matCnt + proCnt + comCnt}건 · 기본정보 손익표 연동</p>
+          </div>
+        `;
+      }
+
+      const footAmtEl = document.getElementById('exp-table-foot-amt');
+      if (footAmtEl && draft) {
+        const activeCat = draft[state.expensesActiveCategory];
+        footAmtEl.textContent = formatCurrency(activeCat?.totalAmount || 0);
+      }
+    }
+
+    function renderExpensesTab() {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+
+      const draft = hydrateExpensesDraftFromEvent(ev);
+      const mainPeriod = getEventMainPeriod(ev);
+      const fullPeriod = getEventPrepToEndPeriod(ev);
+
+      const criteriaBar = document.getElementById('expenses-filter-criteria-bar');
+      if (criteriaBar) {
+        criteriaBar.innerHTML = `
+          <div><i class="fa-solid fa-filter text-emerald-600 mr-1"></i><strong>재료비 · 행사추진비 기준:</strong> 본행사 기간(<span class="font-bold underline">${mainPeriod.start || '-'} ~ ${mainPeriod.end || '-'}</span>, 준비기간 미포함) · 행사명(<span class="font-bold">${escapeHtml(ev.eventName || '-')}</span>) · 행사지역(<span class="font-bold">${escapeHtml(ev.location || '-')}</span>)</div>
+          <div><i class="fa-solid fa-calendar-range text-emerald-600 mr-1"></i><strong>공통경비(살림살이) 기준:</strong> 행사준비 시작일 ~ 행사 종료일(<span class="font-bold underline">${fullPeriod.start || '-'} ~ ${fullPeriod.end || '-'}</span>)</div>
+        `;
+      }
+
+      const panel = document.getElementById('expenses-import-panel');
+      const label = document.getElementById('expenses-import-toggle-label');
+      if (panel) {
+        if (state.expensesImportPanelOpen) panel.classList.remove('hidden');
+        else panel.classList.add('hidden');
+      }
+      if (label) {
+        label.textContent = state.expensesImportPanelOpen ? '엑셀 패널 숨기기' : '엑셀 가져오기';
+      }
+
+      const metaEl = document.getElementById('expenses-meta-summary');
+      if (metaEl) {
+        metaEl.textContent = draft.fileName
+          ? `불러온 파일: ${draft.fileName} (재료비: ${draft.materials.sheetName || '-'} / 행사추진비: ${draft.promotion.sheetName || '-'} / 공통경비: ${draft.common.sheetName || '-'})`
+          : '단일 엑셀 파일에서 재료비 · 행사추진비 · 공통경비(살림살이) 시트를 선택해 행사 기준에 맞게 자동 필터링합니다.';
+      }
+
+      ['materials', 'promotion', 'common'].forEach(k => {
+        const btn = document.getElementById(`exp-cat-btn-${k}`);
+        if (!btn) return;
+        if (k === state.expensesActiveCategory) {
+          btn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-bold bg-white text-emerald-700 shadow-sm transition whitespace-nowrap';
+        } else {
+          btn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition whitespace-nowrap';
+        }
+      });
+
+      updateExpensesKpiAndButtonsUI();
+
+      const activeKey = state.expensesActiveCategory;
+      const cat = draft[activeKey];
+      const amountColWrap = document.getElementById('expenses-amount-col-wrap');
+      const amountColSelect = document.getElementById('expenses-amount-col-select');
+      const wrapper = document.getElementById('expenses-table-wrapper');
+
+      if (!cat || !cat.headers || cat.headers.length === 0) {
+        amountColWrap?.classList.add('hidden');
+        if (wrapper) {
+          wrapper.innerHTML = `
+            <div class="p-8 text-center space-y-1.5">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base mx-auto">
+                <i class="fa-solid fa-file-excel"></i>
+              </div>
+              <p class="text-xs sm:text-sm font-bold text-slate-700">${EXPENSE_CATEGORY_META[activeKey].label} 내역이 없습니다.</p>
+              <p class="text-[11px] text-slate-500">상단에서 엑셀 파일과 시트를 선택해 <strong>[필터링 가져오기]</strong>를 누르거나 <strong>[행 추가]</strong>로 직접 입력하세요.</p>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      if (amountColWrap && amountColSelect) {
+        amountColWrap.classList.remove('hidden');
+        amountColSelect.innerHTML = `<option value="-1">선택 안 함</option>` +
+          cat.headers.map((h, idx) => `<option value="${idx}" ${cat.amountColIdx === idx ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('');
+      }
+
+      const headersHtml = cat.headers.map((h, idx) => {
+        const isAmt = idx === cat.amountColIdx;
+        return `<th class="py-2 px-2.5 border-b border-r border-slate-200 whitespace-nowrap ${isAmt ? 'text-right bg-emerald-50 text-emerald-800' : 'text-left bg-slate-50 text-slate-600'}">${escapeHtml(h)}</th>`;
+      }).join('');
+
+      const rowsHtml = cat.rows.length === 0
+        ? `<tr><td colspan="${cat.headers.length + 1}" class="py-8 text-center text-xs text-slate-400">필터링 조건에 일치하는 ${EXPENSE_CATEGORY_META[activeKey].label} 데이터가 없습니다.</td></tr>`
+        : cat.rows.map(r => {
+            const cellsHtml = cat.headers.map((_, idx) => {
+              const isAmt = idx === cat.amountColIdx;
+              const val = r.cells[String(idx)] ?? '';
+              return `
+                <td class="py-1 px-2 border-b border-r border-slate-100 whitespace-nowrap ${isAmt ? 'bg-emerald-50/20 text-right' : ''}">
+                  <input type="text" value="${escapeHtml(val)}" oninput="handleExpenseCellChange('${activeKey}', '${r.id}', ${idx}, this.value)" class="min-w-[82px] w-full px-1.5 py-1 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-emerald-400 rounded text-xs ${isAmt ? 'font-bold text-right text-emerald-800' : 'text-slate-700'} outline-none" />
+                </td>
+              `;
+            }).join('');
+            return `
+              <tr class="hover:bg-slate-50/60 transition">
+                ${cellsHtml}
+                <td class="py-1 px-2 border-b border-slate-100 text-center whitespace-nowrap">
+                  <button type="button" onclick="deleteExpenseRow('${activeKey}', '${r.id}')" title="행 삭제" class="text-slate-400 hover:text-red-500 p-1">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+      const footerCellsHtml = cat.headers.map((_, idx) => {
+        if (idx === 0) {
+          return `<td class="py-2 px-2.5 border-t-2 border-r border-slate-200 font-extrabold text-slate-900 whitespace-nowrap">합계 (${cat.rows.length}건)</td>`;
+        }
+        if (idx === cat.amountColIdx) {
+          return `<td id="exp-table-foot-amt" class="py-2 px-2.5 border-t-2 border-r border-slate-200 text-right font-extrabold text-emerald-800 whitespace-nowrap">${formatCurrency(cat.totalAmount)}</td>`;
+        }
+        return `<td class="py-2 px-2.5 border-t-2 border-r border-slate-200"></td>`;
+      }).join('');
+
+      wrapper.innerHTML = `
+        <table class="w-max min-w-full border-separate border-spacing-0 text-xs">
+          <thead class="sticky top-0 z-10">
+            <tr class="text-[11px] font-bold">
+              ${headersHtml}
+              <th class="py-2 px-2.5 border-b border-slate-200 bg-slate-50 text-slate-600 text-center whitespace-nowrap">관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+          <tfoot class="sticky bottom-0 z-10 bg-slate-50">
+            <tr>
+              ${footerCellsHtml}
+              <td class="py-2 px-2 border-t-2 border-slate-200 bg-slate-50"></td>
+            </tr>
+          </tfoot>
+        </table>
+      `;
+    }
+
+    window.saveExpensesData = async function() {
+      const ev = getCurrentEvent();
+      if (!ev || !currentUser || !state.expensesDraft) return;
+
+      const serializeCat = (cat) => {
+        recalcExpenseCategoryTotals(cat);
+        return {
+          sheetName: cat.sheetName || '',
+          headers: cat.headers || [],
+          amountColIdx: typeof cat.amountColIdx === 'number' ? cat.amountColIdx : -1,
+          rowsJson: JSON.stringify(cat.rows || []),
+          totalAmount: Number(cat.totalAmount) || 0,
+          itemCount: (cat.rows || []).length
+        };
+      };
+
+      const expensesData = {
+        fileName: state.expensesDraft.fileName || '',
+        materials: serializeCat(state.expensesDraft.materials),
+        promotion: serializeCat(state.expensesDraft.promotion),
+        common: serializeCat(state.expensesDraft.common),
+        updatedAt: Date.now()
+      };
+
+      try {
+        markLocalWrite();
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { expensesData });
+        state.expensesDirty = false;
+        updateExpensesKpiAndButtonsUI();
+        const totalAll = expensesData.materials.totalAmount + expensesData.promotion.totalAmount + expensesData.common.totalAmount;
+        showToast(`지출내역(총 ${formatCurrency(totalAll)})이 저장되었으며 기본정보 종합 손익표에 반영되었습니다.`);
+      } catch (err) {
+        console.error('지출내역 저장 오류:', err);
+        showToast('지출내역 저장 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    window.clearExpensesData = async function() {
+      const ev = getCurrentEvent();
+      if (!ev || !currentUser) return;
+      if (!ev.expensesData && !state.expensesDirty) {
+        showToast('초기화할 지출내역이 없습니다.', 'warning');
+        return;
+      }
+
+      try {
+        markLocalWrite();
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { expensesData: null });
+        state.expensesDraft = {
+          fileName: '',
+          materials: createEmptyExpenseCategory(),
+          promotion: createEmptyExpenseCategory(),
+          common: createEmptyExpenseCategory(),
+          updatedAt: null
+        };
+        state.expensesDirty = false;
+        state.expensesImportPanelOpen = true;
+        renderExpensesTab();
+        showToast('지출내역이 초기화되었습니다.');
+      } catch (err) {
+        console.error(err);
+        showToast('지출내역 초기화 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    window.exportExpensesToCSV = function() {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+      const draft = hydrateExpensesDraftFromEvent(ev);
+      const rows = [];
+
+      ['materials', 'promotion', 'common'].forEach(catKey => {
+        const cat = draft[catKey];
+        const meta = EXPENSE_CATEGORY_META[catKey];
+        rows.push([`[${meta.label}] 시트: ${cat.sheetName || '-'} / 건수: ${cat.itemCount}건 / 합계: ${cat.totalAmount}원`].map(escapeCsvField).join(','));
+        if (cat.headers.length > 0) {
+          rows.push(cat.headers.map(escapeCsvField).join(','));
+          cat.rows.forEach(r => {
+            rows.push(cat.headers.map((_, idx) => r.cells[String(idx)] ?? '').map(escapeCsvField).join(','));
+          });
+        }
+        rows.push('');
+      });
+
+      const safeName = (ev.eventName || '지출내역').replace(/[\\/:*?"<>|]/g, '_');
+      const todayStr = new Date().toISOString().slice(0, 10);
+      downloadCsvRows(rows, `${safeName}_지출내역_${todayStr}.csv`);
+      showToast('지출내역이 CSV 파일로 저장되었습니다.');
+    };
+
+    // =========================================================================
     // TAB 3: 정산 및 개인결재 대시보드 + CSV 저장
     // =========================================================================
     function computeSettlementSummary(ev, logs) {
@@ -4335,6 +5454,23 @@
           l.memo || ''
         ].map(escapeCsvField).join(','));
       });
+      rows.push('');
+
+      const pnl = computeComprehensivePnL(ev, logs);
+      rows.push(['[5. 종합 손익 계산표]'].map(escapeCsvField).join(','));
+      rows.push(['매출(VAT포함)', '부가세(10%)', '공급가액(매출-부가세)', '재료비', '인건비(공제전+일비+경비)', '행사추진비', '공통경비(살림살이)', '총지출', '순이익', '순이익률(공급가액기준)'].map(escapeCsvField).join(','));
+      rows.push([
+        pnl.grossRevenue,
+        pnl.vat,
+        pnl.supplyRevenue,
+        pnl.materialCost,
+        pnl.laborAll,
+        pnl.promoCost,
+        pnl.commonCost,
+        pnl.totalExpenditure,
+        pnl.netProfit,
+        pnl.supplyRevenue > 0 ? `${pnl.profitMargin.toFixed(1)}%` : '-'
+      ].map(escapeCsvField).join(','));
 
       return rows;
     }
@@ -5628,6 +6764,10 @@
         state.ordersDraftEventId = null;
         state.ordersDirty = false;
         state.ordersSearchKeyword = '';
+        state.expensesDraft = null;
+        state.expensesDraftEventId = null;
+        state.expensesDirty = false;
+        state.expensesActiveCategory = 'materials';
         state.screenStep = 'workspace';
         subscribeLogs(docRef.id);
         closeNewEventModal();
