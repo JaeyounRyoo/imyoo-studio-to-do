@@ -832,23 +832,44 @@
               범위를 선택하면 헤더 열 미리보기가 표시됩니다.
             </div>
             <p class="text-[11px] text-slate-500 leading-relaxed">
-              ※ 빈 행은 자동 삭제되며, 업체·품목·단가·수량·총금액 외의 모든 열도 원본 그대로 가져옵니다. 단가만 기록된 행은 총 수량에 <strong>1</strong>이 자동 입력됩니다.
+              ※ 빈 행은 자동 삭제되며, 업체·품목·단가·수량·총금액 외의 모든 열도 원본 그대로 가져옵니다. 단가만 기록된 행은 총 수량에 <strong>1</strong>이 자동 입력되며, 날짜 열은 아래에서 <strong>선택한 날짜만</strong> 삽입됩니다.
             </p>
           </div>
         </div>
 
-        <!-- 테이블 검색 및 날짜 옵션 -->
+        <!-- 테이블 검색 -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="relative flex-1 min-w-[180px] max-w-xs">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input type="text" id="orders-search-input" oninput="handleOrdersSearch(this.value)" placeholder="업체 또는 품목 검색..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <div class="flex flex-wrap items-center gap-3 text-xs">
-            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-semibold text-slate-700">
-              <input type="checkbox" id="orders-include-prep-dates" onchange="toggleOrdersIncludePrepDates(this.checked)" class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-              <span>행사준비기간 날짜도 표시</span>
-            </label>
-            <span class="text-[11px] text-slate-400 hidden sm:inline">업체·품목 고정 · 나머지 열 가로 스크롤</span>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">업체·품목 고정 · 나머지 열 가로 스크롤</span>
+        </div>
+
+        <!-- 삽입할 날짜 열 선택 바 -->
+        <div id="orders-date-selector-panel" class="bg-emerald-50/50 border border-emerald-200 rounded-xl p-2.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1">
+                <i class="fa-solid fa-calendar-plus text-emerald-600"></i>
+                <span>삽입할 날짜 열 선택</span>
+              </span>
+              <span id="orders-selected-dates-count" class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[10px] font-bold text-emerald-700">0일 선택됨</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex items-center gap-1">
+                <input type="date" id="orders-custom-date-input" max="9999-12-31" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomOrderDateColumn();}" class="px-2 py-1 bg-white border border-emerald-300 rounded-lg text-[11px] font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="button" onclick="addCustomOrderDateColumn()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition whitespace-nowrap">
+                  <i class="fa-solid fa-plus mr-0.5"></i>날짜 열 추가
+                </button>
+              </div>
+              <button type="button" id="orders-clear-dates-btn" disabled onclick="clearSelectedOrderDates()" class="px-2 py-1 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-600 border border-slate-200 text-[11px] font-bold rounded-lg transition whitespace-nowrap">
+                선택 해제
+              </button>
+            </div>
+          </div>
+          <div id="orders-date-selector-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+            <!-- JS 동적 렌더링 -->
           </div>
         </div>
 
@@ -1376,7 +1397,7 @@
       ordersDraftEventId: null,
       ordersDirty: false,
       ordersImportPanelOpen: true,
-      ordersIncludePrepDates: false,
+      ordersSelectedDates: [],
       ordersSearchKeyword: '',
 
       // 지출내역 상태
@@ -1503,6 +1524,17 @@
       return n.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
     }
     window.formatOrderNumber = formatOrderNumber;
+
+    // 업체단가~총수량 사이 수량 입력칸 포커스 해제 시 천단위 포맷 정리
+    window.formatOrderQtyInputBlur = function(inputEl) {
+      if (!inputEl) return;
+      const trimmed = inputEl.value.trim();
+      if (trimmed === '') {
+        inputEl.value = '';
+      } else if (isEnteredQtyValue(trimmed)) {
+        inputEl.value = formatOrderNumber(parseOrderNumber(trimmed));
+      }
+    };
 
     function colIndexToLetter(index) {
       let n = index;
@@ -1985,11 +2017,26 @@
         });
     }
 
-    function getOrderDisplayDates(ev, includePrepDates) {
-      const all = getAllEventDates(ev);
-      if (includePrepDates) return all;
-      const mainOnly = all.filter(d => d.phase.includes('본행사'));
-      return mainOnly.length > 0 ? mainOnly : all;
+    function getSelectedOrderDisplayDates(ev) {
+      const rawDates = (ev && state.ordersDraft && state.ordersDraftEventId === ev.id && Array.isArray(state.ordersDraft.selectedDates))
+        ? state.ordersDraft.selectedDates
+        : (Array.isArray(state.ordersSelectedDates) ? state.ordersSelectedDates : []);
+      const uniqueSorted = Array.from(
+        new Set(rawDates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+      ).sort();
+      const evDateMap = new Map(getAllEventDates(ev).map(d => [d.date, d]));
+      const daysOfWeek = ['일', '월', '화', '수', '목', '금', '토'];
+
+      return uniqueSorted.map(iso => {
+        if (evDateMap.has(iso)) return evDateMap.get(iso);
+        const dt = new Date(iso + 'T00:00:00');
+        const dow = isNaN(dt.getTime()) ? '' : daysOfWeek[dt.getDay()];
+        return {
+          date: iso,
+          phase: '직접선택',
+          label: dow ? `${iso} (${dow})` : iso
+        };
+      });
     }
 
     function getEventDateWindow(ev, includePrep) {
@@ -2247,12 +2294,14 @@
       state.ordersWorkbook = null;
       state.ordersFileName = '';
       state.ordersSearchKeyword = '';
-      state.ordersIncludePrepDates = false;
+      state.ordersSelectedDates = [];
       state.ordersImportPanelOpen = true;
       const oFile = document.getElementById('orders-excel-file');
       if (oFile) oFile.value = '';
       const oSearch = document.getElementById('orders-search-input');
       if (oSearch) oSearch.value = '';
+      const oCustomDate = document.getElementById('orders-custom-date-input');
+      if (oCustomDate) oCustomDate.value = '';
       const oSheet = document.getElementById('orders-sheet-select');
       if (oSheet) { oSheet.innerHTML = '<option value="">파일을 먼저 선택하세요</option>'; oSheet.disabled = true; }
       const oDim = document.getElementById('orders-sheet-dim-badge');
@@ -3757,6 +3806,9 @@
       const saved = ev.ordersData;
       if (!saved || !saved.headers) {
         state.ordersDraft = null;
+        if (state.ordersDraftEventId !== ev.id) {
+          state.ordersSelectedDates = [];
+        }
         state.ordersDraftEventId = ev.id;
         state.ordersDirty = false;
         return null;
@@ -3774,12 +3826,33 @@
           totalAmountIdx: detected.totalAmountIdx >= 0 ? detected.totalAmountIdx : (saved.mapping?.totalAmountIdx ?? -1)
         };
         safeRows.forEach(r => recalculateOrderRow(r, mapping, saved.headers));
+
+        let selectedDates = [];
+        if (Array.isArray(saved.selectedDates)) {
+          selectedDates = Array.from(
+            new Set(saved.selectedDates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))
+          ).sort();
+        } else {
+          // 기존 저장 데이터 호환: 수량이 입력된 날짜만 자동 복원
+          const legacyDateSet = new Set();
+          safeRows.forEach(r => {
+            Object.entries(r.dailyQty || {}).forEach(([dKey, val]) => {
+              if (/^\d{4}-\d{2}-\d{2}$/.test(dKey) && isEnteredQtyValue(val)) {
+                legacyDateSet.add(dKey);
+              }
+            });
+          });
+          selectedDates = Array.from(legacyDateSet).sort();
+        }
+
+        state.ordersSelectedDates = selectedDates;
         state.ordersDraft = {
           fileName: saved.fileName || '',
           sheetName: saved.sheetName || '',
           rangeLabel: saved.rangeLabel || '',
           headers: saved.headers || [],
           mapping,
+          selectedDates: [...selectedDates],
           rows: safeRows,
           updatedAt: saved.updatedAt || null
         };
@@ -3789,6 +3862,7 @@
       } catch (err) {
         console.error('발주내역 파싱 오류:', err);
         state.ordersDraft = null;
+        state.ordersSelectedDates = [];
         state.ordersDraftEventId = ev.id;
         state.ordersDirty = false;
         return null;
@@ -3935,7 +4009,7 @@
       if (!ev || !draft) return;
 
       const filteredRows = getFilteredOrderRows(draft);
-      const displayDates = getOrderDisplayDates(ev, state.ordersIncludePrepDates);
+      const displayDates = getSelectedOrderDisplayDates(ev);
       const betweenCols = getOrderBetweenPriceAndQtyCols(draft.mapping, (draft.headers || []).length);
 
       const footQty = filteredRows.reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
@@ -4195,6 +4269,7 @@
         rangeLabel: `${colIndexToLetter(startCol)}${startRow}:${colIndexToLetter(endCol)}${endRow}`,
         headers,
         mapping,
+        selectedDates: [...state.ordersSelectedDates].sort(),
         rows,
         updatedAt: Date.now()
       };
@@ -4205,7 +4280,10 @@
 
       renderOrdersTab();
       const skipMsg = skippedBlankCount > 0 ? ` (빈 행 ${skippedBlankCount}건 제외)` : '';
-      showToast(`[${sheetName}]에서 ${rows.length}건의 발주내역을 가져왔습니다${skipMsg}. [발주내역 저장]을 눌러 저장하세요.`);
+      const dateMsg = state.ordersSelectedDates.length > 0
+        ? ` · 선택 날짜 ${state.ordersSelectedDates.length}개 열 삽입`
+        : ' · 삽입할 날짜 열을 아래에서 선택하세요';
+      showToast(`[${sheetName}]에서 ${rows.length}건의 발주내역을 가져왔습니다${skipMsg}${dateMsg}. [발주내역 저장]을 눌러 저장하세요.`);
     };
 
     window.handleOrdersSearch = function(keyword) {
@@ -4213,20 +4291,167 @@
       renderOrdersTab();
     };
 
-    window.toggleOrdersIncludePrepDates = function(checked) {
-      state.ordersIncludePrepDates = Boolean(checked);
+    function renderOrdersDateSelector(ev, draft) {
+      const countEl = document.getElementById('orders-selected-dates-count');
+      const chipsEl = document.getElementById('orders-date-selector-chips');
+      const clearBtn = document.getElementById('orders-clear-dates-btn');
+      if (!chipsEl || !ev) return;
+
+      const selectedList = getSelectedOrderDisplayDates(ev);
+      const selectedSet = new Set(selectedList.map(d => d.date));
+      if (countEl) countEl.textContent = `${selectedList.length}일 선택됨`;
+      if (clearBtn) clearBtn.disabled = selectedList.length === 0;
+
+      const eventDates = getAllEventDates(ev);
+      const eventDateSet = new Set(eventDates.map(d => d.date));
+      const customSelectedDates = selectedList.filter(d => !eventDateSet.has(d.date));
+
+      const qtyCountByDate = new Map();
+      if (draft && Array.isArray(draft.rows)) {
+        draft.rows.forEach(r => {
+          Object.entries(r.dailyQty || {}).forEach(([dKey, val]) => {
+            if (isEnteredQtyValue(val)) {
+              qtyCountByDate.set(dKey, (qtyCountByDate.get(dKey) || 0) + 1);
+            }
+          });
+        });
+      }
+
+      const allChips = [...eventDates, ...customSelectedDates];
+      if (allChips.length === 0) {
+        chipsEl.innerHTML = `<span class="text-[11px] text-slate-500 py-0.5">등록된 행사 기간이 없습니다. 위 날짜 선택기로 삽입할 날짜 열을 추가해 주세요.</span>`;
+        return;
+      }
+
+      chipsEl.innerHTML = allChips.map(d => {
+        const isSelected = selectedSet.has(d.date);
+        const isPrepOnly = d.phase === '행사준비';
+        const isCustom = d.phase === '직접선택';
+        const shortLabel = d.label.slice(5);
+        const phaseTag = isCustom ? '직접' : (isPrepOnly ? '준비' : '본행사');
+        const qtyCnt = qtyCountByDate.get(d.date) || 0;
+
+        const activeClass = isCustom
+          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+          : (isPrepOnly
+            ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+            : 'bg-emerald-600 text-white border-emerald-600 shadow-sm');
+        const inactiveClass = isPrepOnly
+          ? 'bg-white hover:bg-amber-50 text-amber-800 border-amber-200'
+          : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-200';
+
+        return `
+          <button type="button" onclick="toggleOrderDateSelection('${d.date}')" title="${escapeHtml(d.label)} (${phaseTag})${qtyCnt > 0 ? ` · 수량 ${qtyCnt}건 입력됨` : ''}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold transition whitespace-nowrap ${isSelected ? activeClass : inactiveClass}">
+            <i class="fa-solid ${isSelected ? 'fa-check' : 'fa-plus'} text-[9px] opacity-80"></i>
+            <span>${escapeHtml(shortLabel)}</span>
+            <span class="text-[9px] font-semibold ${isSelected ? 'opacity-85' : 'text-slate-400'}">${phaseTag}</span>
+            ${qtyCnt > 0 ? `<span class="px-1 rounded-full text-[9px] ${isSelected ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-700'}">${qtyCnt}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.toggleOrderDateSelection = function(dateStr) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr || '')) return;
+      if (state.ordersSelectedDates.includes(dateStr)) {
+        removeOrderDateColumn(dateStr);
+        return;
+      }
+      state.ordersSelectedDates = Array.from(new Set([...state.ordersSelectedDates, dateStr])).sort();
+      const ev = getCurrentEvent();
+      if (ev && state.ordersDraft && state.ordersDraftEventId === ev.id) {
+        state.ordersDraft.selectedDates = [...state.ordersSelectedDates];
+        state.ordersDirty = true;
+      }
       renderOrdersTab();
+      showToast(`${dateStr} 날짜 열이 삽입되었습니다.`);
     };
 
-    window.formatOrderQtyInputBlur = function(inputEl) {
-      if (!inputEl) return;
-      const t = String(inputEl.value || '').trim();
-      if (t !== '' && t !== '-') {
-        const cleaned = t.replace(/[,\s]/g, '');
-        const parsed = Number(cleaned);
-        if (cleaned !== '' && Number.isFinite(parsed)) {
-          inputEl.value = formatOrderNumber(parsed);
-        }
+    window.addCustomOrderDateColumn = function() {
+      const inputEl = document.getElementById('orders-custom-date-input');
+      const dateStr = (inputEl?.value || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        showToast('추가할 날짜를 선택해 주세요.', 'warning');
+        return;
+      }
+      if (state.ordersSelectedDates.includes(dateStr)) {
+        showToast('이미 삽입된 날짜 열입니다.', 'warning');
+        return;
+      }
+      state.ordersSelectedDates = Array.from(new Set([...state.ordersSelectedDates, dateStr])).sort();
+      const ev = getCurrentEvent();
+      if (ev && state.ordersDraft && state.ordersDraftEventId === ev.id) {
+        state.ordersDraft.selectedDates = [...state.ordersSelectedDates];
+        state.ordersDirty = true;
+      }
+      if (inputEl) inputEl.value = '';
+      renderOrdersTab();
+      showToast(`${dateStr} 날짜 열이 삽입되었습니다.`);
+    };
+
+    window.removeOrderDateColumn = function(dateStr) {
+      if (!dateStr) return;
+      const ev = getCurrentEvent();
+      const prevLen = state.ordersSelectedDates.length;
+      state.ordersSelectedDates = state.ordersSelectedDates.filter(d => d !== dateStr);
+      if (state.ordersSelectedDates.length === prevLen) return;
+
+      let clearedCount = 0;
+      const draft = (ev && state.ordersDraftEventId === ev.id) ? state.ordersDraft : null;
+      if (draft) {
+        draft.selectedDates = [...state.ordersSelectedDates];
+        (draft.rows || []).forEach(r => {
+          if (r.dailyQty && Object.prototype.hasOwnProperty.call(r.dailyQty, dateStr)) {
+            if (isEnteredQtyValue(r.dailyQty[dateStr])) clearedCount++;
+            delete r.dailyQty[dateStr];
+            if (!hasRowAutoQtyInputs(r, draft.mapping, draft.headers) && draft.mapping.qtyIdx >= 0) {
+              r.cells[String(draft.mapping.qtyIdx)] = '';
+            }
+            recalculateOrderRow(r, draft.mapping, draft.headers);
+          }
+        });
+        state.ordersDirty = true;
+      }
+
+      renderOrdersTab();
+      if (clearedCount > 0) {
+        showToast(`${dateStr} 날짜 열을 제외했습니다. (입력된 수량 ${clearedCount}건 제외·재계산)`, 'warning');
+      } else {
+        showToast(`${dateStr} 날짜 열을 제외했습니다.`);
+      }
+    };
+
+    window.clearSelectedOrderDates = function() {
+      if (!state.ordersSelectedDates || state.ordersSelectedDates.length === 0) return;
+      const ev = getCurrentEvent();
+      const toRemove = [...state.ordersSelectedDates];
+      let clearedCount = 0;
+
+      const draft = (ev && state.ordersDraftEventId === ev.id) ? state.ordersDraft : null;
+      if (draft) {
+        (draft.rows || []).forEach(r => {
+          if (!r.dailyQty) return;
+          toRemove.forEach(dateStr => {
+            if (Object.prototype.hasOwnProperty.call(r.dailyQty, dateStr)) {
+              if (isEnteredQtyValue(r.dailyQty[dateStr])) clearedCount++;
+              delete r.dailyQty[dateStr];
+            }
+          });
+          if (!hasRowAutoQtyInputs(r, draft.mapping, draft.headers) && draft.mapping.qtyIdx >= 0) {
+            r.cells[String(draft.mapping.qtyIdx)] = '';
+          }
+          recalculateOrderRow(r, draft.mapping, draft.headers);
+        });
+        draft.selectedDates = [];
+        state.ordersDirty = true;
+      }
+
+      state.ordersSelectedDates = [];
+      renderOrdersTab();
+      if (clearedCount > 0) {
+        showToast(`선택한 날짜 열(${toRemove.length}일)을 모두 해제했습니다. (입력 수량 ${clearedCount}건 제외·재계산)`, 'warning');
+      } else {
+        showToast(`선택한 날짜 열(${toRemove.length}일)을 모두 해제했습니다.`);
       }
     };
 
@@ -4313,6 +4538,7 @@
           rangeLabel: '',
           headers: ['업체', '품목', '단가', '수량', '총금액', '비고'],
           mapping: { vendorIdx: 0, itemIdx: 1, unitPriceIdx: 2, qtyIdx: 3, totalAmountIdx: 4 },
+          selectedDates: [...state.ordersSelectedDates].sort(),
           rows: [],
           updatedAt: Date.now()
         };
@@ -4352,8 +4578,8 @@
       if (panel) panel.classList.toggle('hidden', !state.ordersImportPanelOpen);
       if (toggleLabel) toggleLabel.textContent = state.ordersImportPanelOpen ? '엑셀 패널 숨기기' : '엑셀 가져오기';
 
-      const prepCheckbox = document.getElementById('orders-include-prep-dates');
-      if (prepCheckbox) prepCheckbox.checked = state.ordersIncludePrepDates;
+      renderOrdersDateSelector(ev, draft);
+      setupDateInputsEnhancement();
 
       const searchInput = document.getElementById('orders-search-input');
       if (searchInput && document.activeElement !== searchInput) {
@@ -4373,6 +4599,8 @@
 
       const wrapper = document.getElementById('orders-table-wrapper');
       if (!wrapper) return;
+      const prevScrollLeft = wrapper.scrollLeft;
+      const prevScrollTop = wrapper.scrollTop;
 
       if (!draft || !draft.headers || draft.headers.length === 0) {
         wrapper.innerHTML = `
@@ -4391,7 +4619,7 @@
       const plan = buildOrdersDisplayColumnPlan(headers, mapping);
       const betweenColsSet = new Set(plan.betweenCols || []);
       const qtyColWidthClass = 'w-[76px] min-w-[76px] max-w-[76px] box-border';
-      const displayDates = getOrderDisplayDates(ev, state.ordersIncludePrepDates);
+      const displayDates = getSelectedOrderDisplayDates(ev);
       const filteredRows = getFilteredOrderRows(draft);
 
       const vendorHeader = plan.fixedVendorIdx >= 0 ? headers[plan.fixedVendorIdx] : '업체';
@@ -4413,11 +4641,21 @@
 
       const headDatesHtml = displayDates.map(d => {
         const shortLabel = d.label.slice(5);
-        const isPrepOnly = !d.phase.includes('본행사');
+        const isPrepOnly = d.phase === '행사준비';
+        const isCustom = d.phase === '직접선택';
+        const thBg = isCustom
+          ? 'bg-indigo-50 text-indigo-800'
+          : (isPrepOnly ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800');
+        const tagLabel = isCustom ? '직접선택' : (isPrepOnly ? '준비' : '본행사');
         return `
-          <th class="py-1.5 px-1.5 border-b border-r border-slate-200 text-center whitespace-nowrap min-w-[68px] ${isPrepOnly ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}">
-            <div class="text-[11px] font-bold leading-tight">${escapeHtml(shortLabel)}</div>
-            <div class="text-[9px] font-semibold opacity-75">${isPrepOnly ? '준비' : '본행사'}</div>
+          <th class="py-1.5 px-1.5 border-b border-r border-slate-200 text-center whitespace-nowrap min-w-[76px] ${thBg}">
+            <div class="flex items-center justify-center gap-1 leading-tight">
+              <span class="text-[11px] font-bold">${escapeHtml(shortLabel)}</span>
+              <button type="button" onclick="removeOrderDateColumn('${d.date}')" title="${escapeHtml(d.date)} 날짜 열 제외" class="w-4 h-4 rounded-full hover:bg-black/10 text-[9px] inline-flex items-center justify-center opacity-70 hover:opacity-100 transition">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div class="text-[9px] font-semibold opacity-75">${tagLabel}</div>
           </th>
         `;
       }).join('');
@@ -4474,9 +4712,12 @@
 
             const dateCellsHtml = displayDates.map(d => {
               const dVal = (r.dailyQty && r.dailyQty[d.date] !== undefined) ? r.dailyQty[d.date] : '';
+              const isPrepOnly = d.phase === '행사준비';
+              const isCustom = d.phase === '직접선택';
+              const cellBg = isCustom ? 'bg-indigo-50/20' : (isPrepOnly ? 'bg-amber-50/20' : 'bg-emerald-50/20');
               return `
-                <td class="py-1 px-1 border-b border-r border-slate-100 whitespace-nowrap bg-emerald-50/20">
-                  <input type="number" step="any" min="0" inputmode="decimal" value="${escapeHtml(String(dVal))}" oninput="handleOrderDailyQtyChange('${r.id}', '${d.date}', this.value)" placeholder="-" class="w-14 px-1 py-1 bg-white border border-slate-200 focus:border-emerald-500 rounded text-xs font-bold text-right text-slate-900 outline-none focus:ring-1 focus:ring-emerald-500" />
+                <td class="py-1 px-1 border-b border-r border-slate-100 whitespace-nowrap ${cellBg}">
+                  <input type="number" step="any" min="0" inputmode="decimal" value="${escapeHtml(String(dVal))}" oninput="handleOrderDailyQtyChange('${r.id}', '${d.date}', this.value)" placeholder="-" class="w-16 px-1 py-1 bg-white border border-slate-200 focus:border-emerald-500 rounded text-xs font-bold text-right text-slate-900 outline-none focus:ring-1 focus:ring-emerald-500" />
                 </td>
               `;
             }).join('');
@@ -4562,6 +4803,8 @@
       `;
 
       updateOrdersFooterSums();
+      wrapper.scrollLeft = prevScrollLeft;
+      wrapper.scrollTop = prevScrollTop;
     }
 
     window.saveOrdersData = async function() {
@@ -4570,6 +4813,10 @@
 
       const draft = state.ordersDraft;
       (draft.rows || []).forEach(r => recalculateOrderRow(r, draft.mapping, draft.headers));
+
+      const selectedDates = Array.isArray(draft.selectedDates)
+        ? Array.from(new Set(draft.selectedDates.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort()
+        : [...state.ordersSelectedDates].sort();
 
       const totalQty = (draft.rows || []).reduce((sum, r) => sum + (Number(r.qty) || 0), 0);
       const totalAmount = (draft.rows || []).reduce((sum, r) => sum + (Number(r.totalAmount) || 0), 0);
@@ -4580,6 +4827,7 @@
         rangeLabel: draft.rangeLabel || '',
         headers: draft.headers || [],
         mapping: draft.mapping || { vendorIdx: 0, itemIdx: -1, unitPriceIdx: -1, qtyIdx: -1, totalAmountIdx: -1 },
+        selectedDates,
         rowsJson: JSON.stringify(draft.rows || []),
         totalQty,
         totalAmount,
@@ -4590,6 +4838,8 @@
       try {
         markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { ordersData });
+        state.ordersSelectedDates = selectedDates;
+        state.ordersDraft.selectedDates = [...selectedDates];
         state.ordersDraft.updatedAt = ordersData.updatedAt;
         state.ordersDirty = false;
         updateOrdersSaveAndKpiUI();
@@ -4608,8 +4858,9 @@
       const hasFileSelection = Boolean(state.ordersWorkbook || state.ordersFileName || (fileInput && fileInput.value));
       const hasSavedOrders = Boolean(ev.ordersData);
       const hasDraft = Boolean(state.ordersDraft && state.ordersDraft.headers && state.ordersDraft.headers.length > 0);
+      const hasSelectedDates = state.ordersSelectedDates.length > 0;
 
-      if (!hasSavedOrders && !state.ordersDirty && !hasDraft && !hasFileSelection) {
+      if (!hasSavedOrders && !state.ordersDirty && !hasDraft && !hasFileSelection && !hasSelectedDates) {
         showToast('초기화할 발주내역이 없습니다.', 'warning');
         return;
       }
@@ -4625,12 +4876,15 @@
         state.ordersDraft = null;
         state.ordersDraftEventId = ev.id;
         state.ordersDirty = false;
+        state.ordersSelectedDates = [];
         state.ordersSearchKeyword = '';
         state.ordersImportPanelOpen = true;
 
         if (fileInput) fileInput.value = '';
         const searchInput = document.getElementById('orders-search-input');
         if (searchInput) searchInput.value = '';
+        const customDateInput = document.getElementById('orders-custom-date-input');
+        if (customDateInput) customDateInput.value = '';
         const sheetSelect = document.getElementById('orders-sheet-select');
         if (sheetSelect) {
           sheetSelect.innerHTML = '<option value="">파일을 먼저 선택하세요</option>';
@@ -4658,7 +4912,7 @@
         return;
       }
       const plan = buildOrdersDisplayColumnPlan(draft.headers, draft.mapping);
-      const displayDates = getOrderDisplayDates(ev, state.ordersIncludePrepDates);
+      const displayDates = getSelectedOrderDisplayDates(ev);
       const headers = [];
       if (plan.fixedVendorIdx >= 0) headers.push(draft.headers[plan.fixedVendorIdx]);
       if (plan.fixedItemIdx >= 0) headers.push(draft.headers[plan.fixedItemIdx]);
