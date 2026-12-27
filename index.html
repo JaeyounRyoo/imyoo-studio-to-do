@@ -10,6 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Font Awesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- SheetJS (Excel 파싱) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -21,6 +23,24 @@
       }
     }
   </script>
+  <style>
+    /* 발주내역 고정열(업체·품목) 스타일 */
+    .order-sticky-col-1 {
+      position: sticky;
+      left: 0;
+      width: 112px;
+      min-width: 112px;
+      max-width: 112px;
+    }
+    .order-sticky-col-2 {
+      position: sticky;
+      left: 112px;
+      width: 150px;
+      min-width: 150px;
+      max-width: 150px;
+      box-shadow: 3px 0 6px -3px rgba(15, 23, 42, 0.16);
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased overflow-x-hidden">
 
@@ -80,6 +100,17 @@
 
   <!-- 메인 콘텐츠 컨테이너 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-5 lg:px-6 py-2 sm:py-3">
+
+    <!-- 실시간 동기화 보류 안내 배너 (작성 중인 폼 보호) -->
+    <div id="sync-deferred-banner" class="hidden mb-2.5 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 shadow-sm">
+      <div class="flex items-center gap-1.5 font-semibold">
+        <i class="fa-solid fa-rotate text-amber-600"></i>
+        <span>다른 기기에서 변경된 최신 데이터가 있습니다. 작성 중인 내용 보호를 위해 자동 갱신을 잠시 보류했습니다.</span>
+      </div>
+      <button type="button" onclick="flushDeferredSync()" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg transition shrink-0">
+        최신 데이터 반영
+      </button>
+    </div>
     
     <!-- 0. 초기 로딩 화면 -->
     <div id="loading-screen" class="flex flex-col items-center justify-center py-20">
@@ -321,12 +352,118 @@
       </div>
 
       <!-- TAB: 발주내역 -->
-      <div id="admin-tab-orders" class="hidden bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs text-center space-y-2">
-        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg mx-auto">
-          <i class="fa-solid fa-boxes-packing"></i>
+      <div id="admin-tab-orders" class="hidden space-y-2.5">
+        <!-- 상단 요약 및 액션 바 -->
+        <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
+                  <i class="fa-solid fa-boxes-packing text-indigo-600"></i>
+                  <span>발주내역 관리</span>
+                </h3>
+                <span id="orders-dirty-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">저장 전 변경사항 있음</span>
+              </div>
+              <p id="orders-meta-summary" class="text-[11px] text-slate-500 mt-0.5">엑셀 파일에서 시트와 범위를 지정해 발주내역을 불러오고 날짜별 수량을 입력할 수 있습니다.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="toggleOrdersImportPanel()" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-file-excel"></i>
+                <span id="orders-import-toggle-label">엑셀 가져오기</span>
+              </button>
+              <button type="button" onclick="exportOrdersToCSV()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                <span>CSV 저장</span>
+              </button>
+              <button type="button" id="orders-save-btn" disabled onclick="saveOrdersData()" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-1">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>발주내역 저장</span>
+              </button>
+              <button type="button" onclick="clearOrdersData()" class="px-2.5 py-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>초기화</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 엑셀 파일 · 시트 · 행/열 범위 선택 패널 -->
+          <div id="orders-import-panel" class="bg-slate-50/90 border border-slate-200 rounded-xl p-3 space-y-2.5">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
+              <div class="md:col-span-5">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">1. 엑셀 파일 선택 (.xlsx / .xls / .csv)</label>
+                <input type="file" id="orders-excel-file" accept=".xlsx,.xls,.csv" onchange="handleOrdersExcelFile(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 bg-white border border-slate-200 rounded-lg cursor-pointer" />
+              </div>
+              <div class="md:col-span-4">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">2. 시트 선택</label>
+                <select id="orders-sheet-select" onchange="handleOrdersSheetChange(this.value)" disabled class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-400">
+                  <option value="">엑셀 파일을 먼저 선택하세요</option>
+                </select>
+              </div>
+              <div class="md:col-span-3 flex items-center justify-end">
+                <span id="orders-sheet-dim-badge" class="text-[11px] font-semibold text-slate-500">전체 범위: -</span>
+              </div>
+            </div>
+
+            <!-- 시작/끝 열 및 시작/끝 행 선택 -->
+            <div id="orders-range-controls" class="hidden pt-2 border-t border-slate-200 space-y-2">
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">시작 열</label>
+                  <select id="orders-start-col" onchange="updateOrdersHeaderPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">끝 열</label>
+                  <select id="orders-end-col" onchange="updateOrdersHeaderPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">시작 행 (헤더)</label>
+                  <input type="number" min="1" id="orders-start-row" oninput="updateOrdersHeaderPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">끝 행</label>
+                  <input type="number" min="1" id="orders-end-row" oninput="updateOrdersHeaderPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div class="col-span-2 sm:col-span-1">
+                  <button type="button" onclick="importOrdersFromSelectedRange()" class="w-full py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center justify-center gap-1">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span>데이터 가져오기</span>
+                  </button>
+                </div>
+              </div>
+              <div id="orders-header-preview" class="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                범위를 지정하면 헤더 행 미리보기가 표시됩니다.
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI 요약 및 필터 컨트롤 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold">품목 수: <span id="orders-kpi-count" class="text-slate-900">0</span>건</span>
+              <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold">총 수량: <span id="orders-kpi-qty" class="text-blue-900">0</span></span>
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">발주 총금액: <span id="orders-kpi-amount" class="text-indigo-900">0원</span></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="orders-include-prep-dates" onchange="toggleOrdersIncludePrepDates(this.checked)" class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>준비기간 날짜 포함</span>
+              </label>
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="orders-search-input" oninput="handleOrdersSearch(this.value)" placeholder="업체·품목 검색" class="pl-7 pr-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500 w-36 sm:w-44" />
+              </div>
+              <button type="button" onclick="addManualOrderRow()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition flex items-center gap-1">
+                <i class="fa-solid fa-plus"></i>
+                <span>행 추가</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 발주내역 스프레드시트 테이블 (업체·품목 고정 + 가로 스크롤) -->
+          <div id="orders-table-wrapper" class="border border-slate-200 rounded-xl overflow-x-auto max-h-[65vh] relative bg-white">
+            <!-- JS 동적 렌더링 -->
+          </div>
         </div>
-        <h3 class="text-sm sm:text-base font-bold text-slate-900">발주내역 관리</h3>
-        <p class="text-xs text-slate-500">행사별 발주 품목 및 금액을 관리하는 페이지입니다. (추후 기능 추가 예정)</p>
       </div>
 
       <!-- TAB: 지출내역 -->
@@ -863,8 +1000,8 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">출근시간 (24시)</label>
             <div class="grid grid-cols-2 gap-1.5">
-              <select id="admin-edit-start-hour" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
-              <select id="admin-edit-start-min" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
+              <select id="admin-edit-start-hour" onchange="updateAdminEditNextDayBadge()" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
+              <select id="admin-edit-start-min" onchange="updateAdminEditNextDayBadge()" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
             </div>
           </div>
           <div>
@@ -959,6 +1096,29 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- 모달 7: 행사 삭제 재확인 모달 -->
+  <!-- ===================================================================== -->
+  <div id="delete-event-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-lg shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-base font-extrabold text-slate-900">행사 삭제 확인</h3>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            <strong id="delete-event-confirm-name" class="text-slate-900 break-words"></strong> 행사를 정말 삭제하시겠습니까? 삭제된 행사 정보는 복구할 수 없습니다.
+          </p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeDeleteEventModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">취소</button>
+        <button type="button" id="delete-event-confirm-btn" onclick="confirmDeleteCurrentEvent()" class="px-5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white transition">삭제하기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 알림 컨테이너 -->
   <div id="toast-container" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
 
@@ -1013,8 +1173,81 @@
       initialWorklogSnapshot: '',  // 근무/경비 폼 초기 상태 스냅샷 (변경 감지용)
       initialEventInfoSnapshot: '', // 관리자 행사 기본정보 초기 스냅샷 (변경 감지용)
       staffExpenseExpanded: false, // 스태프 모드 경비 입력란 펼침/접힘 상태 (기본: 숨기기)
-      directorTempExpanded: false  // 디렉터 일용직 추가/삭제 영역 펼침/접힘 상태 (기본: 숨기기)
+      directorTempExpanded: false, // 디렉터 일용직 추가/삭제 영역 펼침/접힘 상태 (기본: 숨기기)
+      lastLocalWriteAt: 0,         // 로컬 저장 시각 (실시간 동기화 충돌 방지)
+      pendingSyncRefresh: false,   // 작성 중 원격 변경 수신 시 보류 플래그
+      ordersWorkbook: null,        // 불러온 발주내역 Excel Workbook 객체
+      ordersFileName: '',          // 불러온 발주내역 Excel 파일명
+      ordersDraft: null,           // 현재 편집 중인 발주내역 데이터
+      ordersDraftEventId: null,    // ordersDraft가 속한 행사 ID
+      ordersDirty: false,          // 발주내역 미저장 변경 여부
+      ordersImportPanelOpen: true, // 엑셀 가져오기 패널 펼침 여부
+      ordersIncludePrepDates: false, // 발주내역 날짜열에 준비기간 포함 여부 (기본: 본행사 기간)
+      ordersSearchKeyword: ''      // 발주내역 업체/품목 검색어
     };
+
+    // 로컬 쓰기 직후 일정 시간 동안은 자기 자신의 onSnapshot을 즉시 반영하도록 표시
+    function markLocalWrite() {
+      state.lastLocalWriteAt = Date.now();
+    }
+
+    // 현재 사용자가 폼을 입력 중이거나 미저장 변경사항이 있는지 판별
+    function isWorkspaceInputInProgress() {
+      if (state.screenStep !== 'workspace') return false;
+
+      const active = document.activeElement;
+      if (active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+        if (state.mode === 'admin' && active.closest('#admin-view') && !active.closest('#event-selector')) {
+          return true;
+        }
+        if (state.mode === 'staff' && active.closest('#staff-view') && active.id !== 'staff-user-select') {
+          return true;
+        }
+      }
+
+      if (state.mode === 'admin') {
+        if (state.adminTab === 'info') {
+          const infoBtn = document.getElementById('event-info-submit-btn');
+          if (infoBtn && !infoBtn.disabled) return true;
+        }
+        if (state.adminTab === 'orders' && state.ordersDirty) {
+          return true;
+        }
+      } else if (state.mode === 'staff') {
+        const worklogBtn = document.getElementById('staff-worklog-submit-btn');
+        if (worklogBtn && !worklogBtn.disabled) return true;
+      }
+
+      return false;
+    }
+
+    function updateDeferredSyncBanner() {
+      const banner = document.getElementById('sync-deferred-banner');
+      if (!banner) return;
+      if (state.pendingSyncRefresh && state.screenStep === 'workspace') {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    window.flushDeferredSync = function() {
+      state.pendingSyncRefresh = false;
+      updateDeferredSyncBanner();
+      renderApp();
+      showToast('최신 동기화 데이터를 반영했습니다.');
+    };
+
+    document.addEventListener('focusout', () => {
+      if (!state.pendingSyncRefresh) return;
+      setTimeout(() => {
+        if (state.pendingSyncRefresh && !isWorkspaceInputInProgress()) {
+          state.pendingSyncRefresh = false;
+          updateDeferredSyncBanner();
+          renderApp();
+        }
+      }, 120);
+    });
 
     // Pay Type별 대표 선택 단가 옵션 (직접 입력과 함께 사용)
     const RATE_OPTIONS = {
@@ -1100,6 +1333,7 @@
       const digits = String(val).replace(/[^\d]/g, '');
       return Number(digits) || 0;
     }
+    window.parseFormattedNumber = parseFormattedNumber;
 
     function normalizeRoleName(role) {
       if (role === '파트너스') return '파트너';
@@ -1191,10 +1425,25 @@
       return getWorkTimeBreakdown(startTime, endTime).netHours;
     }
 
+    function getNightOverlapMinutes(segStart, segEnd) {
+      const nightWindows = [
+        [0, 6 * 60],
+        [22 * 60, 30 * 60],
+        [46 * 60, 48 * 60]
+      ];
+      let overlap = 0;
+      for (const [winStart, winEnd] of nightWindows) {
+        const start = Math.max(segStart, winStart);
+        const end = Math.min(segEnd, winEnd);
+        if (end > start) overlap += end - start;
+      }
+      return overlap;
+    }
+
     // 플로리스트 급여 계산:
     // - 1일 10시간 기준 수준별 일급 책정
-    // - 4시간마다 30분 휴게시간 제외
-    // - 실근무 10시간 초과 시 초과한 시간에 대해 22:00 이전 15,000원/시, 22:00 이후 15,000*1.5(22,500원/시) 가산
+    // - 4시간 체류마다 순서대로 30분 휴게시간 배치 (앞 3시간 30분 근무, 뒤 30분 휴게)
+    // - 실근무 10시간 초과분 중 야간 구간(22:00~06:00)에 해당하는 시간만 초과수당(15,000*1.5 = 22,500원/시) 지급
     function calculateFloristPay(baseDailyRate, startTime, endTime) {
       const base = Number(baseDailyRate) || 0;
       if (!startTime || !endTime) {
@@ -1219,11 +1468,15 @@
       if (isNextDay) endMin += 24 * 60;
 
       const totalMinutes = Math.max(0, endMin - startMin);
-      const totalHours = totalMinutes / 60;
-      const breakHours = Math.floor(totalHours / 4) * 0.5;
-      const netHours = Math.max(0, totalHours - breakHours);
+      const fullBlocks = Math.floor(totalMinutes / 240);
+      const breakMinutes = fullBlocks * 30;
+      const netMinutes = Math.max(0, totalMinutes - breakMinutes);
 
-      if (netHours <= 10) {
+      const totalHours = totalMinutes / 60;
+      const breakHours = breakMinutes / 60;
+      const netHours = netMinutes / 60;
+
+      if (netMinutes <= 600) {
         return {
           basePay: base,
           overtimeDayHours: 0,
@@ -1237,34 +1490,40 @@
         };
       }
 
-      const overtimeHours = netHours - 10;
-      const STEP = 10;
-      const totalSteps = Math.floor(totalMinutes / STEP);
-      let daySteps = 0;
-      let nightSteps = 0;
+      // 4시간 체류마다 [앞 210분 근무, 뒤 30분 휴게] 순서대로 배치하고 잔여 구간은 근무로 처리
+      const workIntervals = [];
+      for (let b = 0; b < fullBlocks; b++) {
+        const segStart = startMin + b * 240;
+        workIntervals.push([segStart, segStart + 210]);
+      }
+      const remStart = startMin + fullBlocks * 240;
+      if (endMin > remStart) {
+        workIntervals.push([remStart, endMin]);
+      }
 
-      for (let i = 0; i < totalSteps; i++) {
-        const midMin = startMin + i * STEP + STEP / 2;
-        const modDayMin = midMin % (24 * 60);
-        if (modDayMin >= 22 * 60) {
-          nightSteps++;
-        } else {
-          daySteps++;
+      // 누적 실근무 600분(10시간) 이후 구간만 초과 근무로 분리
+      let workedSoFar = 0;
+      let overtimeDayMinutes = 0;
+      let overtimeNightMinutes = 0;
+
+      for (const [segStart, segEnd] of workIntervals) {
+        const segLen = segEnd - segStart;
+        if (workedSoFar + segLen <= 600) {
+          workedSoFar += segLen;
+          continue;
         }
+        const otStart = workedSoFar < 600 ? segStart + (600 - workedSoFar) : segStart;
+        const otLen = segEnd - otStart;
+        const nightMin = getNightOverlapMinutes(otStart, segEnd);
+        overtimeNightMinutes += nightMin;
+        overtimeDayMinutes += otLen - nightMin;
+        workedSoFar += segLen;
       }
 
-      const rawDayHours = (daySteps * STEP) / 60;
-      const rawNightHours = (nightSteps * STEP) / 60;
-      const rawSum = rawDayHours + rawNightHours;
+      const overtimeDayHours = overtimeDayMinutes / 60;
+      const overtimeNightHours = overtimeNightMinutes / 60;
+      const overtimePay = Math.round((overtimeNightMinutes * 15000 * 1.5) / 60);
 
-      let overtimeDayHours = 0;
-      let overtimeNightHours = 0;
-      if (rawSum > 0) {
-        overtimeDayHours = overtimeHours * (rawDayHours / rawSum);
-        overtimeNightHours = overtimeHours * (rawNightHours / rawSum);
-      }
-
-      const overtimePay = Math.round(overtimeDayHours * 15000 + overtimeNightHours * 15000 * 1.5);
       return {
         basePay: base,
         overtimeDayHours,
@@ -1414,6 +1673,15 @@
         });
     }
 
+    // 발주내역 날짜 열 목록 계산 (기본: 본행사 기간, 옵션 선택 시 준비기간 포함)
+    function getOrderDisplayDates(ev, includePrep = false) {
+      if (!ev) return [];
+      const allDates = getAllEventDates(ev);
+      if (includePrep) return allDates;
+      const mainDates = allDates.filter(d => d.phase.includes('본행사'));
+      return mainDates.length > 0 ? mainDates : allDates;
+    }
+
     function getCurrentEvent() {
       return state.events.find(e => e.id === state.selectedEventId) || null;
     }
@@ -1501,6 +1769,21 @@
 
           clearTimeout(fallbackTimer);
           initialLoadDone = true;
+
+          const isLocalEcho = snapshot.metadata?.hasPendingWrites || (Date.now() - state.lastLocalWriteAt < 1200);
+          if (!isLocalEcho && isWorkspaceInputInProgress()) {
+            state.pendingSyncRefresh = true;
+            updateDeferredSyncBanner();
+            const selector = document.getElementById('event-selector');
+            if (selector) {
+              selector.innerHTML = `<option value="">-- 행사를 선택하세요 --</option>` +
+                state.events.map(ev => `<option value="${ev.id}" ${ev.id === state.selectedEventId ? 'selected' : ''}>${escapeHtml(ev.eventName)} (${escapeHtml(ev.clientName)})</option>`).join('');
+            }
+            return;
+          }
+
+          state.pendingSyncRefresh = false;
+          updateDeferredSyncBanner();
           renderApp();
         }, (error) => {
           console.error("Firestore events error:", error);
@@ -1646,6 +1929,27 @@
       state.selectedEventId = eventId;
       state.adminTab = 'info';
       state.calendarSelectedDate = '';
+      state.ordersDraft = null;
+      state.ordersDraftEventId = null;
+      state.ordersDirty = false;
+      state.ordersSearchKeyword = '';
+      state.pendingSyncRefresh = false;
+      updateDeferredSyncBanner();
+      state.screenStep = 'workspace';
+      subscribeLogs(eventId);
+      renderApp();
+    };
+
+    window.openEventFromHub = function(eventId) {
+      state.selectedEventId = eventId;
+      state.adminTab = 'info';
+      state.calendarSelectedDate = '';
+      state.ordersDraft = null;
+      state.ordersDraftEventId = null;
+      state.ordersDirty = false;
+      state.ordersSearchKeyword = '';
+      state.pendingSyncRefresh = false;
+      updateDeferredSyncBanner();
       state.screenStep = 'workspace';
       subscribeLogs(eventId);
       renderApp();
@@ -2060,6 +2364,8 @@
         renderScheduleTab();
       } else if (state.adminTab === 'settlement') {
         renderSettlementTab();
+      } else if (state.adminTab === 'orders') {
+        renderOrdersTab();
       }
     }
 
@@ -2163,6 +2469,7 @@
       };
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), updatedData);
         state.initialEventInfoSnapshot = getCurrentEventInfoSnapshot();
         updateEventInfoSubmitState();
@@ -2173,17 +2480,44 @@
       }
     };
 
-    window.deleteCurrentEvent = async function() {
+    window.deleteCurrentEvent = function() {
       const ev = getCurrentEvent();
       if (!ev || !currentUser) return;
+      const nameEl = document.getElementById('delete-event-confirm-name');
+      if (nameEl) nameEl.textContent = `[${ev.eventName || '이름 없는 행사'}]`;
+      const confirmBtn = document.getElementById('delete-event-confirm-btn');
+      if (confirmBtn) confirmBtn.disabled = false;
+      document.getElementById('delete-event-confirm-modal')?.classList.remove('hidden');
+    };
+
+    window.closeDeleteEventModal = function() {
+      document.getElementById('delete-event-confirm-modal')?.classList.add('hidden');
+    };
+
+    window.confirmDeleteCurrentEvent = async function() {
+      const ev = getCurrentEvent();
+      if (!ev || !currentUser) return;
+      const confirmBtn = document.getElementById('delete-event-confirm-btn');
+      if (confirmBtn) confirmBtn.disabled = true;
       try {
+        markLocalWrite();
         await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id));
+        if (unsubscribeLogs) {
+          unsubscribeLogs();
+          unsubscribeLogs = null;
+        }
+        state.workLogs = [];
+        state.ordersDraft = null;
+        state.ordersDraftEventId = null;
+        state.ordersDirty = false;
+        closeDeleteEventModal();
         state.selectedEventId = null;
         state.screenStep = 'hub';
         showToast('행사가 삭제되었습니다.');
         renderApp();
       } catch (err) {
         console.error(err);
+        if (confirmBtn) confirmBtn.disabled = false;
         showToast('행사 삭제 중 오류가 발생했습니다.', 'error');
       }
     };
@@ -2237,6 +2571,7 @@
       }
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), updatePayload);
         const saveBtn = document.getElementById(`qty-save-btn-${dateStr}`);
         if (saveBtn) saveBtn.disabled = true;
@@ -2262,8 +2597,9 @@
       list[idx] = target;
       staffByDate[dateStr] = list;
 
-      const isPaidDirector = normalizeRoleName(target.role) === '디렉터' && Number(target.rate) > 0;
-      if (isPaidDirector) {
+      // 디렉터는 어느 날짜에서 토글하더라도 해당 디렉터의 전 일정에 일관되게 반영
+      const isDirector = normalizeRoleName(target.role) === '디렉터';
+      if (isDirector) {
         Object.keys(staffByDate).forEach(dKey => {
           staffByDate[dKey] = (staffByDate[dKey] || []).map(item => {
             if (normalizeRoleName(item.role) === '디렉터' && item.name === target.name) {
@@ -2275,11 +2611,12 @@
       }
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
-        if (isPaidDirector) {
+        if (isDirector) {
           showToast(nextExclude
-            ? `디렉터 [${target.name}]님 및 자동 배정된 전 일정의 지방 일비가 모두 삭제(제외)되었습니다.`
-            : `디렉터 [${target.name}]님 및 전 일정의 지방 일비가 다시 적용되었습니다.`);
+            ? `디렉터 [${target.name}]님의 전 일정 지방 일비가 모두 제외되었습니다.`
+            : `디렉터 [${target.name}]님의 전 일정 지방 일비가 다시 적용되었습니다.`);
         } else {
           showToast(nextExclude
             ? `${target.name}님의 ${dateStr} 지방 일비가 삭제(제외)되었습니다.`
@@ -2594,6 +2931,7 @@
       todosByDate[dateStr] = list;
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { todosByDate });
         input.value = '';
       } catch (err) {
@@ -2609,6 +2947,7 @@
       todosByDate[dateStr] = (todosByDate[dateStr] || []).filter(t => t.id !== todoId);
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { todosByDate });
       } catch (err) {
         console.error(err);
@@ -2731,6 +3070,7 @@
         });
 
         try {
+          markLocalWrite();
           await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
           nameInput.value = '';
           updateAssignStaffFormState(dateStr);
@@ -2761,6 +3101,7 @@
       staffByDate[dateStr] = list;
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
         nameInput.value = '';
         updateAssignStaffFormState(dateStr);
@@ -2793,6 +3134,7 @@
       staffByDate[dateStr] = list;
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
         showToast(`${updatedItem.name}님의 급여 설정이 업데이트되었습니다.`);
       } catch (err) {
@@ -2809,12 +3151,860 @@
       staffByDate[dateStr] = (staffByDate[dateStr] || []).filter(s => s.id !== staffId);
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
         showToast('배정 인력이 삭제되었습니다.');
       } catch (err) {
         console.error(err);
         showToast('삭제 중 오류가 발생했습니다.', 'error');
       }
+    };
+
+    // =========================================================================
+    // TAB: 발주내역 관리 (Excel 범위 가져오기 · 업체/품목 고정 · 날짜별 수량 자동 계산)
+    // =========================================================================
+    function colIndexToLetter(index) {
+      let n = index + 1;
+      let letter = '';
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        letter = String.fromCharCode(65 + rem) + letter;
+        n = Math.floor((n - 1) / 26);
+      }
+      return letter;
+    }
+
+    function parseOrderNumber(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const cleaned = String(val).replace(/[,\s원₩]/g, '').trim();
+      if (!cleaned) return 0;
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function formatOrderNumber(num) {
+      const val = Number(num) || 0;
+      if (Number.isInteger(val)) return val.toLocaleString('ko-KR');
+      return val.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+    }
+
+    function detectOrderColumnMapping(headers) {
+      const norm = headers.map(h => String(h || '').replace(/\s+/g, '').toLowerCase());
+      let vendorIdx = norm.findIndex(h => h.includes('업체') || h.includes('거래처') || h.includes('공급처') || h.includes('판매처'));
+      let itemIdx = norm.findIndex((h, i) => i !== vendorIdx && (h.includes('품목') || h.includes('품명') || h.includes('상품') || h.includes('자재')));
+      let unitPriceIdx = norm.findIndex(h => h.includes('단가'));
+      let qtyIdx = norm.findIndex(h => h.includes('총수량'));
+      if (qtyIdx === -1) {
+        qtyIdx = norm.findIndex(h => h.includes('수량'));
+      }
+      let totalAmountIdx = norm.findIndex(h => h.includes('총금액') || h.includes('합계금액') || h.includes('총액') || h.includes('발주금액'));
+      if (totalAmountIdx === -1) {
+        totalAmountIdx = norm.findIndex((h, i) => i !== unitPriceIdx && (h.includes('금액') || h.includes('합계')));
+      }
+
+      if (vendorIdx === -1 && headers.length > 0) vendorIdx = 0;
+      if (itemIdx === -1 && headers.length > 1) itemIdx = vendorIdx === 0 ? 1 : 0;
+
+      return { vendorIdx, itemIdx, unitPriceIdx, qtyIdx, totalAmountIdx };
+    }
+
+    function hydrateOrdersDraftFromEvent(ev) {
+      if (!ev) return null;
+      if (state.ordersDraft && state.ordersDraftEventId === ev.id && state.ordersDirty) {
+        return state.ordersDraft;
+      }
+
+      state.ordersDraftEventId = ev.id;
+      const saved = ev.ordersData;
+      if (!saved || !saved.rowsJson) {
+        state.ordersDraft = null;
+        state.ordersDirty = false;
+        state.ordersImportPanelOpen = true;
+        return null;
+      }
+
+      try {
+        const parsedRows = JSON.parse(saved.rowsJson);
+        state.ordersDraft = {
+          fileName: saved.fileName || '',
+          sheetName: saved.sheetName || '',
+          rangeLabel: saved.rangeLabel || '',
+          headers: Array.isArray(saved.headers) ? [...saved.headers] : [],
+          mapping: saved.mapping ? { ...saved.mapping } : detectOrderColumnMapping(saved.headers || []),
+          rows: Array.isArray(parsedRows) ? parsedRows : [],
+          updatedAt: saved.updatedAt || null
+        };
+        state.ordersDirty = false;
+        if (state.ordersDraft.rows.length > 0 && !state.ordersWorkbook) {
+          state.ordersImportPanelOpen = false;
+        }
+        return state.ordersDraft;
+      } catch (err) {
+        console.error('발주내역 파싱 오류:', err);
+        state.ordersDraft = null;
+        state.ordersDirty = false;
+        return null;
+      }
+    }
+
+    function recalculateOrderRow(row, mapping) {
+      const unitPrice = parseOrderNumber(
+        mapping.unitPriceIdx >= 0 ? row.cells[String(mapping.unitPriceIdx)] : row.unitPrice
+      );
+      row.unitPrice = unitPrice;
+
+      const dailyEntries = Object.entries(row.dailyQty || {});
+      const hasAnyDailyQty = dailyEntries.some(([, v]) => v !== '' && v !== null && v !== undefined && String(v).trim() !== '');
+
+      let qty = 0;
+      if (hasAnyDailyQty) {
+        qty = dailyEntries.reduce((sum, [, v]) => sum + parseOrderNumber(v), 0);
+      } else {
+        const rawQty = mapping.qtyIdx >= 0 ? row.cells[String(mapping.qtyIdx)] : row.qty;
+        const parsedRawQty = parseOrderNumber(rawQty);
+        if (unitPrice > 0 && (rawQty === '' || rawQty === null || rawQty === undefined || parsedRawQty === 0)) {
+          qty = 1;
+        } else {
+          qty = parsedRawQty;
+        }
+      }
+
+      const totalAmount = Math.round(unitPrice * qty);
+      row.qty = qty;
+      row.totalAmount = totalAmount;
+
+      if (mapping.qtyIdx >= 0) {
+        row.cells[String(mapping.qtyIdx)] = qty > 0 ? formatOrderNumber(qty) : (hasAnyDailyQty ? '0' : '');
+      }
+      if (mapping.totalAmountIdx >= 0) {
+        row.cells[String(mapping.totalAmountIdx)] = totalAmount > 0 ? formatOrderNumber(totalAmount) : (hasAnyDailyQty ? '0' : '');
+      }
+    }
+
+    function updateOrdersSaveAndKpiUI() {
+      const draft = state.ordersDraft;
+      const saveBtn = document.getElementById('orders-save-btn');
+      const dirtyBadge = document.getElementById('orders-dirty-badge');
+      const countEl = document.getElementById('orders-kpi-count');
+      const qtyEl = document.getElementById('orders-kpi-qty');
+      const amountEl = document.getElementById('orders-kpi-amount');
+      const metaEl = document.getElementById('orders-meta-summary');
+
+      if (saveBtn) saveBtn.disabled = !state.ordersDirty || !draft;
+      if (dirtyBadge) {
+        if (state.ordersDirty) dirtyBadge.classList.remove('hidden');
+        else dirtyBadge.classList.add('hidden');
+      }
+
+      const rows = (draft && draft.rows) || [];
+      const totalQty = rows.reduce((acc, r) => acc + (Number(r.qty) || 0), 0);
+      const totalAmount = rows.reduce((acc, r) => acc + (Number(r.totalAmount) || 0), 0);
+
+      if (countEl) countEl.textContent = rows.length.toLocaleString('ko-KR');
+      if (qtyEl) qtyEl.textContent = formatOrderNumber(totalQty);
+      if (amountEl) amountEl.textContent = formatCurrency(totalAmount);
+
+      if (metaEl) {
+        if (draft && draft.headers && draft.headers.length > 0) {
+          const srcInfo = [draft.fileName, draft.sheetName ? `시트: ${draft.sheetName}` : '', draft.rangeLabel ? `범위: ${draft.rangeLabel}` : '']
+            .filter(Boolean)
+            .join(' · ');
+          metaEl.textContent = srcInfo || '직접 입력된 발주내역입니다.';
+        } else {
+          metaEl.textContent = '엑셀 파일에서 시트와 범위를 지정해 발주내역을 불러오고 날짜별 수량을 입력할 수 있습니다.';
+        }
+      }
+    }
+
+    window.toggleOrdersImportPanel = function() {
+      state.ordersImportPanelOpen = !state.ordersImportPanelOpen;
+      const panel = document.getElementById('orders-import-panel');
+      const label = document.getElementById('orders-import-toggle-label');
+      if (panel) {
+        if (state.ordersImportPanelOpen) panel.classList.remove('hidden');
+        else panel.classList.add('hidden');
+      }
+      if (label) {
+        label.textContent = state.ordersImportPanelOpen ? '엑셀 패널 숨기기' : '엑셀 가져오기';
+      }
+    };
+
+    window.toggleOrdersIncludePrepDates = function(checked) {
+      state.ordersIncludePrepDates = Boolean(checked);
+      renderOrdersTable();
+    };
+
+    window.handleOrdersSearch = function(keyword) {
+      state.ordersSearchKeyword = (keyword || '').trim().toLowerCase();
+      renderOrdersTable();
+    };
+
+    window.handleOrdersExcelFile = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showToast('엑셀 라이브러리(SheetJS)를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+            showToast('엑셀 파일에 시트가 없습니다.', 'warning');
+            return;
+          }
+
+          state.ordersWorkbook = workbook;
+          state.ordersFileName = file.name;
+
+          const sheetSelect = document.getElementById('orders-sheet-select');
+          sheetSelect.disabled = false;
+          sheetSelect.innerHTML = workbook.SheetNames
+            .map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+            .join('');
+
+          handleOrdersSheetChange(workbook.SheetNames[0]);
+          showToast(`[${file.name}] 시트 ${workbook.SheetNames.length}개를 불러왔습니다. 범위를 확인하고 가져오기를 눌러주세요.`);
+        } catch (err) {
+          console.error('Excel 읽기 오류:', err);
+          showToast('엑셀 파일을 읽는 중 오류가 발생했습니다.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    };
+
+    window.handleOrdersSheetChange = function(sheetName) {
+      if (!state.ordersWorkbook || !sheetName) return;
+      const sheet = state.ordersWorkbook.Sheets[sheetName];
+      if (!sheet) return;
+
+      const ref = sheet['!ref'] || 'A1:A1';
+      const range = XLSX.utils.decode_range(ref);
+      const startColSelect = document.getElementById('orders-start-col');
+      const endColSelect = document.getElementById('orders-end-col');
+      const startRowInput = document.getElementById('orders-start-row');
+      const endRowInput = document.getElementById('orders-end-row');
+      const dimBadge = document.getElementById('orders-sheet-dim-badge');
+      const rangeControls = document.getElementById('orders-range-controls');
+
+      const maxCol = Math.max(range.e.c, 0);
+      let colOpts = '';
+      for (let c = 0; c <= maxCol; c++) {
+        colOpts += `<option value="${c}">${colIndexToLetter(c)}열</option>`;
+      }
+
+      startColSelect.innerHTML = colOpts;
+      endColSelect.innerHTML = colOpts;
+      startColSelect.value = String(range.s.c);
+      endColSelect.value = String(range.e.c);
+
+      startRowInput.value = String(range.s.r + 1);
+      startRowInput.max = String(range.e.r + 1);
+      endRowInput.value = String(range.e.r + 1);
+      endRowInput.max = String(range.e.r + 1);
+
+      if (dimBadge) {
+        dimBadge.textContent = `전체 범위: ${colIndexToLetter(range.s.c)}${range.s.r + 1}:${colIndexToLetter(range.e.c)}${range.e.r + 1} (${range.e.r - range.s.r + 1}행)`;
+      }
+      if (rangeControls) rangeControls.classList.remove('hidden');
+
+      updateOrdersHeaderPreview();
+    };
+
+    window.updateOrdersHeaderPreview = function() {
+      const previewEl = document.getElementById('orders-header-preview');
+      if (!previewEl || !state.ordersWorkbook) return;
+
+      const sheetName = document.getElementById('orders-sheet-select')?.value;
+      const sheet = state.ordersWorkbook.Sheets[sheetName];
+      if (!sheet) return;
+
+      const sc = Number(document.getElementById('orders-start-col')?.value || 0);
+      const ec = Number(document.getElementById('orders-end-col')?.value || 0);
+      const sr = Math.max(1, parseInt(document.getElementById('orders-start-row')?.value || '1', 10));
+      const er = Math.max(sr, parseInt(document.getElementById('orders-end-row')?.value || String(sr), 10));
+
+      if (sc > ec) {
+        previewEl.innerHTML = `<span class="text-red-600 font-bold">시작 열이 끝 열보다 뒤일 수 없습니다.</span>`;
+        return;
+      }
+
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      const headerRow = matrix[sr - 1] || [];
+      const selectedHeaders = [];
+      for (let c = sc; c <= ec; c++) {
+        const rawText = String(headerRow[c] ?? '').trim();
+        selectedHeaders.push(rawText || `${colIndexToLetter(c)}열`);
+      }
+
+      const mapping = detectOrderColumnMapping(selectedHeaders);
+      const badge = (label, idx) => idx >= 0
+        ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">${label}: ${escapeHtml(selectedHeaders[idx])}</span>`
+        : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-400">${label}: 미감지</span>`;
+
+      previewEl.innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="font-bold text-slate-800">선택 범위(${colIndexToLetter(sc)}${sr}:${colIndexToLetter(ec)}${er}) 헤더 ${selectedHeaders.length}개:</span>
+          <span class="text-slate-600">${selectedHeaders.map(escapeHtml).join(' | ')}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 mt-1">
+          ${badge('고정1(업체)', mapping.vendorIdx)}
+          ${badge('고정2(품목)', mapping.itemIdx)}
+          ${badge('단가', mapping.unitPriceIdx)}
+          ${badge('수량', mapping.qtyIdx)}
+          ${badge('총금액', mapping.totalAmountIdx)}
+        </div>
+      `;
+    };
+
+    window.importOrdersFromSelectedRange = function() {
+      const ev = getCurrentEvent();
+      if (!ev || !state.ordersWorkbook) {
+        showToast('먼저 엑셀 파일과 시트를 선택해 주세요.', 'warning');
+        return;
+      }
+
+      const sheetName = document.getElementById('orders-sheet-select')?.value;
+      const sheet = state.ordersWorkbook.Sheets[sheetName];
+      if (!sheet) return;
+
+      const sc = Number(document.getElementById('orders-start-col')?.value || 0);
+      const ec = Number(document.getElementById('orders-end-col')?.value || 0);
+      const sr = Math.max(1, parseInt(document.getElementById('orders-start-row')?.value || '1', 10));
+      const er = Math.max(sr, parseInt(document.getElementById('orders-end-row')?.value || String(sr), 10));
+
+      if (sc > ec) {
+        showToast('시작 열이 끝 열보다 클 수 없습니다.', 'warning');
+        return;
+      }
+
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+      const rawHeaderRow = matrix[sr - 1] || [];
+      const headers = [];
+      for (let c = sc; c <= ec; c++) {
+        const txt = String(rawHeaderRow[c] ?? '').trim();
+        headers.push(txt || `${colIndexToLetter(c)}열`);
+      }
+
+      const mapping = detectOrderColumnMapping(headers);
+
+      // 수량 또는 총금액 헤더가 엑셀에 없는 경우 자동 계산용 열을 끝에 보강
+      if (mapping.qtyIdx === -1) {
+        mapping.qtyIdx = headers.length;
+        headers.push('총 수량');
+      }
+      if (mapping.totalAmountIdx === -1) {
+        mapping.totalAmountIdx = headers.length;
+        headers.push('총금액');
+      }
+
+      const rows = [];
+      let skippedEmpty = 0;
+
+      for (let r = sr; r < er; r++) {
+        const rawRow = matrix[r] || [];
+        const sliced = [];
+        let hasAnyValue = false;
+        for (let c = sc; c <= ec; c++) {
+          const val = String(rawRow[c] ?? '').trim();
+          if (val !== '') hasAnyValue = true;
+          sliced.push(val);
+        }
+
+        // 빈 행은 삭제
+        if (!hasAnyValue) {
+          skippedEmpty++;
+          continue;
+        }
+
+        const cells = {};
+        for (let i = 0; i < headers.length; i++) {
+          cells[String(i)] = sliced[i] !== undefined ? sliced[i] : '';
+        }
+
+        const rowObj = {
+          id: `ord_${Date.now()}_${r}_${Math.random().toString(36).slice(2, 6)}`,
+          cells,
+          unitPrice: 0,
+          qty: 0,
+          totalAmount: 0,
+          dailyQty: {}
+        };
+
+        // 단가만 기록된 경우 총 수량에 1 입력 및 총금액 자동 산정
+        recalculateOrderRow(rowObj, mapping);
+        rows.push(rowObj);
+      }
+
+      state.ordersDraft = {
+        fileName: state.ordersFileName || '',
+        sheetName,
+        rangeLabel: `${colIndexToLetter(sc)}${sr}:${colIndexToLetter(ec)}${er}`,
+        headers,
+        mapping,
+        rows,
+        updatedAt: Date.now()
+      };
+      state.ordersDraftEventId = ev.id;
+      state.ordersDirty = true;
+      state.ordersImportPanelOpen = false;
+
+      renderOrdersTab();
+      showToast(`총 ${rows.length}건의 발주 데이터를 가져왔습니다. (빈 행 ${skippedEmpty}개 제외 · 상단 [발주내역 저장]을 눌러 저장하세요)`);
+    };
+
+    function buildOrdersDisplayColumnPlan(headers, mapping) {
+      const fixedVendorIdx = mapping.vendorIdx >= 0 ? mapping.vendorIdx : 0;
+      const fixedItemIdx = mapping.itemIdx >= 0 && mapping.itemIdx !== fixedVendorIdx
+        ? mapping.itemIdx
+        : (headers.length > 1 ? (fixedVendorIdx === 0 ? 1 : 0) : -1);
+
+      const beforeDatesCols = [];
+      const afterDatesCols = [];
+      let passedTotalAmount = false;
+
+      for (let i = 0; i < headers.length; i++) {
+        if (i === fixedVendorIdx || i === fixedItemIdx) continue;
+        if (!passedTotalAmount) {
+          beforeDatesCols.push(i);
+          if (i === mapping.totalAmountIdx) {
+            passedTotalAmount = true;
+          }
+        } else {
+          afterDatesCols.push(i);
+        }
+      }
+
+      return { fixedVendorIdx, fixedItemIdx, beforeDatesCols, afterDatesCols };
+    }
+
+    function renderOrdersTab() {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+
+      hydrateOrdersDraftFromEvent(ev);
+
+      const panel = document.getElementById('orders-import-panel');
+      const label = document.getElementById('orders-import-toggle-label');
+      if (panel) {
+        if (state.ordersImportPanelOpen) panel.classList.remove('hidden');
+        else panel.classList.add('hidden');
+      }
+      if (label) {
+        label.textContent = state.ordersImportPanelOpen ? '엑셀 패널 숨기기' : '엑셀 가져오기';
+      }
+
+      const prepCheckbox = document.getElementById('orders-include-prep-dates');
+      if (prepCheckbox) prepCheckbox.checked = state.ordersIncludePrepDates;
+
+      const searchInput = document.getElementById('orders-search-input');
+      if (searchInput && searchInput.value !== state.ordersSearchKeyword) {
+        searchInput.value = state.ordersSearchKeyword;
+      }
+
+      updateOrdersSaveAndKpiUI();
+      renderOrdersTable();
+    }
+
+    function renderOrdersTable() {
+      const ev = getCurrentEvent();
+      const wrapper = document.getElementById('orders-table-wrapper');
+      if (!ev || !wrapper) return;
+
+      const draft = state.ordersDraft;
+      if (!draft || !draft.headers || draft.headers.length === 0) {
+        wrapper.innerHTML = `
+          <div class="p-8 text-center space-y-1.5">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base mx-auto">
+              <i class="fa-solid fa-table"></i>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-slate-700">불러온 발주내역이 없습니다.</p>
+            <p class="text-[11px] text-slate-500">상단에서 엑셀 파일과 시트, 행/열 범위를 선택한 뒤 <strong>[데이터 가져오기]</strong>를 눌러주세요.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const { headers, mapping, rows } = draft;
+      const plan = buildOrdersDisplayColumnPlan(headers, mapping);
+      const displayDates = getOrderDisplayDates(ev, state.ordersIncludePrepDates);
+      const kw = state.ordersSearchKeyword;
+
+      const filteredRows = rows.filter(r => {
+        if (!kw) return true;
+        const vendorText = String(r.cells[String(plan.fixedVendorIdx)] || '').toLowerCase();
+        const itemText = plan.fixedItemIdx >= 0 ? String(r.cells[String(plan.fixedItemIdx)] || '').toLowerCase() : '';
+        return vendorText.includes(kw) || itemText.includes(kw);
+      });
+
+      const renderDynamicHeaderCell = (colIdx) => {
+        const isNumericCol = colIdx === mapping.unitPriceIdx || colIdx === mapping.qtyIdx || colIdx === mapping.totalAmountIdx;
+        const highlightClass = colIdx === mapping.totalAmountIdx
+          ? 'text-indigo-700 bg-indigo-50/70'
+          : colIdx === mapping.qtyIdx
+          ? 'text-blue-700 bg-blue-50/60'
+          : 'text-slate-600 bg-slate-50';
+        return `<th class="py-2 px-2.5 border-b border-r border-slate-200 whitespace-nowrap ${isNumericCol ? 'text-right' : 'text-left'} ${highlightClass}">${escapeHtml(headers[colIdx])}</th>`;
+      };
+
+      const renderDynamicBodyCell = (row, colIdx) => {
+        const val = row.cells[String(colIdx)] ?? '';
+        if (colIdx === mapping.unitPriceIdx) {
+          return `
+            <td class="py-1 px-2 border-b border-r border-slate-100 whitespace-nowrap text-right">
+              <input type="text" inputmode="numeric" value="${row.unitPrice ? formatOrderNumber(row.unitPrice) : ''}" oninput="handleOrderUnitPriceChange('${row.id}', this)" placeholder="0" class="w-24 px-2 py-1 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded text-xs font-semibold text-right outline-none focus:ring-1 focus:ring-indigo-500" />
+            </td>
+          `;
+        }
+        if (colIdx === mapping.qtyIdx) {
+          return `<td id="ord-qty-${row.id}" class="py-1.5 px-2.5 border-b border-r border-slate-100 whitespace-nowrap text-right font-extrabold text-blue-700 bg-blue-50/20">${formatOrderNumber(row.qty)}</td>`;
+        }
+        if (colIdx === mapping.totalAmountIdx) {
+          return `<td id="ord-amt-${row.id}" class="py-1.5 px-2.5 border-b border-r border-slate-100 whitespace-nowrap text-right font-extrabold text-indigo-700 bg-indigo-50/20">${formatOrderNumber(row.totalAmount)}</td>`;
+        }
+        return `
+          <td class="py-1 px-2 border-b border-r border-slate-100 whitespace-nowrap">
+            <input type="text" value="${escapeHtml(val)}" oninput="handleOrderTextCellChange('${row.id}', ${colIdx}, this.value)" class="min-w-[84px] w-full px-1.5 py-1 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-indigo-400 rounded text-xs text-slate-700 outline-none" />
+          </td>
+        `;
+      };
+
+      const dateHeadersHtml = displayDates.map(d => {
+        const shortLabel = d.label.slice(5); // MM-DD (요일)
+        const phaseColor = d.phase.includes('본행사') ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800';
+        return `<th class="py-1.5 px-2 border-b border-r border-slate-200 text-center whitespace-nowrap min-w-[78px] ${phaseColor}">
+          <div class="text-[11px] font-extrabold leading-tight">${escapeHtml(shortLabel)}</div>
+          <div class="text-[9px] font-semibold opacity-75">${escapeHtml(d.phase)}</div>
+        </th>`;
+      }).join('');
+
+      const bodyHtml = filteredRows.length === 0
+        ? `<tr><td colspan="${headers.length + displayDates.length + 1}" class="py-8 text-center text-xs text-slate-400">표시할 발주 항목이 없습니다.</td></tr>`
+        : filteredRows.map(row => {
+            const vendorVal = row.cells[String(plan.fixedVendorIdx)] ?? '';
+            const itemVal = plan.fixedItemIdx >= 0 ? (row.cells[String(plan.fixedItemIdx)] ?? '') : '';
+
+            const dateCellsHtml = displayDates.map(d => {
+              const dq = (row.dailyQty && row.dailyQty[d.date] !== undefined && row.dailyQty[d.date] !== null) ? row.dailyQty[d.date] : '';
+              return `
+                <td class="py-1 px-1.5 border-b border-r border-slate-100 text-center bg-emerald-50/10">
+                  <input type="number" inputmode="decimal" step="any" min="0" value="${escapeHtml(dq)}" oninput="handleOrderDailyQtyChange('${row.id}', '${d.date}', this.value)" placeholder="-" class="w-16 px-1.5 py-1 bg-white border border-slate-200 rounded text-xs font-bold text-right text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500" />
+                </td>
+              `;
+            }).join('');
+
+            return `
+              <tr class="hover:bg-slate-50/60 transition">
+                <td class="order-sticky-col-1 z-10 bg-white py-1 px-2 border-b border-r border-slate-200">
+                  <input type="text" value="${escapeHtml(vendorVal)}" oninput="handleOrderTextCellChange('${row.id}', ${plan.fixedVendorIdx}, this.value)" class="w-full px-1 py-1 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-indigo-400 rounded text-xs font-bold text-slate-900 outline-none truncate" title="${escapeHtml(vendorVal)}" />
+                </td>
+                ${plan.fixedItemIdx >= 0 ? `
+                  <td class="order-sticky-col-2 z-10 bg-white py-1 px-2 border-b border-r border-slate-200">
+                    <input type="text" value="${escapeHtml(itemVal)}" oninput="handleOrderTextCellChange('${row.id}', ${plan.fixedItemIdx}, this.value)" class="w-full px-1 py-1 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-indigo-400 rounded text-xs font-semibold text-slate-800 outline-none truncate" title="${escapeHtml(itemVal)}" />
+                  </td>
+                ` : ''}
+                ${plan.beforeDatesCols.map(cIdx => renderDynamicBodyCell(row, cIdx)).join('')}
+                ${dateCellsHtml}
+                ${plan.afterDatesCols.map(cIdx => renderDynamicBodyCell(row, cIdx)).join('')}
+                <td class="py-1 px-2 border-b border-slate-100 text-center whitespace-nowrap">
+                  <button type="button" onclick="deleteOrderRow('${row.id}')" title="행 삭제" class="text-slate-400 hover:text-red-500 p-1">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+      const footerBeforeHtml = plan.beforeDatesCols.map(cIdx => {
+        if (cIdx === mapping.qtyIdx) {
+          return `<td id="ord-foot-qty" class="py-2 px-2.5 border-t-2 border-r border-slate-200 text-right font-extrabold text-blue-700 whitespace-nowrap">0</td>`;
+        }
+        if (cIdx === mapping.totalAmountIdx) {
+          return `<td id="ord-foot-amt" class="py-2 px-2.5 border-t-2 border-r border-slate-200 text-right font-extrabold text-indigo-700 whitespace-nowrap">0원</td>`;
+        }
+        return `<td class="py-2 px-2.5 border-t-2 border-r border-slate-200"></td>`;
+      }).join('');
+
+      const footerDatesHtml = displayDates.map(d =>
+        `<td id="ord-foot-date-${d.date}" class="py-2 px-2 border-t-2 border-r border-slate-200 text-right font-extrabold text-emerald-700 whitespace-nowrap">0</td>`
+      ).join('');
+
+      const footerAfterHtml = plan.afterDatesCols.map(() =>
+        `<td class="py-2 px-2.5 border-t-2 border-r border-slate-200"></td>`
+      ).join('');
+
+      wrapper.innerHTML = `
+        <table class="w-max min-w-full border-separate border-spacing-0 text-xs">
+          <thead class="sticky top-0 z-20">
+            <tr class="text-[11px] font-bold">
+              <th class="order-sticky-col-1 z-30 bg-slate-100 text-slate-800 py-2 px-2.5 border-b border-r border-slate-200 text-left whitespace-nowrap">
+                <i class="fa-solid fa-thumbtack text-indigo-500 mr-1 text-[10px]"></i>${escapeHtml(headers[plan.fixedVendorIdx])}
+              </th>
+              ${plan.fixedItemIdx >= 0 ? `
+                <th class="order-sticky-col-2 z-30 bg-slate-100 text-slate-800 py-2 px-2.5 border-b border-r border-slate-200 text-left whitespace-nowrap">
+                  <i class="fa-solid fa-thumbtack text-indigo-500 mr-1 text-[10px]"></i>${escapeHtml(headers[plan.fixedItemIdx])}
+                </th>
+              ` : ''}
+              ${plan.beforeDatesCols.map(renderDynamicHeaderCell).join('')}
+              ${dateHeadersHtml}
+              ${plan.afterDatesCols.map(renderDynamicHeaderCell).join('')}
+              <th class="py-2 px-2.5 border-b border-slate-200 bg-slate-50 text-slate-600 text-center whitespace-nowrap">관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${bodyHtml}
+          </tbody>
+          <tfoot class="sticky bottom-0 z-20 bg-slate-50">
+            <tr class="font-extrabold text-slate-900 text-xs">
+              <td class="order-sticky-col-1 z-30 bg-slate-100 py-2 px-2.5 border-t-2 border-r border-slate-200 whitespace-nowrap">합계 (${filteredRows.length}건)</td>
+              ${plan.fixedItemIdx >= 0 ? `<td class="order-sticky-col-2 z-30 bg-slate-100 py-2 px-2.5 border-t-2 border-r border-slate-200"></td>` : ''}
+              ${footerBeforeHtml}
+              ${footerDatesHtml}
+              ${footerAfterHtml}
+              <td class="py-2 px-2 border-t-2 border-slate-200 bg-slate-50"></td>
+            </tr>
+          </tfoot>
+        </table>
+      `;
+
+      updateOrdersTableFooters();
+    }
+
+    function updateOrdersTableFooters() {
+      const ev = getCurrentEvent();
+      const draft = state.ordersDraft;
+      if (!ev || !draft) return;
+
+      const displayDates = getOrderDisplayDates(ev, state.ordersIncludePrepDates);
+      const kw = state.ordersSearchKeyword;
+      const plan = buildOrdersDisplayColumnPlan(draft.headers, draft.mapping);
+
+      const visibleRows = draft.rows.filter(r => {
+        if (!kw) return true;
+        const v = String(r.cells[String(plan.fixedVendorIdx)] || '').toLowerCase();
+        const it = plan.fixedItemIdx >= 0 ? String(r.cells[String(plan.fixedItemIdx)] || '').toLowerCase() : '';
+        return v.includes(kw) || it.includes(kw);
+      });
+
+      const sumQty = visibleRows.reduce((acc, r) => acc + (Number(r.qty) || 0), 0);
+      const sumAmt = visibleRows.reduce((acc, r) => acc + (Number(r.totalAmount) || 0), 0);
+
+      const footQty = document.getElementById('ord-foot-qty');
+      const footAmt = document.getElementById('ord-foot-amt');
+      if (footQty) footQty.textContent = formatOrderNumber(sumQty);
+      if (footAmt) footAmt.textContent = formatCurrency(sumAmt);
+
+      displayDates.forEach(d => {
+        const dSum = visibleRows.reduce((acc, r) => acc + parseOrderNumber(r.dailyQty && r.dailyQty[d.date]), 0);
+        const footDate = document.getElementById(`ord-foot-date-${d.date}`);
+        if (footDate) footDate.textContent = dSum > 0 ? formatOrderNumber(dSum) : '0';
+      });
+    }
+
+    window.handleOrderTextCellChange = function(rowId, colIdx, value) {
+      if (!state.ordersDraft) return;
+      const row = state.ordersDraft.rows.find(r => r.id === rowId);
+      if (!row) return;
+      row.cells[String(colIdx)] = value;
+      state.ordersDirty = true;
+      updateOrdersSaveAndKpiUI();
+    };
+
+    window.handleOrderUnitPriceChange = function(rowId, inputEl) {
+      if (!state.ordersDraft) return;
+      const row = state.ordersDraft.rows.find(r => r.id === rowId);
+      if (!row) return;
+
+      const digits = inputEl.value.replace(/[^\d]/g, '');
+      inputEl.value = digits ? Number(digits).toLocaleString('ko-KR') : '';
+
+      const mapping = state.ordersDraft.mapping;
+      if (mapping.unitPriceIdx >= 0) {
+        row.cells[String(mapping.unitPriceIdx)] = inputEl.value;
+      }
+      row.unitPrice = Number(digits) || 0;
+      recalculateOrderRow(row, mapping);
+
+      const qtyCell = document.getElementById(`ord-qty-${row.id}`);
+      const amtCell = document.getElementById(`ord-amt-${row.id}`);
+      if (qtyCell) qtyCell.textContent = formatOrderNumber(row.qty);
+      if (amtCell) amtCell.textContent = formatOrderNumber(row.totalAmount);
+
+      state.ordersDirty = true;
+      updateOrdersSaveAndKpiUI();
+      updateOrdersTableFooters();
+    };
+
+    window.handleOrderDailyQtyChange = function(rowId, dateStr, rawValue) {
+      if (!state.ordersDraft) return;
+      const row = state.ordersDraft.rows.find(r => r.id === rowId);
+      if (!row) return;
+
+      if (!row.dailyQty) row.dailyQty = {};
+      const trimmed = String(rawValue ?? '').trim();
+      if (trimmed === '') {
+        delete row.dailyQty[dateStr];
+      } else {
+        const num = Math.max(0, parseOrderNumber(trimmed));
+        row.dailyQty[dateStr] = num;
+      }
+
+      recalculateOrderRow(row, state.ordersDraft.mapping);
+
+      const qtyCell = document.getElementById(`ord-qty-${row.id}`);
+      const amtCell = document.getElementById(`ord-amt-${row.id}`);
+      if (qtyCell) qtyCell.textContent = formatOrderNumber(row.qty);
+      if (amtCell) amtCell.textContent = formatOrderNumber(row.totalAmount);
+
+      state.ordersDirty = true;
+      updateOrdersSaveAndKpiUI();
+      updateOrdersTableFooters();
+    };
+
+    window.addManualOrderRow = function() {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+
+      if (!state.ordersDraft || !state.ordersDraft.headers || state.ordersDraft.headers.length === 0) {
+        const defaultHeaders = ['업체', '품목', '단가', '총 수량', '총금액', '비고'];
+        state.ordersDraft = {
+          fileName: '직접 입력',
+          sheetName: '',
+          rangeLabel: '',
+          headers: defaultHeaders,
+          mapping: detectOrderColumnMapping(defaultHeaders),
+          rows: [],
+          updatedAt: Date.now()
+        };
+        state.ordersDraftEventId = ev.id;
+      }
+
+      const cells = {};
+      state.ordersDraft.headers.forEach((_, idx) => { cells[String(idx)] = ''; });
+
+      state.ordersDraft.rows.push({
+        id: `ord_manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        cells,
+        unitPrice: 0,
+        qty: 0,
+        totalAmount: 0,
+        dailyQty: {}
+      });
+
+      state.ordersDirty = true;
+      updateOrdersSaveAndKpiUI();
+      renderOrdersTable();
+    };
+
+    window.deleteOrderRow = function(rowId) {
+      if (!state.ordersDraft) return;
+      state.ordersDraft.rows = state.ordersDraft.rows.filter(r => r.id !== rowId);
+      state.ordersDirty = true;
+      updateOrdersSaveAndKpiUI();
+      renderOrdersTable();
+    };
+
+    window.saveOrdersData = async function() {
+      const ev = getCurrentEvent();
+      if (!ev || !currentUser || !state.ordersDraft) return;
+
+      const draft = state.ordersDraft;
+      const totalAmount = draft.rows.reduce((acc, r) => acc + (Number(r.totalAmount) || 0), 0);
+      const totalQty = draft.rows.reduce((acc, r) => acc + (Number(r.qty) || 0), 0);
+
+      const ordersData = {
+        fileName: draft.fileName || '',
+        sheetName: draft.sheetName || '',
+        rangeLabel: draft.rangeLabel || '',
+        headers: draft.headers || [],
+        mapping: draft.mapping || {},
+        rowsJson: JSON.stringify(draft.rows || []),
+        totalQty,
+        totalAmount,
+        itemCount: draft.rows.length,
+        updatedAt: Date.now()
+      };
+
+      try {
+        markLocalWrite();
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { ordersData });
+        state.ordersDirty = false;
+        updateOrdersSaveAndKpiUI();
+        showToast(`발주내역 ${draft.rows.length}건(총 ${formatCurrency(totalAmount)})이 저장되었습니다.`);
+      } catch (err) {
+        console.error('발주내역 저장 오류:', err);
+        showToast('발주내역 저장 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    window.clearOrdersData = async function() {
+      const ev = getCurrentEvent();
+      if (!ev || !currentUser) return;
+      if (!state.ordersDraft && !ev.ordersData) {
+        showToast('초기화할 발주내역이 없습니다.', 'warning');
+        return;
+      }
+
+      try {
+        markLocalWrite();
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { ordersData: null });
+        state.ordersDraft = null;
+        state.ordersDirty = false;
+        state.ordersImportPanelOpen = true;
+        renderOrdersTab();
+        showToast('발주내역이 초기화되었습니다.');
+      } catch (err) {
+        console.error(err);
+        showToast('발주내역 초기화 중 오류가 발생했습니다.', 'error');
+      }
+    };
+
+    window.exportOrdersToCSV = function() {
+      const ev = getCurrentEvent();
+      const draft = state.ordersDraft;
+      if (!ev || !draft || !draft.rows || draft.rows.length === 0) {
+        showToast('저장할 발주내역 데이터가 없습니다.', 'warning');
+        return;
+      }
+
+      const { headers, mapping, rows } = draft;
+      const plan = buildOrdersDisplayColumnPlan(headers, mapping);
+      const displayDates = getOrderDisplayDates(ev, state.ordersIncludePrepDates);
+
+      const headerLine = [
+        headers[plan.fixedVendorIdx],
+        ...(plan.fixedItemIdx >= 0 ? [headers[plan.fixedItemIdx]] : []),
+        ...plan.beforeDatesCols.map(i => headers[i]),
+        ...displayDates.map(d => d.label),
+        ...plan.afterDatesCols.map(i => headers[i])
+      ];
+
+      const csvRows = [headerLine.map(escapeCsvField).join(',')];
+      rows.forEach(r => {
+        const line = [
+          r.cells[String(plan.fixedVendorIdx)] ?? '',
+          ...(plan.fixedItemIdx >= 0 ? [r.cells[String(plan.fixedItemIdx)] ?? ''] : []),
+          ...plan.beforeDatesCols.map(i => {
+            if (i === mapping.unitPriceIdx) return r.unitPrice || 0;
+            if (i === mapping.qtyIdx) return r.qty || 0;
+            if (i === mapping.totalAmountIdx) return r.totalAmount || 0;
+            return r.cells[String(i)] ?? '';
+          }),
+          ...displayDates.map(d => (r.dailyQty && r.dailyQty[d.date] !== undefined) ? r.dailyQty[d.date] : ''),
+          ...plan.afterDatesCols.map(i => r.cells[String(i)] ?? '')
+        ];
+        csvRows.push(line.map(escapeCsvField).join(','));
+      });
+
+      const safeName = (ev.eventName || '발주내역').replace(/[\\/:*?"<>|]/g, '_');
+      const todayStr = new Date().toISOString().slice(0, 10);
+      downloadCsvRows(csvRows, `${safeName}_발주내역_${todayStr}.csv`);
+      showToast('발주내역이 CSV 파일로 저장되었습니다.');
     };
 
     // =========================================================================
@@ -2914,6 +4104,7 @@
       }
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { taxExcludedByStaff });
         showToast(`${staffName}님의 3.3% 세금 공제가 ${isChecked ? '적용' : '제외'}되었습니다.`);
       } catch (err) {
@@ -3809,6 +5000,7 @@
       }
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), updatePayload);
         const btnId = modeType === 'staff' ? `cal-inline-save-staff-${dateStr}` : `cal-inline-save-admin-${dateStr}`;
         const saveBtn = document.getElementById(btnId);
@@ -3943,6 +5135,7 @@
       }
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), updatePayload);
         const saveBtn = document.getElementById('staff-director-qty-save-btn');
         if (saveBtn) saveBtn.disabled = true;
@@ -3981,6 +5174,7 @@
       staffByDate[dateStr] = list;
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
         if (nameInput) nameInput.value = '';
         updateDirectorTempFormState();
@@ -4002,6 +5196,7 @@
       staffByDate[dateStr] = (staffByDate[dateStr] || []).filter(s => s.id !== staffId);
 
       try {
+        markLocalWrite();
         await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), { staffByDate });
         showToast(`${dateStr} 일용직 [${target ? target.name : ''}] 배정이 삭제되었습니다.`);
       } catch (err) {
@@ -4117,7 +5312,7 @@
         hourlySection.classList.remove('hidden');
         if (timeRuleLabel) {
           timeRuleLabel.innerHTML = normalizedRole === '플로리스트'
-            ? `<i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (플로리스트 10h 기준 · 4시간당 30분 휴게 제외 · 10h 이상 근무하고 22시를 초과 시 초과수당 자동 산정)`
+            ? `<i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (플로리스트 10h 기준 · 4시간마다 30분 휴게 제외 · 10h 초과 야간(22:00~06:00) 시간만 1.5배 22,500원/시 지급)`
             : `<i class="fa-solid fa-clock mr-1 text-blue-600"></i>출퇴근 시간 입력 (24시간제 · 4시간당 30분 휴게시간 자동 제외)`;
         }
       } else {
@@ -4230,7 +5425,13 @@
 
           if (role === '플로리스트') {
             const fCalc = calculateFloristPay(rate, startTime, endTime);
-            previewEl.innerHTML = `총 체류 ${fCalc.totalHours.toFixed(1)}시간 (휴게 -${fCalc.breakHours.toFixed(1)}시간 제외) → <strong>실근무 ${fCalc.netHours.toFixed(1)}시간</strong> · 기본급 ${formatCurrency(fCalc.basePay)} + 초과수당 ${formatCurrency(fCalc.overtimePay)} = <strong class="text-blue-900">당일 합계 ${formatCurrency(fCalc.totalPay)}</strong>`;
+            const otDetail = fCalc.overtimeNightHours > 0
+              ? `야간초과 ${fCalc.overtimeNightHours.toFixed(1)}h × 22,500원 = `
+              : '';
+            const dayOtNote = fCalc.overtimeDayHours > 0
+              ? ` <span class="text-slate-500 font-medium">(22~06시 외 초과 ${fCalc.overtimeDayHours.toFixed(1)}h 미지급)</span>`
+              : '';
+            previewEl.innerHTML = `총 체류 ${fCalc.totalHours.toFixed(1)}시간 (휴게 -${fCalc.breakHours.toFixed(1)}시간 제외) → <strong>실근무 ${fCalc.netHours.toFixed(1)}시간</strong> · 기본급 ${formatCurrency(fCalc.basePay)} + 초과수당(${otDetail}${formatCurrency(fCalc.overtimePay)})${dayOtNote} = <strong class="text-blue-900">당일 합계 ${formatCurrency(fCalc.totalPay)}</strong>`;
           } else {
             const { totalHours, breakHours, netHours } = getWorkTimeBreakdown(startTime, endTime);
             const estPay = Math.round(netHours * rate);
@@ -4417,9 +5618,16 @@
       };
 
       try {
+        markLocalWrite();
         const docRef = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'events'), newEventData);
         state.selectedEventId = docRef.id;
         state.mode = 'admin';
+        state.adminTab = 'info';
+        state.calendarSelectedDate = '';
+        state.ordersDraft = null;
+        state.ordersDraftEventId = null;
+        state.ordersDirty = false;
+        state.ordersSearchKeyword = '';
         state.screenStep = 'workspace';
         subscribeLogs(docRef.id);
         closeNewEventModal();
