@@ -872,7 +872,7 @@
               </h3>
               <span id="expenses-dirty-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">미저장 변경됨</span>
             </div>
-            <p id="expenses-meta-summary" class="text-[11px] text-slate-500 mt-0.5">단일 엑셀 파일에서 3개 시트를 선택해 행사 조건에 맞는 지출내역을 필터링해 가져옵니다.</p>
+            <p id="expenses-meta-summary" class="text-[11px] text-slate-500 mt-0.5">단일 엑셀 파일에서 3개 시트를 선택해 행사 조건에 맞는 지출내역을 필터링해 가져옵니다. (숨긴 열 제외 · 열 너비 자동 조정)</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
             <button type="button" onclick="toggleExpensesImportPanel()" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-lg transition flex items-center gap-1">
@@ -1334,6 +1334,7 @@
     let unsubscribeLogs = null;
     let initialLoadDone = false;
     let lastLocalWriteAt = 0;
+    let textMeasureCanvas = null;
 
     function createEmptyExpenseCategory() {
       return {
@@ -1511,6 +1512,88 @@
         n = Math.floor(n / 26) - 1;
       }
       return letter;
+    }
+
+    function isExcelColumnHidden(sheet, colIdx) {
+      const cols = sheet && sheet['!cols'];
+      if (!Array.isArray(cols)) return false;
+      const colInfo = cols[colIdx];
+      if (!colInfo) return false;
+      if (colInfo.hidden === true || colInfo.hidden === 1 || colInfo.hidden === '1') return true;
+      if (typeof colInfo.wpx === 'number' && colInfo.wpx === 0) return true;
+      if (typeof colInfo.wch === 'number' && colInfo.wch === 0) return true;
+      if (typeof colInfo.width === 'number' && colInfo.width === 0) return true;
+      return false;
+    }
+
+    function measureTextPixelWidth(text, font) {
+      const str = String(text ?? '');
+      if (!str) return 0;
+      try {
+        if (!textMeasureCanvas) {
+          textMeasureCanvas = document.createElement('canvas');
+        }
+        const ctx = textMeasureCanvas.getContext('2d');
+        if (ctx) {
+          ctx.font = font;
+          const lines = str.split(/\r?\n/);
+          let maxW = 0;
+          for (let i = 0; i < lines.length; i++) {
+            const w = ctx.measureText(lines[i]).width;
+            if (w > maxW) maxW = w;
+          }
+          return maxW;
+        }
+      } catch (e) {
+        // Canvas 미지원 환경 폴백
+      }
+      let est = 0;
+      for (let i = 0; i < str.length; i++) {
+        est += str.charCodeAt(i) > 0x7f ? 12 : 7;
+      }
+      return est;
+    }
+
+    function calculateExpenseColumnWidth(cat, colIdx) {
+      if (!cat || !Array.isArray(cat.headers)) return 80;
+      const headerText = String(cat.headers[colIdx] ?? '');
+      const isAmt = colIdx === cat.amountColIdx;
+      const headerFont = '700 11px "Noto Sans KR", Inter, sans-serif';
+      const bodyFont = isAmt
+        ? '700 12px "Noto Sans KR", Inter, sans-serif'
+        : '400 12px "Noto Sans KR", Inter, sans-serif';
+
+      // 헤더: px-2(16px) + border-r(1px) + 여유 공간(10px)
+      let maxW = measureTextPixelWidth(headerText, headerFont) + 27;
+
+      const rows = Array.isArray(cat.rows) ? cat.rows : [];
+      for (let r = 0; r < rows.length; r++) {
+        const val = String((rows[r].cells && rows[r].cells[String(colIdx)]) ?? '');
+        if (!val) continue;
+        // 본문: td px-1.5(12px) + input px-1.5(12px) + border(3px) + 여유 공간(10px)
+        const w = measureTextPixelWidth(val, bodyFont) + 37;
+        if (w > maxW) maxW = w;
+      }
+
+      // 최소 56px, 최대 480px
+      return Math.min(480, Math.max(56, Math.ceil(maxW * 1.05)));
+    }
+
+    function updateExpenseTableColWidth(cat, colIdx) {
+      const colEl = document.getElementById(`expense-col-${colIdx}`);
+      const tableEl = document.getElementById('expenses-data-table');
+      if (!colEl || !tableEl) return;
+
+      const newWidth = calculateExpenseColumnWidth(cat, colIdx);
+      colEl.style.width = `${newWidth}px`;
+      colEl.dataset.colWidth = String(newWidth);
+
+      let totalWidth = 52; // 관리 열 고정 너비
+      for (let i = 0; i < (cat.headers || []).length; i++) {
+        const cEl = document.getElementById(`expense-col-${i}`);
+        totalWidth += Number(cEl?.dataset?.colWidth || 80);
+      }
+      tableEl.style.width = `${totalWidth}px`;
     }
 
     function normalizeHeaderKey(str) {
@@ -4601,6 +4684,7 @@
 
     // =========================================================================
     // 지출내역 (단일 엑셀 파일 내 3개 시트: 재료비 / 행사추진비 / 공통경비(살림살이))
+    // 숨긴 열 자동 제외 + 글자 폭 기반 열 너비 자동 조정
     // =========================================================================
     function parseExpensesDataFromEvent(ev) {
       const empty = {
@@ -4718,6 +4802,7 @@
         let score = 0;
         let nonEmpty = 0;
         for (let c = bounds.sC; c <= bounds.eC; c++) {
+          if (isExcelColumnHidden(sheet, c)) continue;
           const { text } = getOrderSheetCell(sheet, r, c);
           if (!text) continue;
           nonEmpty++;
@@ -4794,12 +4879,30 @@
       const bounds = getOrderSheetBounds(sheet);
       if (!bounds.hasData) return { ...createEmptyExpenseCategory(), sheetName, filterSummary: '빈 시트' };
 
-      const headerRowIdx = findExpenseHeaderRowIndex(sheet, manualHeaderRow);
-      const headers = [];
+      // 숨긴 열 제외 (표시되는 열 인덱스만 수집)
+      const visibleCols = [];
+      let hiddenColCount = 0;
       for (let c = bounds.sC; c <= bounds.eC; c++) {
-        const info = getOrderSheetCell(sheet, headerRowIdx, c);
-        headers.push(info.text || `${colIndexToLetter(c)}열`);
+        if (isExcelColumnHidden(sheet, c)) {
+          hiddenColCount++;
+          continue;
+        }
+        visibleCols.push(c);
       }
+
+      if (visibleCols.length === 0) {
+        return {
+          ...createEmptyExpenseCategory(),
+          sheetName,
+          filterSummary: `[${sheetName}] 표시할 열이 없습니다 (숨김열 ${hiddenColCount}개 제외)`
+        };
+      }
+
+      const headerRowIdx = findExpenseHeaderRowIndex(sheet, manualHeaderRow);
+      const headers = visibleCols.map(c => {
+        const info = getOrderSheetCell(sheet, headerRowIdx, c);
+        return info.text || `${colIndexToLetter(c)}열`;
+      });
 
       const mapping = detectExpenseColumnMapping(headers);
       // 재료비·행사추진비: 준비기간 미포함, 본행사 기간만! 공통경비(살림살이): 준비시작일~행사종료일
@@ -4815,7 +4918,8 @@
         const textArr = [];
         let hasAny = false;
 
-        for (let c = bounds.sC; c <= bounds.eC; c++) {
+        for (let i = 0; i < visibleCols.length; i++) {
+          const c = visibleCols[i];
           const info = getOrderSheetCell(sheet, r, c);
           rawArr.push(info.raw);
           textArr.push(formatDisplayCellForExpense(info.raw, info.text));
@@ -4868,7 +4972,8 @@
 
       const periodLabel = win.start && win.end ? `${win.start} ~ ${win.end}` : '기간 미지정';
       const scopeLabel = includePrep ? '준비~종료일' : '본행사 기간(준비 제외)';
-      const filterSummary = `[${sheetName}] 전체 ${scannedRows}행 중 ${rows.length}행 추출 (${scopeLabel}: ${periodLabel} | 인식열: ${usedCols.join(', ') || '자동인식 없음'})`;
+      const hiddenNote = hiddenColCount > 0 ? ` | 숨김열 ${hiddenColCount}개 제외` : '';
+      const filterSummary = `[${sheetName}] 전체 ${scannedRows}행 중 ${rows.length}행 추출 (${scopeLabel}: ${periodLabel}${hiddenNote} | 인식열: ${usedCols.join(', ') || '자동인식 없음'})`;
 
       return {
         sheetName,
@@ -4889,6 +4994,7 @@
         <strong>필터링 기준:</strong>
         재료비·행사추진비 = 본행사 기간(<strong>${mainWin.start || '-'} ~ ${mainWin.end || '-'}</strong>, 준비기간 제외) + 행사명(<strong>${escapeHtml(ev.eventName)}</strong>) + 지역(<strong>${escapeHtml(ev.location)}</strong>) /
         공통경비(살림살이) = <strong>${fullWin.start || '-'} ~ ${fullWin.end || '-'}</strong>
+        <span class="text-emerald-700 font-semibold"> · 숨긴 열 자동 제외 · 열 너비 글자 폭 자동 조정</span>
       `;
     }
 
@@ -4913,7 +5019,8 @@
       reader.onload = function(e) {
         try {
           const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
+          // cellStyles: true 옵션으로 시트의 !cols 숨김 열 메타데이터를 함께 파싱
+          const workbook = XLSX.read(data, { type: 'array', cellStyles: true });
           if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
             showToast('엑셀 파일에 시트가 없습니다.', 'warning');
             return;
@@ -4999,7 +5106,7 @@
 
       renderExpensesTab();
       const totalMatched = nextDraft.materials.rows.length + nextDraft.promotion.rows.length + nextDraft.common.rows.length;
-      showToast(`조건에 맞는 지출내역 총 ${totalMatched}건을 가져왔습니다 ([지출내역 저장]을 눌러 저장하세요).`);
+      showToast(`조건에 맞는 지출내역 총 ${totalMatched}건을 가져왔습니다 (숨긴 열 제외). [지출내역 저장]을 눌러 저장하세요.`);
     };
 
     window.switchExpenseCategory = function(category) {
@@ -5023,7 +5130,7 @@
       renderExpensesTab();
     };
 
-    window.handleExpenseCellChange = function(rowId, colIdx, value) {
+    window.handleExpenseCellChange = function(rowId, colIdx, value, inputEl) {
       const ev = getCurrentEvent();
       if (!ev) return;
       const draft = hydrateExpensesDraftFromEvent(ev);
@@ -5036,6 +5143,8 @@
       if (colIdx === cat.amountColIdx) {
         row.amount = parseOrderNumber(value);
       }
+      if (inputEl) inputEl.title = value;
+      updateExpenseTableColWidth(cat, colIdx);
       state.expensesDirty = true;
       updateExpensesKpiAndSaveUI();
     };
@@ -5113,8 +5222,8 @@
       const metaEl = document.getElementById('expenses-meta-summary');
       if (metaEl) {
         metaEl.textContent = draft.fileName
-          ? `불러온 파일: ${draft.fileName}`
-          : '단일 엑셀 파일에서 3개 시트를 선택해 행사 조건에 맞는 지출내역을 필터링해 가져옵니다.';
+          ? `불러온 파일: ${draft.fileName} (숨긴 열 제외 · 열 너비 자동 조정)`
+          : '단일 엑셀 파일에서 3개 시트를 선택해 행사 조건에 맞는 지출내역을 필터링해 가져옵니다. (숨긴 열 제외 · 열 너비 자동 조정)';
       }
 
       ['materials', 'promotion', 'common'].forEach(k => {
@@ -5174,8 +5283,17 @@
         return;
       }
 
+      // 각 열 너비를 헤더 및 데이터 글자 폭에 맞춰 계산
+      const colWidths = cat.headers.map((_, i) => calculateExpenseColumnWidth(cat, i));
+      const actionColWidth = 52;
+      const totalTableWidth = colWidths.reduce((sum, w) => sum + w, 0) + actionColWidth;
+
+      const colGroupHtml = cat.headers.map((_, i) => (
+        `<col id="expense-col-${i}" data-col-width="${colWidths[i]}" style="width: ${colWidths[i]}px;" />`
+      )).join('') + `<col style="width: ${actionColWidth}px;" />`;
+
       const headHtml = cat.headers.map((h, i) => `
-        <th class="py-2 px-2 border-b border-r border-slate-200 whitespace-nowrap ${i === cat.amountColIdx ? 'bg-emerald-50 text-emerald-800 text-right' : 'bg-slate-50 text-slate-600 text-left'}">${escapeHtml(h)}</th>
+        <th title="${escapeHtml(h)}" class="py-2 px-2 border-b border-r border-slate-200 whitespace-nowrap overflow-hidden text-ellipsis ${i === cat.amountColIdx ? 'bg-emerald-50 text-emerald-800 text-right' : 'bg-slate-50 text-slate-600 text-left'}">${escapeHtml(h)}</th>
       `).join('');
 
       const bodyHtml = cat.rows.length === 0
@@ -5187,11 +5305,11 @@
                 const val = r.cells[String(i)] ?? '';
                 return `
                   <td class="py-1 px-1.5 border-b border-r border-slate-100 whitespace-nowrap ${isAmt ? 'bg-emerald-50/20 text-right' : ''}">
-                    <input type="text" value="${escapeHtml(val)}" oninput="handleExpenseCellChange('${r.id}', ${i}, this.value)" class="${isAmt ? 'w-24 text-right font-bold text-emerald-800' : 'min-w-[85px] w-full text-slate-700'} px-1.5 py-1 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-emerald-400 rounded text-xs outline-none" />
+                    <input type="text" title="${escapeHtml(val)}" value="${escapeHtml(val)}" oninput="handleExpenseCellChange('${r.id}', ${i}, this.value, this)" class="w-full min-w-0 ${isAmt ? 'text-right font-bold text-emerald-800' : 'text-slate-700'} px-1.5 py-1 bg-transparent hover:bg-slate-50 focus:bg-white border border-transparent focus:border-emerald-400 rounded text-xs outline-none" />
                   </td>
                 `;
               }).join('')}
-              <td class="py-1 px-2 border-b border-slate-100 text-center whitespace-nowrap">
+              <td class="py-1 px-2 border-b border-r border-slate-100 text-center whitespace-nowrap">
                 <button type="button" onclick="deleteExpenseRow('${r.id}')" title="행 삭제" class="text-slate-400 hover:text-red-500 p-1">
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
@@ -5201,11 +5319,14 @@
 
       const catSum = sumExpenseCategory(cat);
       wrapper.innerHTML = `
-        <table class="w-max min-w-full border-separate border-spacing-0 text-xs">
+        <table id="expenses-data-table" style="width: ${totalTableWidth}px;" class="table-fixed border-separate border-spacing-0 text-xs">
+          <colgroup>
+            ${colGroupHtml}
+          </colgroup>
           <thead class="sticky top-0 z-10">
             <tr class="text-[11px] font-bold">
               ${headHtml}
-              <th class="py-2 px-2 border-b border-slate-200 bg-slate-50 text-slate-600 text-center whitespace-nowrap">관리</th>
+              <th class="py-2 px-2 border-b border-r border-slate-200 bg-slate-50 text-slate-600 text-center whitespace-nowrap">관리</th>
             </tr>
           </thead>
           <tbody>
@@ -5213,10 +5334,10 @@
           </tbody>
           <tfoot class="sticky bottom-0 z-10 bg-slate-50">
             <tr>
-              <td colspan="${cat.headers.length}" class="py-2 px-3 border-t-2 border-slate-200 text-right font-extrabold text-slate-900">
+              <td colspan="${cat.headers.length}" class="py-2 px-3 border-t-2 border-slate-200 text-right font-extrabold text-slate-900 leading-snug">
                 현재 항목 합계 (${cat.rows.length}건): <span id="expense-foot-amount" class="text-emerald-700 ml-1">${formatCurrency(catSum)}</span>
               </td>
-              <td class="py-2 px-2 border-t-2 border-slate-200"></td>
+              <td class="py-2 px-2 border-t-2 border-r border-slate-200"></td>
             </tr>
           </tfoot>
         </table>
