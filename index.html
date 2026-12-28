@@ -1298,21 +1298,25 @@
   <!-- 모달 8: 미저장 발주·지출 변경사항 이탈 확인 모달 -->
   <!-- ===================================================================== -->
   <div id="unsaved-changes-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
           <i class="fa-solid fa-triangle-exclamation text-lg"></i>
         </div>
         <div class="min-w-0">
-          <h3 class="text-base font-extrabold text-slate-900">저장하지 않은 변경 내용</h3>
+          <h3 id="unsaved-changes-title" class="text-base font-extrabold text-slate-900">저장하지 않은 변경 내용</h3>
           <p id="unsaved-changes-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">
-            저장하지 않은 수정 내용이 있습니다. 저장하지 않고 이동하면 변경 내용이 사라집니다.
+            저장하지 않은 수정 내용이 있습니다. 저장한 뒤 이동하시겠습니까?
           </p>
         </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" onclick="cancelDiscardUnsavedChanges()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">계속 편집</button>
-        <button type="button" onclick="confirmDiscardUnsavedChanges()" class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition">저장하지 않고 이동</button>
+      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="unsaved-cancel-btn" onclick="cancelDiscardUnsavedChanges()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50 transition">계속 편집</button>
+        <button type="button" id="unsaved-discard-btn" onclick="confirmDiscardUnsavedChanges()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 disabled:opacity-50 transition">저장하지 않고 이동</button>
+        <button type="button" id="unsaved-save-btn" onclick="confirmSaveAndNavigate()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white shadow-sm transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-floppy-disk"></i>
+          <span id="unsaved-save-btn-text">저장하고 이동</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1449,6 +1453,7 @@
       let ordersSearchDebounceTimer = null;
       let expenseColResizeTimers = {};
       let pendingDiscardAction = null;
+      let isSavingBeforeLeave = false;
 
       // 공통 상수: 스태프 경비 6항목 통합 정의
       const EXPENSE_FIELDS = ['transport', 'taxi', 'meal', 'snack', 'lodging', 'etc'];
@@ -3096,22 +3101,67 @@
       // =========================================================================
       // 미저장 변경사항 이탈 보호 & 네비게이션
       // =========================================================================
-      function hasUnsavedDraftChanges() {
-        return state.screenStep === 'workspace' && Boolean(state.ordersDirty || state.expensesDirty);
+      function hasOrdersDraft() {
+        return Boolean(state.ordersDraft && Array.isArray(state.ordersDraft.headers) && state.ordersDraft.headers.length > 0);
       }
 
-      function guardUnsavedDraftChanges(actionFn, onCancelFn = null) {
-        if (!hasUnsavedDraftChanges()) { actionFn(); return; }
-        pendingDiscardAction = { actionFn, onCancelFn };
+      function getUnsavedDirtyFlags(scope = 'all') {
+        if (state.screenStep !== 'workspace') return { orders: false, expenses: false };
+        const orders = (scope === 'all' || scope === 'orders') && Boolean(state.ordersDirty && hasOrdersDraft());
+        const expenses = (scope === 'all' || scope === 'expenses') && Boolean(state.expensesDirty);
+        return { orders, expenses };
+      }
+
+      function hasUnsavedDraftChanges(scope = 'all') {
+        const flags = getUnsavedDirtyFlags(scope);
+        return flags.orders || flags.expenses;
+      }
+
+      function setUnsavedModalBusy(busy) {
+        isSavingBeforeLeave = busy;
+        const cancelBtn = document.getElementById('unsaved-cancel-btn');
+        const discardBtn = document.getElementById('unsaved-discard-btn');
+        const saveBtn = document.getElementById('unsaved-save-btn');
+        const saveText = document.getElementById('unsaved-save-btn-text');
+        if (cancelBtn) cancelBtn.disabled = busy;
+        if (discardBtn) discardBtn.disabled = busy;
+        if (saveBtn) saveBtn.disabled = busy;
+        if (saveText) saveText.textContent = busy ? '저장 중...' : '저장하고 이동';
+      }
+
+      function discardUnsavedScopeDrafts(scope = 'all') {
+        if (scope === 'all' || scope === 'orders') {
+          if (state.ordersDirty) {
+            resetOrdersLocalUI();
+            state.ordersDraftEventId = null;
+          }
+        }
+        if (scope === 'all' || scope === 'expenses') {
+          if (state.expensesDirty) {
+            resetExpensesLocalUI();
+            state.expensesDraftEventId = null;
+          }
+        }
+      }
+
+      function guardUnsavedDraftChanges(actionFn, onCancelFn = null, scope = 'all') {
+        const flags = getUnsavedDirtyFlags(scope);
+        if (!flags.orders && !flags.expenses) { actionFn(); return; }
+        pendingDiscardAction = { actionFn, onCancelFn, scope, flags };
         const labels = [];
-        if (state.ordersDirty) labels.push('발주내역');
-        if (state.expensesDirty) labels.push('지출내역');
+        if (flags.orders) labels.push('발주내역');
+        if (flags.expenses) labels.push('지출내역');
+        const labelText = labels.join(' 및 ');
+        const titleEl = document.getElementById('unsaved-changes-title');
+        if (titleEl) titleEl.textContent = `저장하지 않은 ${labelText} 변경 내용`;
         const descEl = document.getElementById('unsaved-changes-desc');
-        if (descEl) descEl.textContent = `저장하지 않은 ${labels.join(' 및 ')} 수정 내용이 있습니다. 저장하지 않고 이동하면 변경 내용이 사라집니다.`;
+        if (descEl) descEl.textContent = `저장하지 않은 ${labelText} 수정 내용이 있습니다. 저장한 뒤 이동하시겠습니까?`;
+        setUnsavedModalBusy(false);
         setElementVisible('unsaved-changes-modal', true, ['flex']);
       }
 
       window.cancelDiscardUnsavedChanges = function() {
+        if (isSavingBeforeLeave) return;
         setElementVisible('unsaved-changes-modal', false, ['flex']);
         const cancelFn = pendingDiscardAction?.onCancelFn;
         pendingDiscardAction = null;
@@ -3119,10 +3169,51 @@
       };
 
       window.confirmDiscardUnsavedChanges = function() {
-        setElementVisible('unsaved-changes-modal', false, ['flex']);
-        const actionFn = pendingDiscardAction?.actionFn;
+        if (isSavingBeforeLeave) return;
+        const pending = pendingDiscardAction;
         pendingDiscardAction = null;
-        if (typeof actionFn === 'function') actionFn();
+        setElementVisible('unsaved-changes-modal', false, ['flex']);
+        discardUnsavedScopeDrafts(pending?.scope || 'all');
+        if (typeof pending?.actionFn === 'function') pending.actionFn();
+      };
+
+      // 미저장 발주·지출 내역을 저장한 뒤 성공했을 때만 목적지로 이동
+      window.confirmSaveAndNavigate = async function() {
+        if (isSavingBeforeLeave) return;
+        const pending = pendingDiscardAction;
+        if (!pending) {
+          setElementVisible('unsaved-changes-modal', false, ['flex']);
+          return;
+        }
+        const needSaveOrders = Boolean(pending.flags?.orders && state.ordersDirty && hasOrdersDraft());
+        const needSaveExpenses = Boolean(pending.flags?.expenses && state.expensesDirty);
+
+        setUnsavedModalBusy(true);
+        try {
+          if (needSaveOrders) {
+            const ok = await window.saveOrdersData();
+            if (!ok) {
+              setElementVisible('unsaved-changes-modal', false, ['flex']);
+              pendingDiscardAction = null;
+              if (typeof pending.onCancelFn === 'function') pending.onCancelFn();
+              return;
+            }
+          }
+          if (needSaveExpenses) {
+            const ok = await window.saveExpensesData();
+            if (!ok) {
+              setElementVisible('unsaved-changes-modal', false, ['flex']);
+              pendingDiscardAction = null;
+              if (typeof pending.onCancelFn === 'function') pending.onCancelFn();
+              return;
+            }
+          }
+          pendingDiscardAction = null;
+          setElementVisible('unsaved-changes-modal', false, ['flex']);
+          if (typeof pending.actionFn === 'function') pending.actionFn();
+        } finally {
+          setUnsavedModalBusy(false);
+        }
       };
 
       try {
@@ -3207,10 +3298,25 @@
       window.openEventFromHub = function(eventId) { openSelectedEvent(eventId); };
       window.switchAdminTab = function(tabName) {
         if (!requireAdminAuth()) return;
-        state.adminTab = tabName;
-        renderAdminView();
+        if (tabName === state.adminTab) return;
+        const scope = state.adminTab === 'orders' ? 'orders' : state.adminTab === 'expenses' ? 'expenses' : null;
+        const navigate = () => {
+          state.adminTab = tabName;
+          renderAdminView();
+        };
+        if (scope) guardUnsavedDraftChanges(navigate, null, scope);
+        else navigate();
       };
-      window.switchStaffDirectorTab = function(tabName) { state.staffDirectorTab = tabName; renderStaffView(); };
+      window.switchStaffDirectorTab = function(tabName) {
+        if (tabName === state.staffDirectorTab) return;
+        const scope = state.staffDirectorTab === 'orders' ? 'orders' : state.staffDirectorTab === 'expenses' ? 'expenses' : null;
+        const navigate = () => {
+          state.staffDirectorTab = tabName;
+          renderStaffView();
+        };
+        if (scope) guardUnsavedDraftChanges(navigate, null, scope);
+        else navigate();
+      };
 
       window.copyShareLink = async function() {
         let currentUrl = '';
@@ -4601,17 +4707,17 @@
         const draft = state.ordersDraft;
         if (!ev) {
           showToast('선택된 행사가 없습니다.', 'warning');
-          return;
+          return false;
         }
         if (!isAuthorizedForOrdersAndExpenses(ev)) {
           showToast('관리자 또는 해당 행사의 디렉터 권한이 필요합니다.', 'error');
-          return;
+          return false;
         }
         if (!draft || !Array.isArray(draft.headers) || draft.headers.length === 0) {
           state.ordersDirty = false;
           updateOrdersSaveAndKpiUI();
           showToast('저장할 발주 품목 데이터가 없습니다. 엑셀 가져오기 또는 [+ 품목 행 추가]를 먼저 진행해 주세요.', 'warning');
-          return;
+          return false;
         }
 
         const updatedAt = Date.now();
@@ -4629,7 +4735,7 @@
           updatedAt
         };
         // [3단계] 전송 전 Firestore 1 MiB 한도 사전 검사 (초과 시 미저장 상태 유지 후 중단)
-        if (!checkFirestorePayloadSize(ordersDocPayload, '발주내역')) return;
+        if (!checkFirestorePayloadSize(ordersDocPayload, '발주내역')) return false;
         const ordersSummary = {
           fileName: draft.fileName || '',
           sheetName: draft.sheetName || '',
@@ -4666,12 +4772,14 @@
           state.ordersDirty = false;
           updateOrdersSaveAndKpiUI();
           showToast('발주내역이 저장되었습니다.');
+          return true;
         } catch (err) {
           lastOwnOrdersUpdatedAt = prevOwnOrdersUpdatedAt;
           lastOwnOrdersClearedEventId = prevOwnOrdersClearedEventId;
           if (!hadMigrated) migratedOrdersIds.delete(ev.id);
           console.warn(err);
           showToast('발주내역 저장 중 오류가 발생했습니다. (별도 문서 1MiB 한도 초과 여부 확인)', 'error');
+          return false;
         }
       };
 
@@ -5390,10 +5498,10 @@
 
       window.saveExpensesData = async function() {
         const ev = getCurrentEvent();
-        if (!ev) return;
+        if (!ev) return false;
         if (!isAuthorizedForOrdersAndExpenses(ev)) {
           showToast('관리자 또는 해당 행사의 디렉터 권한이 필요합니다.', 'error');
-          return;
+          return false;
         }
         const d = state.expensesDraft;
         // [4단계] 저장 직전 원본/표시 합계 정확 재집계
@@ -5415,7 +5523,7 @@
           updatedAt
         };
         // [3단계] 전송 전 Firestore 1 MiB 한도 사전 검사 (초과 시 미저장 상태 유지 후 중단)
-        if (!checkFirestorePayloadSize(expensesDocPayload, '지출내역')) return;
+        if (!checkFirestorePayloadSize(expensesDocPayload, '지출내역')) return false;
         const expensesSummary = buildExpensesSummary(d, state.expenseCategorySums);
         expensesSummary.updatedAt = updatedAt;
         const prevOwnExpensesUpdatedAt = lastOwnExpensesUpdatedAt;
@@ -5446,12 +5554,14 @@
           state.expensesDirty = false;
           updateExpensesSaveAndSummaryUI();
           showToast('지출내역이 저장되었습니다. 종합 손익 계산표에도 자동 반영됩니다.');
+          return true;
         } catch (err) {
           lastOwnExpensesUpdatedAt = prevOwnExpensesUpdatedAt;
           lastOwnExpensesClearedEventId = prevOwnExpensesClearedEventId;
           if (!hadMigrated) migratedExpensesIds.delete(ev.id);
           console.warn(err);
           showToast('지출내역 저장 중 오류가 발생했습니다. (별도 문서 1MiB 한도 초과 여부 확인)', 'error');
+          return false;
         }
       };
 
@@ -6610,9 +6720,40 @@
       }
 
       window.handleStaffSelect = function(name) {
-        if (!name) { state.authenticatedStaffName = ''; state.staffSelectedDate = ''; renderStaffView(); return; }
+        if (!name) {
+          if (!state.authenticatedStaffName) { renderStaffView(); return; }
+          guardUnsavedDraftChanges(
+            () => {
+              state.authenticatedStaffName = '';
+              state.staffSelectedDate = '';
+              renderStaffView();
+            },
+            () => {
+              const sel = document.getElementById('staff-user-select');
+              if (sel) sel.value = state.authenticatedStaffName || '';
+            },
+            'all'
+          );
+          return;
+        }
         if (state.authenticatedStaffName === name) { renderStaffView(); return; }
-        openStaffPasswordModal(name, state.staffPasswords[name] ? 'verify' : 'setup');
+        const proceed = () => {
+          if (isViewingOrdersTab() && state.ordersDraftEventId === null) renderOrdersTab();
+          if (isViewingExpensesTab() && state.expensesDraftEventId === null) renderExpensesTab();
+          openStaffPasswordModal(name, state.staffPasswords[name] ? 'verify' : 'setup');
+        };
+        if (!state.authenticatedStaffName) {
+          proceed();
+          return;
+        }
+        guardUnsavedDraftChanges(
+          proceed,
+          () => {
+            const sel = document.getElementById('staff-user-select');
+            if (sel) sel.value = state.authenticatedStaffName || '';
+          },
+          'all'
+        );
       };
 
       // [7단계] 내부 전용 함수로 정리 (불필요한 window 전역 노출 제거)
@@ -7133,17 +7274,25 @@
       // [6단계] 모달 오픈 시 이전 입력값 초기화 및 첫 입력칸 자동 포커스
       window.openNewEventModal = function() {
         if (!requireAdminAuth()) return;
-        const form = document.getElementById('new-event-form');
-        if (form) form.reset();
-        const revInput = document.getElementById('new-revenue');
-        if (revInput) {
-          revInput.disabled = false;
-          revInput.value = '';
-          revInput.dataset.manualValue = '';
-        }
-        document.getElementById('new-revenue-auto-hint')?.classList.add('hidden');
-        setElementVisible('new-event-modal', true, ['flex']);
-        setTimeout(() => document.getElementById('new-clientName')?.focus(), 50);
+        guardUnsavedDraftChanges(
+          () => {
+            if (isViewingOrdersTab() && state.ordersDraftEventId === null) renderOrdersTab();
+            if (isViewingExpensesTab() && state.expensesDraftEventId === null) renderExpensesTab();
+            const form = document.getElementById('new-event-form');
+            if (form) form.reset();
+            const revInput = document.getElementById('new-revenue');
+            if (revInput) {
+              revInput.disabled = false;
+              revInput.value = '';
+              revInput.dataset.manualValue = '';
+            }
+            document.getElementById('new-revenue-auto-hint')?.classList.add('hidden');
+            setElementVisible('new-event-modal', true, ['flex']);
+            setTimeout(() => document.getElementById('new-clientName')?.focus(), 50);
+          },
+          null,
+          'all'
+        );
       };
       window.closeNewEventModal = function() {
         setElementVisible('new-event-modal', false, ['flex']);
