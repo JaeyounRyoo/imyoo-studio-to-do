@@ -50,7 +50,7 @@
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased overflow-x-hidden">
 
   <!-- 원격 동기화 대기 배너 (작성 중인 폼 보호) -->
-  <div id="sync-pending-banner" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-40 bg-amber-50 border border-amber-300 text-amber-900 px-3.5 py-2 rounded-xl shadow-md flex items-center gap-2.5 text-xs font-bold">
+  <div id="sync-pending-banner" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-40 bg-amber-50 border border-amber-300 text-amber-900 px-3.5 py-2 rounded-xl shadow-md items-center gap-2.5 text-xs font-bold">
     <i class="fa-solid fa-rotate text-amber-600"></i>
     <span>다른 기기에서 최신 변경사항이 저장되었습니다.</span>
     <button type="button" onclick="applyPendingRemoteRefresh()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-bold transition">최신 데이터 반영</button>
@@ -114,7 +114,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-5 lg:px-6 py-2 sm:py-3">
 
     <!-- 0. 초기 로딩 화면 (첫 화면 즉시 노출을 위해 기본 숨김) -->
-    <div id="loading-screen" class="hidden flex flex-col items-center justify-center py-20">
+    <div id="loading-screen" class="hidden flex-col items-center justify-center py-20">
       <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
       <p class="text-slate-500 text-sm font-medium">실시간 행사 데이터를 동기화하고 있습니다...</p>
     </div>
@@ -220,7 +220,7 @@
         <h3 class="text-xs sm:text-sm font-bold text-slate-700">
           <i class="fa-solid fa-folder-open text-blue-500 mr-1.5"></i>저장된 행사 목록 (<span id="hub-event-count">0</span>건 · 행사 시작일 내림차순)
         </h3>
-        <button id="hub-export-all-csv-btn" type="button" onclick="exportAllHubEventsToCSV()" class="hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center gap-1.5">
+        <button id="hub-export-all-csv-btn" type="button" onclick="exportAllHubEventsToCSV()" class="hidden px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition items-center gap-1.5">
           <i class="fa-solid fa-file-csv"></i>
           <span>전체 행사 CSV 저장</span>
         </button>
@@ -246,12 +246,12 @@
           <h2 id="admin-header-title" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">행사명</h2>
         </div>
 
-        <div id="admin-nav-bar" class="hidden pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-          <button id="admin-back-to-info-btn" onclick="switchAdminTab('info')" class="hidden w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 min-h-[46px] sm:min-h-[52px] rounded-xl text-sm sm:text-base font-extrabold bg-blue-50 hover:bg-blue-100 text-blue-800 border-2 border-blue-200 shadow-sm transition flex items-center justify-center gap-2 shrink-0 whitespace-nowrap">
+        <div id="admin-nav-bar" class="hidden pt-2.5 border-t border-slate-100 flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+          <button id="admin-back-to-info-btn" onclick="switchAdminTab('info')" class="hidden w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 min-h-[46px] sm:min-h-[52px] rounded-xl text-sm sm:text-base font-extrabold bg-blue-50 hover:bg-blue-100 text-blue-800 border-2 border-blue-200 shadow-sm transition items-center justify-center gap-2 shrink-0 whitespace-nowrap">
             <i class="fa-solid fa-arrow-left text-blue-600"></i>
             <span>기본정보</span>
           </button>
-          <div id="admin-schedule-subtabs" class="hidden grid grid-cols-2 gap-1.5 sm:gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80 flex-1">
+          <div id="admin-schedule-subtabs" class="hidden grid-cols-2 gap-1.5 sm:gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80 flex-1">
             <button onclick="switchAdminTab('schedule')" id="tab-btn-schedule" class="px-2 sm:px-5 py-2.5 sm:py-3 min-h-[46px] sm:min-h-[52px] rounded-xl text-sm sm:text-base font-extrabold bg-blue-600 text-white shadow-md transition flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap">
               <i class="fa-solid fa-calendar-check"></i>
               <span>1-1. 할 일·인력</span>
@@ -503,7 +503,7 @@
           <select id="staff-user-select" onchange="handleStaffSelect(this.value)" class="flex-1 min-w-0 sm:min-w-[120px] px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none truncate">
             <option value="">-- 성명 선택 --</option>
           </select>
-          <button id="staff-change-pw-btn" type="button" onclick="openChangeCurrentStaffPwModal()" class="hidden px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 shrink-0 whitespace-nowrap">
+          <button id="staff-change-pw-btn" type="button" onclick="openChangeCurrentStaffPwModal()" class="hidden px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-bold transition items-center justify-center gap-1 shrink-0 whitespace-nowrap">
             <i class="fa-solid fa-key text-emerald-600"></i>
             <span>비밀번호 변경</span>
           </button>
@@ -511,7 +511,7 @@
       </div>
 
       <!-- 디렉터 전용 서브 탭 -->
-      <div id="staff-director-subtabs" class="hidden bg-white border-2 border-purple-200 rounded-2xl p-2.5 sm:p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+      <div id="staff-director-subtabs" class="hidden bg-white border-2 border-purple-200 rounded-2xl p-2.5 sm:p-3 shadow-sm flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
         <span class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-800 border border-purple-200/80 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center sm:justify-start gap-1.5 shrink-0">
           <i class="fa-solid fa-crown text-purple-600"></i>
           <span>디렉터 전용 메뉴</span>
@@ -549,7 +549,7 @@
         <div id="staff-expenses-mount"></div>
       </div>
 
-      <div id="staff-workspace-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
+      <div id="staff-workspace-content" class="hidden grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3">
         <!-- 좌측: 일자별 할 일 & 달력 -->
         <div class="lg:col-span-5 space-y-2.5">
           <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-sm">
@@ -573,7 +573,7 @@
               </h3>
               <div class="flex flex-wrap items-center gap-1">
                 <span id="staff-director-allowance-badge" class="hidden px-2 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-extrabold"></span>
-                <span id="staff-selected-date-pay-badge" class="hidden px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold flex items-center gap-1"></span>
+                <span id="staff-selected-date-pay-badge" class="hidden px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold items-center gap-1"></span>
                 <span id="staff-perdiem-badge" class="hidden px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
                   <i class="fa-solid fa-coins mr-0.5"></i>일비 30,000원
                 </span>
@@ -679,7 +679,7 @@
                     <i id="staff-expense-toggle-icon" class="fa-solid fa-chevron-down text-[10px]"></i>
                   </span>
                 </button>
-                <div id="staff-expense-fields-wrap" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2 pt-0.5">
+                <div id="staff-expense-fields-wrap" class="hidden grid-cols-2 sm:grid-cols-3 gap-2 pt-0.5">
                   <div>
                     <label class="block text-[11px] font-medium text-slate-600 mb-0.5">교통비 (고속, KTX)</label>
                     <input type="text" inputmode="numeric" id="exp-transport" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -745,7 +745,7 @@
               <span>발주내역 관리</span>
               <span id="orders-dirty-badge" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">미저장 변경있음</span>
             </h3>
-            <p class="text-[11px] text-slate-500">엑셀 범위 가져오기(모든 열 유지 · 빈 행 제거 · 단가만 있으면 수량 1 자동 산정), 업체·품목 고정 및 선택 날짜별 수량 자동 합산</p>
+            <p class="text-[11px] text-slate-500">엑셀·CSV 범위 가져오기(모든 열 유지 · 빈 행 제거 · UTF-8/CP949 한글 자동 감지 · 단가만 있으면 수량 1 자동 산정), 업체·품목 고정 및 선택 날짜별 수량 자동 합산</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" onclick="toggleOrdersImportPanel()" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold rounded-lg transition flex items-center gap-1">
@@ -792,7 +792,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <div class="sm:col-span-6">
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">엑셀 파일 (.xlsx, .xls, .csv)</label>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">엑셀/CSV 파일 (.xlsx, .xls, .csv)</label>
               <input type="file" id="orders-excel-file" accept=".xlsx,.xls,.csv" onchange="handleOrdersExcelFile(event)" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700" />
             </div>
             <div class="sm:col-span-6">
@@ -865,7 +865,7 @@
               <span>지출내역 관리 (재료비 · 행사추진비 · 공통경비)</span>
               <span id="expenses-dirty-badge" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">미저장 변경있음</span>
             </h3>
-            <p class="text-[11px] text-slate-500">단일 엑셀 시트별 필터링(숨긴 열 제외 · 글자 폭 자동 열 너비): 재료비·행사추진비는 본행사 기간·행사명·지역 일치 / 공통경비는 준비시작일~행사종료일</p>
+            <p class="text-[11px] text-slate-500">단일 엑셀·CSV 시트별 필터링(숨긴 열 제외 · 한글 인코딩 자동 감지 · 글자 폭 자동 열 너비): 재료비·행사추진비는 본행사 기간·행사명·지역 / 공통경비는 준비시작일~행사종료일</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" onclick="toggleExpensesImportPanel()" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-lg transition flex items-center gap-1">
@@ -915,13 +915,21 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-            <div class="sm:col-span-8">
-              <label class="block text-[11px] font-bold text-slate-700 mb-1">지출내역 엑셀 파일 (.xlsx, .xls)</label>
+            <div class="sm:col-span-6">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">지출내역 엑셀/CSV 파일 (.xlsx, .xls, .csv)</label>
               <input type="file" id="expenses-excel-file" accept=".xlsx,.xls,.csv" onchange="handleExpensesExcelFile(event)" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700" />
             </div>
-            <div class="sm:col-span-4">
+            <div class="sm:col-span-3">
               <label class="block text-[11px] font-bold text-slate-700 mb-1">헤더 행 번호 (0 = 자동 탐색)</label>
               <input type="number" min="0" id="expenses-header-row-input" value="0" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-right outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <!-- [6단계] 행사명·지역 일치 방식 선택 (오탐 방지를 위해 정확 일치 기본) -->
+            <div class="sm:col-span-3">
+              <label for="expenses-match-mode" class="block text-[11px] font-bold text-slate-700 mb-1">행사명·지역 일치 방식</label>
+              <select id="expenses-match-mode" onchange="updateExpensesFilterCriteriaPreview()" class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="exact" selected>정확 일치 (권장)</option>
+                <option value="contains">부분 포함 (유연 검색)</option>
+              </select>
             </div>
           </div>
 
@@ -974,7 +982,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 1: 새 행사 입력 모달 -->
   <!-- ===================================================================== -->
-  <div id="new-event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div id="new-event-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
         <div>
@@ -986,7 +994,7 @@
         </button>
       </div>
 
-      <form onsubmit="createNewEvent(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <form id="new-event-form" onsubmit="createNewEvent(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">거래처명 *</label>
           <input type="text" id="new-clientName" required placeholder="예: 전주시청" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
@@ -1000,24 +1008,24 @@
           <input type="text" id="new-location" required placeholder="예: 서울 또는 전주" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">매출액 (VAT 포함, 원)</label>
-          <input type="text" inputmode="numeric" id="new-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">매출액 (VAT 포함, 원) <span id="new-revenue-auto-hint" class="hidden text-blue-600 font-semibold">(부케 배달 15일+: 수량 × 50,000원 자동)</span></label>
+          <input type="text" inputmode="numeric" id="new-revenue" oninput="formatCurrencyInput(this)" placeholder="0" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-right font-semibold outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-blue-50/70 disabled:text-blue-800 disabled:cursor-not-allowed" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">행사준비 시작일 *</label>
-          <input type="date" id="new-prepStartDate" min="1900-01-01" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="date" id="new-prepStartDate" min="1900-01-01" max="9999-12-31" required oninput="updateNewEventRevenueState()" onchange="updateNewEventRevenueState()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">행사준비 종료일 *</label>
-          <input type="date" id="new-prepEndDate" min="1900-01-01" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="date" id="new-prepEndDate" min="1900-01-01" max="9999-12-31" required oninput="updateNewEventRevenueState()" onchange="updateNewEventRevenueState()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">행사 시작일 *</label>
-          <input type="date" id="new-eventStartDate" min="1900-01-01" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="date" id="new-eventStartDate" min="1900-01-01" max="9999-12-31" required oninput="updateNewEventRevenueState()" onchange="updateNewEventRevenueState()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">행사 종료일 *</label>
-          <input type="date" id="new-eventEndDate" min="1900-01-01" max="9999-12-31" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="date" id="new-eventEndDate" min="1900-01-01" max="9999-12-31" required oninput="updateNewEventRevenueState()" onchange="updateNewEventRevenueState()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">입금일자</label>
@@ -1039,7 +1047,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 2: 관리자 비밀번호 인증 모달 -->
   <!-- ===================================================================== -->
-  <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
         <h3 class="text-base font-extrabold text-slate-900">관리자 모드 비밀번호 인증</h3>
@@ -1069,7 +1077,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 3: 관리자 비밀번호 변경 모달 -->
   <!-- ===================================================================== -->
-  <div id="admin-change-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="admin-change-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
         <h3 class="text-base font-extrabold text-slate-900">관리자 비밀번호 변경</h3>
@@ -1107,7 +1115,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 4: 스태프 개인 비밀번호 설정 / 인증 / 변경 모달 -->
   <!-- ===================================================================== -->
-  <div id="staff-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="staff-auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
         <h3 id="staff-auth-modal-title" class="text-base font-extrabold text-slate-900">스태프 비밀번호 인증</h3>
@@ -1146,7 +1154,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 5: 관리자용 스태프 근무 및 경비 내역 직접 수정 -->
   <!-- ===================================================================== -->
-  <div id="admin-edit-log-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div id="admin-edit-log-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
         <div>
@@ -1170,9 +1178,12 @@
             </div>
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center justify-between mb-1 gap-1 flex-wrap">
               <label class="block text-xs font-bold text-slate-700">퇴근시간 (24시)</label>
-              <span id="admin-edit-nextday-badge" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">+1 (다음날)</span>
+              <div class="flex items-center gap-1">
+                <span id="admin-edit-sametime-badge" class="hidden px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-extrabold">동일 시각 (0.0h)</span>
+                <span id="admin-edit-nextday-badge" class="hidden px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">+1 (다음날)</span>
+              </div>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               <select id="admin-edit-end-hour" onchange="updateAdminEditNextDayBadge()" class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
@@ -1230,7 +1241,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 6: 관리자 전용 스태프 개인 비밀번호 현황 및 관리 모달 -->
   <!-- ===================================================================== -->
-  <div id="admin-staff-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div id="admin-staff-pw-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-xl max-h-[88vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4 shrink-0">
         <div>
@@ -1263,7 +1274,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 7: 행사 삭제 재확인 모달 -->
   <!-- ===================================================================== -->
-  <div id="delete-event-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="delete-event-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
@@ -1286,7 +1297,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 8: 미저장 발주·지출 변경사항 이탈 확인 모달 -->
   <!-- ===================================================================== -->
-  <div id="unsaved-changes-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="unsaved-changes-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
@@ -1309,7 +1320,7 @@
   <!-- ===================================================================== -->
   <!-- 모달 9: 디렉터 수당 배정일 삭제 확인 모달 -->
   <!-- ===================================================================== -->
-  <div id="director-delete-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="director-delete-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
@@ -1547,6 +1558,8 @@
         // 발주내역 상태
         ordersWorkbook: null,
         ordersFileName: '',
+        // [7단계] 발주 시트 aoa 캐싱 (열·행 범위 변경 시 반복 sheet_to_json 방지)
+        ordersSheetAoaCache: new Map(),
         ordersDraft: null,
         ordersDraftEventId: null,
         ordersDirty: false,
@@ -1560,6 +1573,7 @@
         // 지출내역 상태
         expensesWorkbook: null,
         expensesFileName: '',
+        expensesCsvEncoding: '',
         expensesDraft: {
           fileName: '',
           materials: createEmptyExpenseCategory(),
@@ -1640,8 +1654,85 @@
       }
 
       // =========================================================================
-      // 공통 헬퍼 (경비 6항목 · 비밀번호 · 날짜 검증 · 수량 비교)
+      // 공통 헬퍼 (경비 6항목 · 비밀번호 · 날짜 검증 · 수량 비교 · CSV 인코딩 · 표시 토글 · 권한 가드)
       // =========================================================================
+      // [7단계] hidden과 flex/grid 클래스 동시 선언 충돌 방지를 위한 교차 토글 헬퍼
+      function setElementVisible(elOrId, visible, displayClasses = []) {
+        const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+        if (!el) return;
+        el.classList.toggle('hidden', !visible);
+        for (let i = 0; i < displayClasses.length; i++) {
+          el.classList.toggle(displayClasses[i], visible);
+        }
+      }
+
+      // [7단계] 공용 기기 첫 화면 복귀 시 열린 모달 일괄 닫기
+      function closeAllModals() {
+        [
+          'new-event-modal',
+          'admin-auth-modal',
+          'admin-change-pw-modal',
+          'staff-auth-modal',
+          'admin-edit-log-modal',
+          'admin-staff-pw-modal',
+          'delete-event-confirm-modal',
+          'unsaved-changes-modal',
+          'director-delete-confirm-modal'
+        ].forEach(id => setElementVisible(id, false, ['flex']));
+      }
+
+      // [7단계] 관리자 전용 함수 내부 권한 가드
+      function requireAdminAuth() {
+        if (!state.adminAuthenticated) {
+          showToast('관리자 인증이 필요합니다.', 'error');
+          return false;
+        }
+        return true;
+      }
+
+      // [7단계] 발주·지출 저장/초기화 권한 확인 (관리자 또는 해당 행사의 인증된 디렉터)
+      function isAuthorizedForOrdersAndExpenses(ev) {
+        if (!ev) return false;
+        if (state.mode === 'admin') return state.adminAuthenticated;
+        return Boolean(
+          state.mode === 'staff' &&
+          state.authenticatedStaffName &&
+          isStaffDirectorInEvent(ev, state.authenticatedStaffName)
+        );
+      }
+
+      // [6단계] CSV 파일 업로드 시 UTF-16 BOM / UTF-8(엄격) / CP949(EUC-KR) 자동 판별 디코딩
+      function readSpreadsheetWorkbook(file, arrayBuffer, options = {}) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const isCsv = /\.csv$/i.test(file?.name || '') || file?.type === 'text/csv';
+        if (!isCsv || typeof TextDecoder === 'undefined') {
+          return { wb: XLSX.read(bytes, { type: 'array', ...options }), encoding: '' };
+        }
+        let text = '';
+        let encoding = 'UTF-8';
+        try {
+          if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+            text = new TextDecoder('utf-16le').decode(bytes);
+            encoding = 'UTF-16LE';
+          } else if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+            text = new TextDecoder('utf-16be').decode(bytes);
+            encoding = 'UTF-16BE';
+          } else {
+            text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+            encoding = 'UTF-8';
+          }
+        } catch (utfErr) {
+          try {
+            text = new TextDecoder('euc-kr').decode(bytes);
+            encoding = 'CP949/EUC-KR';
+          } catch (krErr) {
+            return { wb: XLSX.read(bytes, { type: 'array', ...options }), encoding: '' };
+          }
+        }
+        text = text.replace(/^\uFEFF/, '');
+        return { wb: XLSX.read(text, { type: 'string', raw: true, ...options }), encoding };
+      }
+
       function sumWorkLogExpenses(log) {
         if (!log) return 0;
         let sum = 0;
@@ -2074,7 +2165,7 @@
 
       window.applyPendingRemoteRefresh = function() {
         state.pendingRemoteRefresh = false;
-        document.getElementById('sync-pending-banner')?.classList.add('hidden');
+        setElementVisible('sync-pending-banner', false, ['flex']);
         renderApp();
         showToast('최신 데이터가 화면에 반영되었습니다.');
       };
@@ -2086,7 +2177,7 @@
           setTimeout(() => {
             if (state.pendingRemoteRefresh && !isUserActivelyEditingForm()) {
               state.pendingRemoteRefresh = false;
-              document.getElementById('sync-pending-banner')?.classList.add('hidden');
+              setElementVisible('sync-pending-banner', false, ['flex']);
               renderApp();
             }
           }, 250);
@@ -2574,7 +2665,7 @@
 
               if (hadFirst && !isLocalEcho && isUserActivelyEditingForm()) {
                 state.pendingRemoteRefresh = true;
-                document.getElementById('sync-pending-banner')?.classList.remove('hidden');
+                setElementVisible('sync-pending-banner', true, ['flex']);
                 return;
               }
 
@@ -2586,7 +2677,7 @@
               // 실제 원격 변경이 반영된 경우에만 기존 원격 대기 배너 해제
               if (!isLocalEcho) {
                 state.pendingRemoteRefresh = false;
-                document.getElementById('sync-pending-banner')?.classList.add('hidden');
+                setElementVisible('sync-pending-banner', false, ['flex']);
               }
               renderApp();
             } catch (cbErr) {
@@ -2910,7 +3001,7 @@
           }
           if (wasLoaded && isUserActivelyEditingForm()) {
             state.pendingRemoteRefresh = true;
-            document.getElementById('sync-pending-banner')?.classList.remove('hidden');
+            setElementVisible('sync-pending-banner', true, ['flex']);
             return;
           }
           if (isViewingOrdersTab()) renderOrdersTab();
@@ -2969,7 +3060,7 @@
           }
           if (wasLoaded && isUserActivelyEditingForm()) {
             state.pendingRemoteRefresh = true;
-            document.getElementById('sync-pending-banner')?.classList.remove('hidden');
+            setElementVisible('sync-pending-banner', true, ['flex']);
             return;
           }
           if (isViewingExpensesTab()) renderExpensesTab();
@@ -2999,7 +3090,7 @@
         lastOwnOrdersClearedEventId = null;
         lastOwnExpensesClearedEventId = null;
         pendingDirectorDelete = null;
-        document.getElementById('director-delete-confirm-modal')?.classList.add('hidden');
+        setElementVisible('director-delete-confirm-modal', false, ['flex']);
       }
 
       // =========================================================================
@@ -3017,18 +3108,18 @@
         if (state.expensesDirty) labels.push('지출내역');
         const descEl = document.getElementById('unsaved-changes-desc');
         if (descEl) descEl.textContent = `저장하지 않은 ${labels.join(' 및 ')} 수정 내용이 있습니다. 저장하지 않고 이동하면 변경 내용이 사라집니다.`;
-        document.getElementById('unsaved-changes-modal')?.classList.remove('hidden');
+        setElementVisible('unsaved-changes-modal', true, ['flex']);
       }
 
       window.cancelDiscardUnsavedChanges = function() {
-        document.getElementById('unsaved-changes-modal')?.classList.add('hidden');
+        setElementVisible('unsaved-changes-modal', false, ['flex']);
         const cancelFn = pendingDiscardAction?.onCancelFn;
         pendingDiscardAction = null;
         if (typeof cancelFn === 'function') cancelFn();
       };
 
       window.confirmDiscardUnsavedChanges = function() {
-        document.getElementById('unsaved-changes-modal')?.classList.add('hidden');
+        setElementVisible('unsaved-changes-modal', false, ['flex']);
         const actionFn = pendingDiscardAction?.actionFn;
         pendingDiscardAction = null;
         if (typeof actionFn === 'function') actionFn();
@@ -3044,6 +3135,15 @@
         guardUnsavedDraftChanges(() => {
           detachLogsListener();
           resetTempDraftsForEventSwitch();
+          closeAllModals();
+          // [7단계] 공용 기기 보안: 첫 화면 이탈 시 관리자·스태프 인증 및 선택 행사 초기화
+          state.adminAuthenticated = false;
+          state.authenticatedStaffName = '';
+          state.pendingStaffName = '';
+          state.staffSelectedDate = '';
+          state.selectedEventId = null;
+          state.pendingRemoteRefresh = false;
+          setElementVisible('sync-pending-banner', false, ['flex']);
           state.screenStep = 'landing';
           parkSharedModules();
           renderApp();
@@ -3053,7 +3153,7 @@
       window.selectRole = function(role) {
         if (role === 'admin' && !state.adminAuthenticated) {
           resetPasswordField('admin-password-input', 'admin-password-eye');
-          document.getElementById('admin-auth-modal').classList.remove('hidden');
+          setElementVisible('admin-auth-modal', true, ['flex']);
           setTimeout(() => document.getElementById('admin-password-input')?.focus(), 50);
           return;
         }
@@ -3089,7 +3189,7 @@
         state.calendarSelectedDate = '';
         state.staffSelectedDate = '';
         state.pendingRemoteRefresh = false;
-        document.getElementById('sync-pending-banner')?.classList.add('hidden');
+        setElementVisible('sync-pending-banner', false, ['flex']);
         state.screenStep = 'workspace';
         subscribeLogs(eventId);
         renderApp();
@@ -3105,7 +3205,11 @@
       };
 
       window.openEventFromHub = function(eventId) { openSelectedEvent(eventId); };
-      window.switchAdminTab = function(tabName) { state.adminTab = tabName; renderAdminView(); };
+      window.switchAdminTab = function(tabName) {
+        if (!requireAdminAuth()) return;
+        state.adminTab = tabName;
+        renderAdminView();
+      };
       window.switchStaffDirectorTab = function(tabName) { state.staffDirectorTab = tabName; renderStaffView(); };
 
       window.copyShareLink = async function() {
@@ -3143,7 +3247,7 @@
       // 관리자 비밀번호 인증/변경 & 스태프 PW 관리
       // =========================================================================
       window.closeAdminAuthModal = function() {
-        document.getElementById('admin-auth-modal').classList.add('hidden');
+        setElementVisible('admin-auth-modal', false, ['flex']);
       };
 
       window.verifyAdminPassword = function(e) {
@@ -3169,18 +3273,20 @@
       };
 
       window.openChangeAdminPwModal = function() {
+        if (!requireAdminAuth()) return;
         resetPasswordField('new-admin-pw-input', 'new-admin-pw-eye');
         resetPasswordField('new-admin-pw-confirm-input', 'new-admin-pw-confirm-eye');
-        document.getElementById('admin-change-pw-modal').classList.remove('hidden');
+        setElementVisible('admin-change-pw-modal', true, ['flex']);
         setTimeout(() => document.getElementById('new-admin-pw-input')?.focus(), 50);
       };
 
       window.closeChangeAdminPwModal = function() {
-        document.getElementById('admin-change-pw-modal').classList.add('hidden');
+        setElementVisible('admin-change-pw-modal', false, ['flex']);
       };
 
       window.saveNewAdminPassword = async function(e) {
         e.preventDefault();
+        if (!requireAdminAuth()) return;
         const newPw = (document.getElementById('new-admin-pw-input')?.value || '').trim();
         const confirmPw = (document.getElementById('new-admin-pw-confirm-input')?.value || '').trim();
         if (!/^\d{6}$/.test(newPw)) { showToast('새 비밀번호는 숫자 6자리로 입력해 주세요.', 'warning'); return; }
@@ -3214,15 +3320,15 @@
       };
 
       window.openAdminStaffPwModal = function() {
-        if (!state.adminAuthenticated) return;
+        if (!requireAdminAuth()) return;
         const searchInput = document.getElementById('staff-pw-search-input');
         if (searchInput) searchInput.value = '';
         renderAdminStaffPasswordsModalList();
-        document.getElementById('admin-staff-pw-modal').classList.remove('hidden');
+        setElementVisible('admin-staff-pw-modal', true, ['flex']);
       };
 
       window.closeAdminStaffPwModal = function() {
-        document.getElementById('admin-staff-pw-modal').classList.add('hidden');
+        setElementVisible('admin-staff-pw-modal', false, ['flex']);
       };
 
       window.renderAdminStaffPasswordsModalList = function() {
@@ -3287,12 +3393,12 @@
         const staffEl = document.getElementById('staff-view');
 
         if (!initialLoadDone) {
-          loadingEl.classList.remove('hidden');
+          setElementVisible(loadingEl, true, ['flex']);
           [headerEl, landingEl, hubEl, adminEl, staffEl].forEach(el => el.classList.add('hidden'));
           return;
         }
 
-        loadingEl.classList.add('hidden');
+        setElementVisible(loadingEl, false, ['flex']);
 
         const selector = document.getElementById('event-selector');
         const selectorSig = state.events.map(ev => `${ev.id}\u0001${ev.eventName || ''}\u0001${ev.clientName || ''}`).join('\u0002');
@@ -3343,9 +3449,10 @@
         document.getElementById('hub-subtitle').textContent = isAdmin
           ? '기존 행사를 선택하면 행사 정보, 발주·지출, 인력 배정 및 정산 대시보드로 이동합니다.'
           : '행사를 불러온 뒤 본인의 성명을 선택하고 비밀번호 인증 후 출퇴근 및 경비를 입력할 수 있습니다.';
-        ['hub-admin-pw-btn', 'hub-staff-pw-btn', 'hub-create-btn', 'hub-export-all-csv-btn'].forEach(id => {
+        ['hub-admin-pw-btn', 'hub-staff-pw-btn', 'hub-create-btn'].forEach(id => {
           document.getElementById(id)?.classList.toggle('hidden', !isAdmin);
         });
+        setElementVisible('hub-export-all-csv-btn', isAdmin, ['flex']);
         document.getElementById('hub-event-count').textContent = state.events.length;
 
         const listEl = document.getElementById('hub-event-list');
@@ -3401,9 +3508,9 @@
         document.getElementById('admin-header-dates').textContent = `준비기간: ${ev.prepStartDate} ~ ${ev.prepEndDate}  |  행사일자: ${ev.eventStartDate} ~ ${ev.eventEndDate}`;
 
         const isScheduleSection = state.adminTab === 'schedule' || state.adminTab === 'settlement';
-        document.getElementById('admin-nav-bar')?.classList.toggle('hidden', state.adminTab === 'info');
-        document.getElementById('admin-back-to-info-btn')?.classList.toggle('hidden', state.adminTab === 'info');
-        document.getElementById('admin-schedule-subtabs')?.classList.toggle('hidden', !isScheduleSection);
+        setElementVisible('admin-nav-bar', state.adminTab !== 'info', ['flex']);
+        setElementVisible('admin-back-to-info-btn', state.adminTab !== 'info', ['flex']);
+        setElementVisible('admin-schedule-subtabs', isScheduleSection, ['grid']);
 
         ['info', 'schedule', 'settlement', 'orders', 'expenses', 'profitloss'].forEach(t => {
           document.getElementById(`admin-tab-${t}`)?.classList.toggle('hidden', t !== state.adminTab);
@@ -3504,10 +3611,20 @@
           <tr class="${pos ? 'bg-emerald-50/80 text-emerald-900' : 'bg-red-50/80 text-red-900'} font-extrabold text-xs sm:text-sm"><td class="py-2.5 px-3">최종 순이익 / 순이익률</td><td class="py-2.5 px-3 font-semibold text-xs">공급가액 − 총 지출</td><td class="py-2.5 px-3 text-right">${formatCurrency(pl.netProfit)}</td><td class="py-2.5 px-3 text-right">${pl.supplyRevenue > 0 ? pl.profitRate.toFixed(1) + '%' : '-'}</td></tr>`;
       }
 
+      // [6단계] 15일 기준 전환 시 기본정보 매출액 입력칸 활성화·안내 즉시 동기화 헬퍼
+      function applyAdminInfoRevenueState(evLike, revenueVal) {
+        const isLongEvent = getAllEventDates(evLike).length >= 15;
+        const revenueInput = document.getElementById('info-revenue');
+        if (revenueInput) {
+          revenueInput.value = revenueVal ? Number(revenueVal).toLocaleString('ko-KR') : (isLongEvent ? '0' : '');
+          revenueInput.disabled = isLongEvent;
+        }
+        document.getElementById('info-revenue-auto-hint')?.classList.toggle('hidden', !isLongEvent);
+      }
+
       function renderAdminInfoTab() {
         const ev = getCurrentEvent();
         if (!ev) return;
-        const isLongEvent = getAllEventDates(ev).length >= 15;
         const computedRevenue = calculateEventRevenue(ev);
 
         document.getElementById('info-clientName').value = ev.clientName || '';
@@ -3515,12 +3632,7 @@
         document.getElementById('info-location').value = ev.location || '';
         document.getElementById('info-prepStartDate').value = ev.prepStartDate || '';
         document.getElementById('info-prepEndDate').value = ev.prepEndDate || '';
-
-        const revenueInput = document.getElementById('info-revenue');
-        revenueInput.value = computedRevenue ? Number(computedRevenue).toLocaleString('ko-KR') : (isLongEvent ? '0' : '');
-        revenueInput.disabled = isLongEvent;
-        document.getElementById('info-revenue-auto-hint')?.classList.toggle('hidden', !isLongEvent);
-
+        applyAdminInfoRevenueState(ev, computedRevenue);
         document.getElementById('info-eventStartDate').value = ev.eventStartDate || '';
         document.getElementById('info-eventEndDate').value = ev.eventEndDate || '';
         document.getElementById('info-depositDate').value = ev.depositDate || '';
@@ -3575,6 +3687,7 @@
 
       window.saveEventInfo = async function(e) {
         e.preventDefault();
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
 
@@ -3585,8 +3698,10 @@
         const dateErr = validateEventDateRanges(prepStart, prepEnd, eventStart, eventEnd);
         if (dateErr) { showToast(dateErr, 'warning'); return; }
 
+        const wasLong = getAllEventDates(ev).length >= 15;
         const preview = { ...ev, prepStartDate: prepStart, prepEndDate: prepEnd, eventStartDate: eventStart, eventEndDate: eventEnd };
-        const finalRevenue = getAllEventDates(preview).length >= 15
+        const isNowLong = getAllEventDates(preview).length >= 15;
+        const finalRevenue = isNowLong
           ? getTotalEventQuantity(preview) * 50000
           : parseFormattedNumber(document.getElementById('info-revenue').value);
 
@@ -3603,9 +3718,17 @@
             depositDate: document.getElementById('info-depositDate').value,
             accountHolder: document.getElementById('info-accountHolder').value.trim()
           });
+          // [6단계] 15일 기준 전환 직후 매출 입력칸 활성/비활성 및 값 즉시 갱신
+          applyAdminInfoRevenueState(preview, finalRevenue);
           state.initialEventInfoSnapshot = getCurrentEventInfoSnapshot();
           updateEventInfoSubmitState();
-          showToast('행사 기본정보가 저장되었습니다.');
+          if (!wasLong && isNowLong) {
+            showToast('행사 기본정보가 저장되었습니다. (15일 이상 부케 배달 전환: 매출액 자동 산정)');
+          } else if (wasLong && !isNowLong) {
+            showToast('행사 기본정보가 저장되었습니다. (15일 미만 일반 행사 전환: 매출액 수동 입력 가능)');
+          } else {
+            showToast('행사 기본정보가 저장되었습니다.');
+          }
         } catch (err) {
           console.warn(err);
           showToast('행사 정보 저장 중 오류가 발생했습니다.', 'error');
@@ -3613,23 +3736,23 @@
       };
 
       window.deleteCurrentEvent = function() {
-        if (!state.adminAuthenticated) { showToast('관리자 권한이 필요합니다.', 'error'); return; }
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
         const desc = document.getElementById('delete-event-confirm-desc');
         if (desc) desc.textContent = `[${ev.eventName}] 행사를 정말 삭제하시겠습니까? 삭제된 행사 정보, 발주·지출 내역 및 근무·경비 기록은 복구할 수 없습니다.`;
-        document.getElementById('delete-event-confirm-modal')?.classList.remove('hidden');
+        setElementVisible('delete-event-confirm-modal', true, ['flex']);
       };
 
       window.closeDeleteEventModal = function() {
         if (isDeletingEvent) return;
-        document.getElementById('delete-event-confirm-modal')?.classList.add('hidden');
+        setElementVisible('delete-event-confirm-modal', false, ['flex']);
       };
 
-      // [5단계] 행사 삭제 시 workLogs_{eventId} 고아 문서 일괄 정리 (450건 청크, 본 문서는 마지막 삭제)
+      // [5단계] 행사 삭제 시 workLogs_{eventId} 고아 문서 정리 (450건 청크, 본 문서는 마지막 삭제)
       window.confirmDeleteCurrentEvent = async function() {
         if (isDeletingEvent) return;
-        if (!state.adminAuthenticated) { showToast('관리자 권한이 필요합니다.', 'error'); return; }
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
 
@@ -3668,7 +3791,7 @@
           state.selectedEventId = null;
           state.screenStep = 'hub';
           parkSharedModules();
-          document.getElementById('delete-event-confirm-modal')?.classList.add('hidden');
+          setElementVisible('delete-event-confirm-modal', false, ['flex']);
           showToast(
             deletedLogCount > 0
               ? `행사가 삭제되었습니다. (근무·경비 기록 ${deletedLogCount}건 함께 정리)`
@@ -3844,7 +3967,29 @@
         document.getElementById('orders-import-panel')?.classList.toggle('hidden', !state.ordersImportPanelOpen);
       };
 
-      // [복구] 2단계 병합 중 누락된 발주내역 엑셀 파일 선택 핸들러 복원
+      // [7단계] 발주 시트 aoa 캐시 헬퍼 (초대형/희소 시트는 부분 range 직접 조회로 폴백)
+      function getCachedOrdersSheetAoa(ws, sheetName) {
+        if (!ws || !ws['!ref']) return null;
+        const decoded = XLSX.utils.decode_range(ws['!ref']);
+        const cellCount = (decoded.e.r - decoded.s.r + 1) * (decoded.e.c - decoded.s.c + 1);
+        if (cellCount > 250000) return null;
+        const cacheKey = `${state.ordersFileName || ''}::${sheetName}`;
+        if (state.ordersSheetAoaCache.has(cacheKey)) {
+          return state.ordersSheetAoaCache.get(cacheKey);
+        }
+        const aoa = XLSX.utils.sheet_to_json(ws, {
+          header: 1,
+          defval: '',
+          raw: false,
+          blankrows: true,
+          range: decoded
+        });
+        const entry = { decoded, aoa };
+        state.ordersSheetAoaCache.set(cacheKey, entry);
+        return entry;
+      }
+
+      // [6단계] 발주 엑셀·CSV 한글 인코딩 자동 감지 적용 + [7단계] aoa 캐시 초기화
       window.handleOrdersExcelFile = function(event) {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -3852,17 +3997,18 @@
         const reader = new FileReader();
         reader.onload = (e) => {
           try {
-            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const { wb, encoding } = readSpreadsheetWorkbook(file, e.target.result);
+            state.ordersSheetAoaCache.clear();
             state.ordersWorkbook = wb;
             state.ordersFileName = file.name;
             const sheetSel = document.getElementById('orders-sheet-select');
             sheetSel.innerHTML = wb.SheetNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
             sheetSel.disabled = false;
             window.handleOrdersSheetChange();
-            showToast(`[${file.name}] 시트 ${wb.SheetNames.length}개를 불러왔습니다.`);
+            showToast(`[${file.name}] 시트 ${wb.SheetNames.length}개를 불러왔습니다.${encoding ? ` (CSV 인코딩: ${encoding})` : ''}`);
           } catch (err) {
             console.warn(err);
-            showToast('엑셀 파일을 읽는 중 오류가 발생했습니다.', 'error');
+            showToast('엑셀/CSV 파일을 읽는 중 오류가 발생했습니다.', 'error');
           }
         };
         reader.readAsArrayBuffer(file);
@@ -3910,7 +4056,7 @@
         const sheetName = document.getElementById('orders-sheet-select')?.value;
         const previewEl = document.getElementById('orders-header-preview');
         const ws = wb && sheetName ? wb.Sheets[sheetName] : null;
-        if (!ws || !previewEl) return;
+        if (!ws || !ws['!ref'] || !previewEl) return;
 
         const sCol = Number(document.getElementById('orders-start-col')?.value || 0);
         const eCol = Number(document.getElementById('orders-end-col')?.value || sCol);
@@ -3921,18 +4067,26 @@
           return;
         }
 
-        // 절대 좌표 range를 지정해 시작 셀이 A1이 아닌 시트에서도 헤더 행/열이 어긋나지 않도록 처리
-        const hdrAoa = XLSX.utils.sheet_to_json(ws, {
+        // [7단계] 캐시된 aoa에서 O(1) 인덱싱 (캐시 미지원 초대형 시트만 부분 range 직접 조회)
+        const cached = getCachedOrdersSheetAoa(ws, sheetName);
+        const hdrAoa = cached ? null : XLSX.utils.sheet_to_json(ws, {
           header: 1,
           defval: '',
           raw: false,
           blankrows: true,
           range: { s: { r: sRow - 1, c: sCol }, e: { r: sRow - 1, c: eCol } }
         });
-        const hdrRow = hdrAoa[0] || [];
         const headers = [];
         for (let i = 0; i <= eCol - sCol; i++) {
-          headers.push(String(hdrRow[i] ?? '').trim() || `열_${indexToExcelCol(sCol + i)}`);
+          let cellVal = '';
+          if (cached) {
+            const rOff = (sRow - 1) - cached.decoded.s.r;
+            const cOff = (sCol + i) - cached.decoded.s.c;
+            cellVal = (rOff >= 0 && cOff >= 0) ? String(cached.aoa[rOff]?.[cOff] ?? '').trim() : '';
+          } else {
+            cellVal = String(hdrAoa[0]?.[i] ?? '').trim();
+          }
+          headers.push(cellVal || `열_${indexToExcelCol(sCol + i)}`);
         }
         const m = detectOrderColumnMapping(headers);
         const badge = (idx, label, cls) => idx >= 0 ? `<span class="px-1.5 py-0.5 rounded ${cls} font-bold">${label}: ${escapeHtml(headers[idx])}</span>` : '';
@@ -3953,8 +4107,9 @@
         const ev = getCurrentEvent();
         const wb = state.ordersWorkbook;
         const sheetName = document.getElementById('orders-sheet-select')?.value;
-        const ws = wb && sheetName ? wb.Sheets[sheetName] : null;
-        if (!ev || !ws) { showToast('엑셀 파일과 시트를 먼저 선택해 주세요.', 'warning'); return; }
+        if (!ev || !wb || !sheetName) { showToast('엑셀 파일과 시트를 먼저 선택해 주세요.', 'warning'); return; }
+        const ws = wb.Sheets[sheetName];
+        if (!ws || !ws['!ref']) { showToast('선택한 시트가 비어 있습니다.', 'warning'); return; }
 
         const sCol = Number(document.getElementById('orders-start-col')?.value || 0);
         const eCol = Number(document.getElementById('orders-end-col')?.value || sCol);
@@ -3962,29 +4117,38 @@
         const eRow = Math.max(sRow, Number(document.getElementById('orders-end-row')?.value || sRow));
         if (sCol > eCol) { showToast('시작 열은 끝 열보다 같거나 작아야 합니다.', 'warning'); return; }
 
-        // 절대 좌표 range를 지정해 비-A1/60열 초과 시트에서도 정확한 범위 추출
-        const aoa = XLSX.utils.sheet_to_json(ws, {
+        // [7단계] 캐시된 aoa에서 O(1) 인덱싱 (비-A1/60열 초과 시트 오프셋 포함 정확 추출)
+        const cached = getCachedOrdersSheetAoa(ws, sheetName);
+        const aoa = cached ? null : XLSX.utils.sheet_to_json(ws, {
           header: 1,
           defval: '',
           raw: false,
           blankrows: true,
           range: { s: { r: sRow - 1, c: sCol }, e: { r: eRow - 1, c: eCol } }
         });
-        const hdrRow = aoa[0] || [];
+        const getCell = (rIdx, cIdx) => {
+          if (cached) {
+            const rOff = (sRow - 1 + rIdx) - cached.decoded.s.r;
+            const cOff = (sCol + cIdx) - cached.decoded.s.c;
+            if (rOff < 0 || cOff < 0) return '';
+            return String(cached.aoa[rOff]?.[cOff] ?? '').trim();
+          }
+          return String(aoa[rIdx]?.[cIdx] ?? '').trim();
+        };
+
         const headers = [];
         for (let i = 0; i <= eCol - sCol; i++) {
-          headers.push(String(hdrRow[i] ?? '').trim() || `열_${indexToExcelCol(sCol + i)}`);
+          headers.push(getCell(0, i) || `열_${indexToExcelCol(sCol + i)}`);
         }
         const mapping = detectOrderColumnMapping(headers);
         const rows = [];
         let skipped = 0;
 
         for (let r = 1; r <= eRow - sRow; r++) {
-          const src = aoa[r] || [];
           const cells = {};
           let hasContent = false;
           for (let i = 0; i < headers.length; i++) {
-            const val = String(src[i] ?? '').trim();
+            const val = getCell(r, i);
             cells[String(i)] = val;
             if (val !== '') hasContent = true;
           }
@@ -4131,7 +4295,6 @@
             ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
             : isPrep ? 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
             : 'bg-blue-50/70 hover:bg-blue-100 text-blue-700 border-blue-200';
-          // [복구] 2단계 병합 중 누락된 날짜 칩 반환부 및 함수 종료 블록 복원
           return `<button type="button" data-date="${dateStr}" title="${dateStr}${isExtra ? ' (직접추가)' : isPrep ? ' (준비기간)' : ' (본행사)'}" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition inline-flex items-center gap-1 ${cls}"><span>${shortLabel}</span>${cnt > 0 ? `<span class="px-1 rounded-full text-[9px] font-extrabold ${active ? 'bg-white text-emerald-700' : 'bg-amber-200 text-amber-900'}">${cnt}</span>` : ''}</button>`;
         };
 
@@ -4312,19 +4475,43 @@
         updateOrdersFooterSums();
       }
 
+      // [6단계] 검색 중 행 추가 시 검색 필터 자동 해제 + 새 행 첫 셀 포커스·스크롤
       window.addManualOrderRow = function() {
         const ev = getCurrentEvent();
         if (!ev) return;
+        if (ordersSearchDebounceTimer) {
+          clearTimeout(ordersSearchDebounceTimer);
+          ordersSearchDebounceTimer = null;
+        }
+        const searchEl = document.getElementById('orders-search-input');
+        const hadSearch = Boolean((state.ordersSearchKeyword || '').trim() || (searchEl?.value || '').trim());
+        if (hadSearch) {
+          state.ordersSearchKeyword = '';
+          if (searchEl) searchEl.value = '';
+        }
+
         if (!state.ordersDraft || !Array.isArray(state.ordersDraft.headers) || state.ordersDraft.headers.length === 0) {
           const headers = ['업체', '품목', '단가', '총수량', '총금액', '비고'];
           state.ordersDraft = { fileName: '직접입력', sheetName: '기본', headers, mapping: detectOrderColumnMapping(headers), rows: [], updatedAt: null };
           state.ordersDraftEventId = ev.id;
         }
+        const newRowId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         const cells = {};
         state.ordersDraft.headers.forEach((_, i) => { cells[String(i)] = ''; });
-        state.ordersDraft.rows.push({ id: `ord_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, cells, dailyQty: {}, unitPrice: 0, qty: 0, totalAmount: 0 });
+        state.ordersDraft.rows.push({ id: newRowId, cells, dailyQty: {}, unitPrice: 0, qty: 0, totalAmount: 0 });
         state.ordersDirty = true;
         renderOrdersTab();
+
+        if (hadSearch) {
+          showToast('검색 필터를 해제하고 새 품목 행을 추가했습니다.');
+        }
+        requestAnimationFrame(() => {
+          const newRowEl = document.getElementById(`ord-row-${newRowId}`);
+          if (newRowEl) {
+            newRowEl.scrollIntoView({ block: 'nearest' });
+            newRowEl.querySelector('input')?.focus();
+          }
+        });
       };
 
       function deleteOrderRow(rowId) {
@@ -4336,6 +4523,7 @@
 
       function resetOrdersLocalUI() {
         if (ordersSearchDebounceTimer) { clearTimeout(ordersSearchDebounceTimer); ordersSearchDebounceTimer = null; }
+        state.ordersSheetAoaCache.clear();
         state.ordersWorkbook = null;
         state.ordersFileName = '';
         state.ordersDraft = null;
@@ -4359,6 +4547,10 @@
       window.clearOrdersData = async function() {
         if (isClearingOrders) return;
         const ev = getCurrentEvent();
+        if (ev && !isAuthorizedForOrdersAndExpenses(ev)) {
+          showToast('관리자 또는 해당 행사의 디렉터 권한이 필요합니다.', 'error');
+          return;
+        }
         if (state.ordersLoading) {
           showToast('발주내역을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.', 'warning');
           return;
@@ -4409,6 +4601,10 @@
         const draft = state.ordersDraft;
         if (!ev) {
           showToast('선택된 행사가 없습니다.', 'warning');
+          return;
+        }
+        if (!isAuthorizedForOrdersAndExpenses(ev)) {
+          showToast('관리자 또는 해당 행사의 디렉터 권한이 필요합니다.', 'error');
           return;
         }
         if (!draft || !Array.isArray(draft.headers) || draft.headers.length === 0) {
@@ -4606,9 +4802,10 @@
           return `<tr id="ord-row-${row.id}" class="${matched ? '' : 'hidden'} hover:bg-slate-50/60">${tds.join('')}</tr>`;
         }).join('');
 
+        // [6단계] tfoot 고정 열 z-30 상향으로 하단 모서리("합계") 스크롤 겹침 방지
         const tfootParts = [];
         fixedCols.forEach((ci, idx) => {
-          const stCls = idx === 0 ? `order-sticky-col-1 ${hasSecondSticky ? '' : 'no-col-2'} z-20` : 'order-sticky-col-2 z-20';
+          const stCls = idx === 0 ? `order-sticky-col-1 ${hasSecondSticky ? '' : 'no-col-2'} z-30` : 'order-sticky-col-2 z-30';
           tfootParts.push(`<td class="py-2 px-2 bg-slate-100 border-t-2 border-r border-slate-300 text-xs font-extrabold text-slate-900 ${stCls}">${idx === 0 ? '합계' : ''}</td>`);
         });
         const dateFootHtml = displayDates.map(d => `<td id="orders-foot-date-${d.date}" class="py-2 px-1.5 bg-emerald-100/70 border-t-2 border-r border-slate-300 text-[11px] font-extrabold text-right text-emerald-900 w-[84px] min-w-[84px]">-</td>`).join('');
@@ -4757,32 +4954,44 @@
           const sep = mShort[2];
           const b = Number(mShort[3]);
           const c = Number(mShort[4]);
-          if (b > 12) return formatValidIsoDate(2000 + c, a, b);
           if (a > 12) return formatValidIsoDate(2000 + a, b, c);
-          if (sep === '/' || mShort[1].length === 1 || c >= 20) {
-            return formatValidIsoDate(2000 + c, a, b);
+          if (c >= 20 && a <= 12) {
+            return formatValidIsoDate(2000 + c, a, b) || formatValidIsoDate(2000 + a, b, c);
           }
-          return formatValidIsoDate(2000 + a, b, c);
+          if (sep === '/') {
+            return formatValidIsoDate(2000 + c, a, b) || formatValidIsoDate(2000 + a, b, c);
+          }
+          return formatValidIsoDate(2000 + a, b, c) || formatValidIsoDate(2000 + c, a, b);
         }
-
         return '';
       }
 
-      function findExpenseHeaderRowIndex(aoa, visibleCols) {
+      // [7단계] 워크시트 단일 패스 셀 읽기 헬퍼 (raw:false/true 이중 변환 제거)
+      function getWorksheetCellText(ws, r, c) {
+        const cell = ws[XLSX.utils.encode_cell({ r, c })];
+        if (!cell || cell.t === 'z') return '';
+        if (cell.w !== undefined && cell.w !== null) return String(cell.w).trim();
+        if (typeof XLSX.utils.format_cell === 'function') {
+          try { return String(XLSX.utils.format_cell(cell) ?? '').trim(); } catch (e) {}
+        }
+        return cell.v !== undefined && cell.v !== null ? String(cell.v).trim() : '';
+      }
+
+      function findExpenseHeaderRowIndexFromSheet(ws, decoded, visibleCols) {
         const kws = ['날짜', '일자', '행사', '지역', '장소', '금액', '합계', '항목', '품목', '내역', '업체'];
-        let bestIdx = 0, bestScore = -1;
-        for (let r = 0; r < Math.min(aoa.length, 15); r++) {
-          const row = aoa[r] || [];
+        let bestRow = decoded.s.r, bestScore = -1;
+        const endRow = Math.min(decoded.e.r, decoded.s.r + 14);
+        for (let r = decoded.s.r; r <= endRow; r++) {
           let score = 0, nonEmpty = 0;
-          visibleCols.forEach(ci => {
-            const val = normalizeHeaderKey(row[ci]);
+          for (let i = 0; i < visibleCols.length; i++) {
+            const val = normalizeHeaderKey(getWorksheetCellText(ws, r, visibleCols[i]));
             if (val) nonEmpty++;
             if (kws.some(k => val.includes(k))) score += 2;
-          });
+          }
           const total = score + nonEmpty * 0.2;
-          if (total > bestScore && nonEmpty >= 2) { bestScore = total; bestIdx = r; }
+          if (total > bestScore && nonEmpty >= 2) { bestScore = total; bestRow = r; }
         }
-        return bestIdx;
+        return bestRow;
       }
 
       function detectExpenseColumnMapping(headers) {
@@ -4809,18 +5018,32 @@
         document.getElementById('expenses-import-panel')?.classList.toggle('hidden', !state.expensesImportPanelOpen);
       };
 
-      window.handleExpensesExcelFile = function(event) {
+      // [6단계] 일치 방식 변경 시 필터 기준 안내 즉시 갱신
+      window.updateExpensesFilterCriteriaPreview = function() {
         const ev = getCurrentEvent();
+        const critEl = document.getElementById('expenses-filter-criteria-preview');
+        if (!critEl || !ev) return;
+        const matchMode = document.getElementById('expenses-match-mode')?.value === 'contains' ? 'contains' : 'exact';
+        const matchLabel = matchMode === 'contains'
+          ? '부분 포함(2자 이상 대상어 포함 검색)'
+          : '정확 일치(공백·대소문자 무시, 오탐 방지)';
+        critEl.innerHTML = `<strong>재료비·행사추진비 필터 기준 [${matchLabel}]:</strong> 본행사 기간(${ev.eventStartDate || '-'} ~ ${ev.eventEndDate || '-'}, 준비기간 미포함) · 행사명(<strong>${escapeHtml(ev.eventName)}</strong>) · 지역(<strong>${escapeHtml(ev.location)}</strong>)<br/><strong>공통경비(살림살이) 필터 기준:</strong> 행사준비 시작일 ~ 행사 종료일(${ev.prepStartDate || ev.eventStartDate || '-'} ~ ${ev.eventEndDate || ev.prepEndDate || '-'})`;
+      };
+
+      // [6단계] 지출 엑셀·CSV 한글 인코딩 자동 감지 적용
+      window.handleExpensesExcelFile = function(event) {
         const file = event.target.files?.[0];
         if (!file) return;
         if (typeof XLSX === 'undefined') { showToast('Excel 라이브러리를 불러오지 못했습니다.', 'error'); return; }
         const reader = new FileReader();
         reader.onload = (e) => {
           try {
-            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellStyles: true });
+            const { wb, encoding } = readSpreadsheetWorkbook(file, e.target.result, { cellStyles: true });
             state.expensesWorkbook = wb;
             state.expensesFileName = file.name;
-            document.getElementById('expenses-file-status-badge').textContent = `${file.name} (${wb.SheetNames.length}개 시트)`;
+            state.expensesCsvEncoding = encoding;
+            document.getElementById('expenses-file-status-badge').textContent =
+              `${file.name} (${wb.SheetNames.length}개 시트${encoding ? ` · ${encoding}` : ''})`;
 
             const pickSheet = (kws) => wb.SheetNames.find(n => kws.some(k => normalizeHeaderKey(n).includes(k))) || '';
             const fillSel = (id, selected) => {
@@ -4831,21 +5054,19 @@
             fillSel('expenses-sheet-promotion', pickSheet(['행사추진비', '추진비', '행사추진']));
             fillSel('expenses-sheet-common', pickSheet(['공통경비', '살림살이', '공통', '살림']));
 
-            const critEl = document.getElementById('expenses-filter-criteria-preview');
-            if (critEl && ev) {
-              critEl.innerHTML = `<strong>재료비·행사추진비 필터 기준:</strong> 본행사 기간(${ev.eventStartDate || '-'} ~ ${ev.eventEndDate || '-'}, 준비기간 미포함) · 행사명(<strong>${escapeHtml(ev.eventName)}</strong>) · 지역(<strong>${escapeHtml(ev.location)}</strong>)<br/><strong>공통경비(살림살이) 필터 기준:</strong> 행사준비 시작일 ~ 행사 종료일(${ev.prepStartDate || ev.eventStartDate || '-'} ~ ${ev.eventEndDate || ev.prepEndDate || '-'})`;
-            }
+            window.updateExpensesFilterCriteriaPreview();
             document.getElementById('expenses-sheet-selectors')?.classList.remove('hidden');
-            showToast(`[${file.name}] 시트를 불러왔습니다. 필터링 가져오기를 눌러 주세요.`);
+            showToast(`[${file.name}] 시트를 불러왔습니다.${encoding ? ` (CSV 인코딩: ${encoding})` : ''} 필터링 가져오기를 눌러 주세요.`);
           } catch (err) {
             console.warn(err);
-            showToast('지출내역 엑셀 파일을 읽는 중 오류가 발생했습니다.', 'error');
+            showToast('지출내역 엑셀/CSV 파일을 읽는 중 오류가 발생했습니다.', 'error');
           }
         };
         reader.readAsArrayBuffer(file);
       };
 
-      function extractFilteredExpenseCategory(wb, sheetName, catKey, ev, forcedHeaderRow) {
+      // [6단계] 지출내역 필터링: 정확 일치(기본) / 단방향 부분 포함 선택 + [7단계] 워크시트 단일 패스 추출
+      function extractFilteredExpenseCategory(wb, sheetName, catKey, ev, forcedHeaderRow, matchMode = 'exact') {
         if (!sheetName || !wb.Sheets[sheetName]) return createEmptyExpenseCategory();
         const ws = wb.Sheets[sheetName];
         const ref = ws['!ref'];
@@ -4859,11 +5080,10 @@
           else visibleCols.push(c);
         }
 
-        const aoaFmt = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
-        const aoaRaw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
-        const hdrRowIdx = forcedHeaderRow > 0 ? forcedHeaderRow - 1 : findExpenseHeaderRowIndex(aoaFmt, visibleCols);
-        const rawHdrRow = aoaFmt[hdrRowIdx] || [];
-        const headers = visibleCols.map(ci => String(rawHdrRow[ci] ?? '').trim() || `열_${indexToExcelCol(ci)}`);
+        const hdrRowIdx = forcedHeaderRow > 0
+          ? (forcedHeaderRow - 1)
+          : findExpenseHeaderRowIndexFromSheet(ws, decoded, visibleCols);
+        const headers = visibleCols.map(ci => getWorksheetCellText(ws, hdrRowIdx, ci) || `열_${indexToExcelCol(ci)}`);
         const mapping = detectExpenseColumnMapping(headers);
 
         const isCommon = catKey === 'common';
@@ -4877,44 +5097,74 @@
         const targetName = normalizeHeaderKey(ev.eventName);
         const targetLoc = normalizeHeaderKey(ev.location);
 
-        const rows = [];
-        for (let r = hdrRowIdx + 1; r < aoaFmt.length; r++) {
-          const fRow = aoaFmt[r] || [], rRow = aoaRaw[r] || [];
-          let hasAny = false;
-          const cells = {};
-          visibleCols.forEach((ci, idx) => {
-            const val = String(fRow[ci] ?? '').trim();
-            if (val !== '') hasAny = true;
-            cells[String(idx)] = val;
-          });
-          if (!hasAny) continue;
+        const isPartialMatch = (cellNorm, targetNorm) => {
+          if (!cellNorm || !targetNorm) return false;
+          return cellNorm === targetNorm || (targetNorm.length >= 2 && cellNorm.includes(targetNorm));
+        };
+        const valueMatches = (cellNorm, targetNorm) => {
+          if (!cellNorm) return false;
+          return matchMode === 'contains' ? isPartialMatch(cellNorm, targetNorm) : cellNorm === targetNorm;
+        };
 
+        const rows = [];
+        let partialHintCount = 0;
+        for (let r = hdrRowIdx + 1; r <= decoded.e.r; r++) {
+          // 필터 열을 먼저 검사해 제외 행의 전체 셀 객체 생성을 건너뜀
           if (mapping.dateIdx >= 0 && minDate && maxDate) {
             const origCol = visibleCols[mapping.dateIdx];
-            const iso = normalizeExpenseDateStr(rRow[origCol]) || normalizeExpenseDateStr(fRow[origCol]);
+            const dateCell = ws[XLSX.utils.encode_cell({ r, c: origCol })];
+            const rawDateVal = dateCell && dateCell.t !== 'z' ? dateCell.v : '';
+            const fmtDateVal = getWorksheetCellText(ws, r, origCol);
+            const iso = normalizeExpenseDateStr(rawDateVal) || normalizeExpenseDateStr(fmtDateVal);
             if (!iso || iso < minDate || iso > maxDate) continue;
           }
+
+          let partialMissed = false;
           if (!isCommon) {
+            let matched = true;
+            let partialMatched = true;
             if (mapping.eventNameIdx >= 0 && targetName) {
-              const cName = normalizeHeaderKey(cells[String(mapping.eventNameIdx)]);
-              if (!cName || (!cName.includes(targetName) && !targetName.includes(cName))) continue;
+              const cName = normalizeHeaderKey(getWorksheetCellText(ws, r, visibleCols[mapping.eventNameIdx]));
+              if (!valueMatches(cName, targetName)) matched = false;
+              if (!isPartialMatch(cName, targetName)) partialMatched = false;
             }
             if (mapping.locationIdx >= 0 && targetLoc) {
-              const cLoc = normalizeHeaderKey(cells[String(mapping.locationIdx)]);
-              if (!cLoc || (!cLoc.includes(targetLoc) && !targetLoc.includes(cLoc))) continue;
+              const cLoc = normalizeHeaderKey(getWorksheetCellText(ws, r, visibleCols[mapping.locationIdx]));
+              if (!valueMatches(cLoc, targetLoc)) matched = false;
+              if (!isPartialMatch(cLoc, targetLoc)) partialMatched = false;
+            }
+            if (!matched) {
+              if (matchMode === 'exact' && partialMatched) partialMissed = true;
+              else continue;
             }
           }
+
+          let hasAny = false;
+          const cells = {};
+          for (let idx = 0; idx < visibleCols.length; idx++) {
+            const val = getWorksheetCellText(ws, r, visibleCols[idx]);
+            if (val !== '') hasAny = true;
+            cells[String(idx)] = val;
+          }
+          if (!hasAny) continue;
+          if (partialMissed) { partialHintCount++; continue; }
+
           rows.push({ id: `exp_${catKey}_${Date.now()}_${r}_${Math.random().toString(36).slice(2, 5)}`, cells });
         }
 
         const periodLabel = isCommon ? `준비~행사(${minDate}~${maxDate})` : `본행사(${minDate}~${maxDate})`;
+        const modeNote = isCommon ? '' : ` · ${matchMode === 'contains' ? '부분 포함' : '정확 일치'}`;
+        const partialHintNote = (!isCommon && matchMode === 'exact' && rows.length === 0 && partialHintCount > 0)
+          ? ` · 부분 포함 후보 ${partialHintCount}건(표기 차이 시 '부분 포함'으로 재시도)`
+          : '';
         return {
           sheetName,
           headers,
           rows,
           amountColIdx: mapping.amountIdx,
-          filterSummary: `${sheetName} · ${periodLabel} · 추출 ${rows.length}건${hiddenCount > 0 ? ` · 숨긴 열 ${hiddenCount}개 제외` : ''}`,
-          missingFilterCols
+          filterSummary: `${sheetName} · ${periodLabel}${modeNote} · 추출 ${rows.length}건${hiddenCount > 0 ? ` · 숨긴 열 ${hiddenCount}개 제외` : ''}${partialHintNote}`,
+          missingFilterCols,
+          partialHintCount
         };
       }
 
@@ -4923,6 +5173,7 @@
         const wb = state.expensesWorkbook;
         if (!ev || !wb) { showToast('지출내역 엑셀 파일을 먼저 선택해 주세요.', 'warning'); return; }
         const forcedHdr = Math.max(0, Number(document.getElementById('expenses-header-row-input')?.value || 0));
+        const matchMode = document.getElementById('expenses-match-mode')?.value === 'contains' ? 'contains' : 'exact';
         const mSheet = document.getElementById('expenses-sheet-materials')?.value || '';
         const pSheet = document.getElementById('expenses-sheet-promotion')?.value || '';
         const cSheet = document.getElementById('expenses-sheet-common')?.value || '';
@@ -4930,9 +5181,9 @@
 
         const nextDraft = {
           fileName: state.expensesFileName || '',
-          materials: mSheet ? extractFilteredExpenseCategory(wb, mSheet, 'materials', ev, forcedHdr) : state.expensesDraft.materials,
-          promotion: pSheet ? extractFilteredExpenseCategory(wb, pSheet, 'promotion', ev, forcedHdr) : state.expensesDraft.promotion,
-          common: cSheet ? extractFilteredExpenseCategory(wb, cSheet, 'common', ev, forcedHdr) : state.expensesDraft.common,
+          materials: mSheet ? extractFilteredExpenseCategory(wb, mSheet, 'materials', ev, forcedHdr, matchMode) : state.expensesDraft.materials,
+          promotion: pSheet ? extractFilteredExpenseCategory(wb, pSheet, 'promotion', ev, forcedHdr, matchMode) : state.expensesDraft.promotion,
+          common: cSheet ? extractFilteredExpenseCategory(wb, cSheet, 'common', ev, forcedHdr, matchMode) : state.expensesDraft.common,
           updatedAt: null
         };
         state.expensesDraft = nextDraft;
@@ -4948,8 +5199,17 @@
         if (pSheet && nextDraft.promotion.missingFilterCols.length) missing.push(`행사추진비(${nextDraft.promotion.missingFilterCols.join(',')})`);
         if (cSheet && nextDraft.common.missingFilterCols.length) missing.push(`공통경비(${nextDraft.common.missingFilterCols.join(',')})`);
 
-        if (missing.length) showToast(`필터 열 미인식 경고: ${missing.join(' / ')} — 해당 조건 없이 추출되었습니다.`, 'warning');
-        else showToast(`필터링 완료! 재료비 ${nextDraft.materials.rows.length}건 · 추진비 ${nextDraft.promotion.rows.length}건 · 공통경비 ${nextDraft.common.rows.length}건`);
+        const hintItems = [];
+        if (mSheet && nextDraft.materials.rows.length === 0 && nextDraft.materials.partialHintCount > 0) hintItems.push(`재료비 ${nextDraft.materials.partialHintCount}건`);
+        if (pSheet && nextDraft.promotion.rows.length === 0 && nextDraft.promotion.partialHintCount > 0) hintItems.push(`추진비 ${nextDraft.promotion.partialHintCount}건`);
+
+        if (missing.length) {
+          showToast(`필터 열 미인식 경고: ${missing.join(' / ')} — 해당 조건 없이 추출되었습니다.`, 'warning');
+        } else if (hintItems.length) {
+          showToast(`정확 일치 0건 — 부분 포함 후보(${hintItems.join(', ')})가 있습니다. 필요 시 일치 방식을 '부분 포함'으로 바꿔 가져와 보세요.`, 'warning');
+        } else {
+          showToast(`필터링 완료! 재료비 ${nextDraft.materials.rows.length}건 · 추진비 ${nextDraft.promotion.rows.length}건 · 공통경비 ${nextDraft.common.rows.length}건`);
+        }
       };
 
       function updateExpensesSaveAndSummaryUI() {
@@ -5058,6 +5318,7 @@
         clearExpenseColResizeTimers();
         state.expensesWorkbook = null;
         state.expensesFileName = '';
+        state.expensesCsvEncoding = '';
         state.expensesDraft = { fileName: '', materials: createEmptyExpenseCategory(), promotion: createEmptyExpenseCategory(), common: createEmptyExpenseCategory(), updatedAt: null };
         state.expenseCategoryRawSums = { materials: 0, promotion: 0, common: 0 };
         state.expenseCategorySums = { materials: 0, promotion: 0, common: 0 };
@@ -5065,6 +5326,7 @@
         state.expensesImportPanelOpen = true;
         const fEl = document.getElementById('expenses-excel-file'); if (fEl) fEl.value = '';
         const hEl = document.getElementById('expenses-header-row-input'); if (hEl) hEl.value = '0';
+        const mEl = document.getElementById('expenses-match-mode'); if (mEl) mEl.value = 'exact';
         const bEl = document.getElementById('expenses-file-status-badge'); if (bEl) bEl.textContent = '파일 미선택';
         ['expenses-sheet-materials', 'expenses-sheet-promotion', 'expenses-sheet-common'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
         const cEl = document.getElementById('expenses-filter-criteria-preview'); if (cEl) cEl.innerHTML = '';
@@ -5077,6 +5339,10 @@
       window.clearExpensesData = async function() {
         if (isClearingExpenses) return;
         const ev = getCurrentEvent();
+        if (ev && !isAuthorizedForOrdersAndExpenses(ev)) {
+          showToast('관리자 또는 해당 행사의 디렉터 권한이 필요합니다.', 'error');
+          return;
+        }
         if (state.expensesLoading) {
           showToast('지출내역을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.', 'warning');
           return;
@@ -5125,6 +5391,10 @@
       window.saveExpensesData = async function() {
         const ev = getCurrentEvent();
         if (!ev) return;
+        if (!isAuthorizedForOrdersAndExpenses(ev)) {
+          showToast('관리자 또는 해당 행사의 디렉터 권한이 필요합니다.', 'error');
+          return;
+        }
         const d = state.expensesDraft;
         // [4단계] 저장 직전 원본/표시 합계 정확 재집계
         recalcAllExpenseSums();
@@ -5253,13 +5523,12 @@
         if (infoEl) {
           const hasMissing = Array.isArray(cat.missingFilterCols) && cat.missingFilterCols.length > 0;
           if (cat.filterSummary || hasMissing) {
-            infoEl.classList.remove('hidden');
             infoEl.className = hasMissing
               ? 'bg-amber-50 border border-amber-300 text-amber-900 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold flex flex-wrap items-center gap-2'
               : 'bg-slate-50 border border-slate-200 text-slate-600 rounded-lg px-2.5 py-1.5 text-[11px] font-medium';
             infoEl.innerHTML = `${hasMissing ? `<span><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>필터 열 미인식(${escapeHtml(cat.missingFilterCols.join(', '))}): 해당 조건이 생략되었으니 다른 행사 항목이 포함되지 않았는지 확인해 주세요.</span>` : ''}${cat.filterSummary ? `<span>${escapeHtml(cat.filterSummary)}</span>` : ''}`;
           } else {
-            infoEl.classList.add('hidden');
+            infoEl.className = 'hidden';
           }
         }
 
@@ -5409,11 +5678,13 @@
       };
 
       window.saveDateQuantity = function(dateStr) {
+        if (!requireAdminAuth()) return;
         const inputEl = document.getElementById(`qty-input-${dateStr}`);
         if (inputEl) persistDateQuantity(dateStr, inputEl.value, `qty-save-btn-${dateStr}`);
       };
 
       window.toggleStaffPerDiem = async function(dateStr, staffId) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
         const staffByDate = { ...(ev.staffByDate || {}) };
@@ -5575,6 +5846,7 @@
       }
 
       window.addTodoItem = async function(dateStr) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         const input = document.getElementById(`todo-input-${dateStr}`);
         const text = input?.value.trim() || '';
@@ -5591,6 +5863,7 @@
       };
 
       window.deleteTodoItem = async function(dateStr, todoId) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
         const todosByDate = { ...(ev.todosByDate || {}) };
@@ -5644,6 +5917,7 @@
       };
 
       window.assignStaffToDate = async function(dateStr, singleStaffMode = false) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
         const nameInput = document.getElementById(`staff-name-${dateStr}`);
@@ -5685,6 +5959,7 @@
       };
 
       window.updateAssignedStaffPay = async function(dateStr, staffId, newPayType, newRate) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
         const staffByDate = { ...(ev.staffByDate || {}) };
@@ -5712,6 +5987,7 @@
 
       // [5단계] 디렉터 수당 배정일(금액 > 0) 삭제 시 잔여 일정 존재하면 경고 및 이전·일괄 삭제 선택 모달 표시
       window.removeAssignedStaff = async function(dateStr, staffId) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
         const staffByDate = { ...(ev.staffByDate || {}) };
@@ -5747,7 +6023,7 @@
             if (transferBtn) {
               transferBtn.innerHTML = `<i class="fa-solid fa-right-left"></i><span>수당을 ${otherEntries[0].dateStr}로 이전 후 삭제</span>`;
             }
-            document.getElementById('director-delete-confirm-modal')?.classList.remove('hidden');
+            setElementVisible('director-delete-confirm-modal', true, ['flex']);
             return;
           }
         }
@@ -5764,10 +6040,11 @@
 
       window.closeDirectorDeleteModal = function() {
         pendingDirectorDelete = null;
-        document.getElementById('director-delete-confirm-modal')?.classList.add('hidden');
+        setElementVisible('director-delete-confirm-modal', false, ['flex']);
       };
 
       window.confirmDirectorDelete = async function(action) {
+        if (!requireAdminAuth()) return;
         const pending = pendingDirectorDelete;
         if (!pending) return;
         const ev = getCurrentEvent();
@@ -5888,6 +6165,7 @@
       }
 
       window.toggleStaffTaxDeduction = async function(staffName, isChecked) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev || !staffName) return;
         const taxExcludedByStaff = { ...(ev.taxExcludedByStaff || {}) };
@@ -6008,6 +6286,7 @@
       }
 
       window.exportAllEventDataToCSV = function() {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
         downloadCsvRows(buildEventCsvSections(ev, state.workLogs), `${(ev.eventName || '행사데이터').replace(/[\\/:*?"<>|]/g, '_')}_전체정산데이터_${getLocalDateStr()}.csv`);
@@ -6015,6 +6294,7 @@
       };
 
       window.exportSingleEventFromHubToCSV = async function(eventId) {
+        if (!requireAdminAuth()) return;
         const ev = state.events.find(e => e.id === eventId);
         if (!ev) return;
         try {
@@ -6034,6 +6314,7 @@
       };
 
       window.exportAllHubEventsToCSV = async function() {
+        if (!requireAdminAuth()) return;
         if (state.events.length === 0) { showToast('내보낼 행사 데이터가 없습니다.', 'warning'); return; }
         try {
           showToast('전체 행사 데이터를 병렬로 취합하고 있습니다...');
@@ -6060,13 +6341,16 @@
         }
       };
 
+      // [6단계] 관리자 수정 모달: 익일(+1) 및 동일 시각(0.0h) 경고 배지 동시 갱신
       window.updateAdminEditNextDayBadge = function() {
         const s = getCombinedTimeFromSelects('admin-edit-start-hour', 'admin-edit-start-min');
         const e = getCombinedTimeFromSelects('admin-edit-end-hour', 'admin-edit-end-min');
         document.getElementById('admin-edit-nextday-badge')?.classList.toggle('hidden', !isNextDayCheckout(s, e));
+        document.getElementById('admin-edit-sametime-badge')?.classList.toggle('hidden', !(s && e && s === e));
       };
 
       window.openAdminEditLogModal = function(logId) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         const log = state.workLogs.find(l => l.id === logId);
         if (!ev || !log) return;
@@ -6090,15 +6374,16 @@
         });
         fillExpenseFields('admin-edit', canExp ? log : null);
         document.getElementById('admin-edit-memo').value = log.memo || '';
-        document.getElementById('admin-edit-log-modal').classList.remove('hidden');
+        setElementVisible('admin-edit-log-modal', true, ['flex']);
       };
 
       window.closeAdminEditLogModal = function() {
-        document.getElementById('admin-edit-log-modal').classList.add('hidden');
+        setElementVisible('admin-edit-log-modal', false, ['flex']);
       };
 
       window.saveAdminEditedWorkLog = async function(e) {
         e.preventDefault();
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         const logId = document.getElementById('admin-edit-log-id').value;
         const log = state.workLogs.find(l => l.id === logId);
@@ -6112,9 +6397,11 @@
           return;
         }
 
+        const startTime = isTime ? getCombinedTimeFromSelects('admin-edit-start-hour', 'admin-edit-start-min') : '';
+        const endTime = isTime ? getCombinedTimeFromSelects('admin-edit-end-hour', 'admin-edit-end-min') : '';
         const updatedFields = {
-          startTime: isTime ? getCombinedTimeFromSelects('admin-edit-start-hour', 'admin-edit-start-min') : '',
-          endTime: isTime ? getCombinedTimeFromSelects('admin-edit-end-hour', 'admin-edit-end-min') : '',
+          startTime,
+          endTime,
           ...readExpenseFields('admin-edit', canExp),
           memo: document.getElementById('admin-edit-memo').value.trim(),
           updatedAt: Date.now()
@@ -6129,7 +6416,13 @@
             renderSettlementTab();
           }
           window.closeAdminEditLogModal();
-          showToast(`${log.staffName}님의 ${log.date} 내역이 수정되었습니다.`);
+          const isSameTime = Boolean(isTime && startTime && endTime && startTime === endTime);
+          showToast(
+            isSameTime
+              ? `${log.staffName}님의 ${log.date} 출근·퇴근 시각이 동일해 0.0h로 저장되었습니다. 입력 시각을 확인해 주세요.`
+              : `${log.staffName}님의 ${log.date} 내역이 수정되었습니다.`,
+            isSameTime ? 'warning' : 'success'
+          );
         } catch (err) {
           console.warn(err);
           showToast('내역 수정 중 오류가 발생했습니다.', 'error');
@@ -6137,6 +6430,7 @@
       };
 
       window.deleteWorkLogByAdmin = async function(logId) {
+        if (!requireAdminAuth()) return;
         const ev = getCurrentEvent();
         if (!ev) return;
         try {
@@ -6237,7 +6531,11 @@
           state.staffSelectedDate = '';
           userSelect.value = '';
           guideEl.classList.remove('hidden');
-          [workspaceEl, changePwBtn, dirSubtabs, staffOrdersPanel, staffExpensesPanel].forEach(el => el.classList.add('hidden'));
+          setElementVisible(workspaceEl, false, ['grid']);
+          setElementVisible(changePwBtn, false, ['flex']);
+          setElementVisible(dirSubtabs, false, ['flex']);
+          staffOrdersPanel.classList.add('hidden');
+          staffExpensesPanel.classList.add('hidden');
           parkSharedModules();
           return;
         }
@@ -6245,8 +6543,8 @@
         const staffName = state.authenticatedStaffName;
         const isDirectorUser = isStaffDirectorInEvent(ev, staffName);
         guideEl.classList.add('hidden');
-        changePwBtn.classList.remove('hidden');
-        dirSubtabs.classList.toggle('hidden', !isDirectorUser);
+        setElementVisible(changePwBtn, true, ['flex']);
+        setElementVisible(dirSubtabs, isDirectorUser, ['flex']);
 
         if (!isDirectorUser) state.staffDirectorTab = 'work';
         ['work', 'orders', 'expenses'].forEach(t => {
@@ -6257,7 +6555,7 @@
         });
 
         if (state.staffDirectorTab === 'orders') {
-          workspaceEl.classList.add('hidden');
+          setElementVisible(workspaceEl, false, ['grid']);
           staffExpensesPanel.classList.add('hidden');
           staffOrdersPanel.classList.remove('hidden');
           mountOrdersModule('staff-orders-mount');
@@ -6266,7 +6564,7 @@
           return;
         }
         if (state.staffDirectorTab === 'expenses') {
-          workspaceEl.classList.add('hidden');
+          setElementVisible(workspaceEl, false, ['grid']);
           staffOrdersPanel.classList.add('hidden');
           staffExpensesPanel.classList.remove('hidden');
           mountExpensesModule('staff-expenses-mount');
@@ -6277,7 +6575,7 @@
 
         staffOrdersPanel.classList.add('hidden');
         staffExpensesPanel.classList.add('hidden');
-        workspaceEl.classList.remove('hidden');
+        setElementVisible(workspaceEl, true, ['grid']);
         document.getElementById('staff-current-user-label').textContent = staffName;
 
         const allDates = getAllEventDates(ev);
@@ -6302,10 +6600,11 @@
 
         if (targetDate) {
           dateSelect.value = targetDate;
-          window.loadExistingLogForDate(targetDate);
+          loadExistingLogForDate(targetDate);
         } else {
           dateSelect.value = '';
-          ['staff-selected-date-pay-badge', 'staff-director-manage-panel', 'staff-hourly-time-section', 'staff-expense-section'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          setElementVisible('staff-selected-date-pay-badge', false, ['flex']);
+          ['staff-director-manage-panel', 'staff-hourly-time-section', 'staff-expense-section'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
         }
         renderStaffMyLogs();
       }
@@ -6313,10 +6612,11 @@
       window.handleStaffSelect = function(name) {
         if (!name) { state.authenticatedStaffName = ''; state.staffSelectedDate = ''; renderStaffView(); return; }
         if (state.authenticatedStaffName === name) { renderStaffView(); return; }
-        window.openStaffPasswordModal(name, state.staffPasswords[name] ? 'verify' : 'setup');
+        openStaffPasswordModal(name, state.staffPasswords[name] ? 'verify' : 'setup');
       };
 
-      window.openStaffPasswordModal = function(staffName, mode) {
+      // [7단계] 내부 전용 함수로 정리 (불필요한 window 전역 노출 제거)
+      function openStaffPasswordModal(staffName, mode) {
         if (!staffName) return;
         state.pendingStaffName = staffName;
         state.staffAuthMode = mode;
@@ -6349,17 +6649,17 @@
           confirmEl.required = false;
           submitBtn.textContent = '인증하기';
         }
-        document.getElementById('staff-auth-modal').classList.remove('hidden');
+        setElementVisible('staff-auth-modal', true, ['flex']);
         setTimeout(() => inputEl?.focus(), 50);
-      };
+      }
 
       window.openChangeCurrentStaffPwModal = function() {
         if (!state.authenticatedStaffName) { showToast('먼저 본인 성명을 선택하고 인증해 주세요.', 'warning'); return; }
-        window.openStaffPasswordModal(state.authenticatedStaffName, 'change');
+        openStaffPasswordModal(state.authenticatedStaffName, 'change');
       };
 
       window.closeStaffAuthModal = function() {
-        document.getElementById('staff-auth-modal').classList.add('hidden');
+        setElementVisible('staff-auth-modal', false, ['flex']);
         if (state.staffAuthMode !== 'change') {
           const sel = document.getElementById('staff-user-select');
           if (sel) sel.value = state.authenticatedStaffName || '';
@@ -6385,7 +6685,7 @@
             state.staffPasswords = updated;
             state.authenticatedStaffName = targetName;
             state.staffSelectedDate = '';
-            document.getElementById('staff-auth-modal').classList.add('hidden');
+            setElementVisible('staff-auth-modal', false, ['flex']);
             showToast(state.staffAuthMode === 'setup' ? `${targetName}님의 비밀번호가 설정되었습니다.` : `${targetName}님의 비밀번호가 변경되었습니다.`);
             renderStaffView();
           } catch (err) {
@@ -6396,7 +6696,7 @@
           if (inputPw === state.staffPasswords[targetName]) {
             state.authenticatedStaffName = targetName;
             state.staffSelectedDate = '';
-            document.getElementById('staff-auth-modal').classList.add('hidden');
+            setElementVisible('staff-auth-modal', false, ['flex']);
             showToast(`${targetName}님 본인 인증이 완료되었습니다.`);
             renderStaffView();
           } else {
@@ -6421,7 +6721,7 @@
         const allDates = getAllEventDates(ev);
         const assignedDates = allDates.filter(d => Boolean(getAssignedStaffEntry(ev, staffName, d.date)));
         renderStaffScheduleCardsSection(ev, staffName, dateStr, allDates, assignedDates, allDates.length >= 15, isStaffDirectorInEvent(ev, staffName));
-        window.loadExistingLogForDate(dateStr);
+        loadExistingLogForDate(dateStr);
       };
 
       window.toggleInlineCalendarSaveBtn = function(dateStr, modeType) {
@@ -6431,6 +6731,13 @@
       };
 
       window.saveInlineCalendarQuantity = function(dateStr, modeType) {
+        const ev = getCurrentEvent();
+        if (!ev) return;
+        if (modeType === 'admin' && !requireAdminAuth()) return;
+        if (modeType === 'staff' && (!state.authenticatedStaffName || !isStaffDirectorInEvent(ev, state.authenticatedStaffName))) {
+          showToast('디렉터 권한이 필요합니다.', 'error');
+          return;
+        }
         const inputEl = document.getElementById(`cal-inline-qty-${modeType}-${dateStr}`);
         if (inputEl) persistDateQuantity(dateStr, inputEl.value, `cal-inline-save-${modeType}-${dateStr}`);
       };
@@ -6488,6 +6795,11 @@
       };
 
       window.saveStaffDirectorQuantity = function() {
+        const ev = getCurrentEvent();
+        if (!ev || !state.authenticatedStaffName || !isStaffDirectorInEvent(ev, state.authenticatedStaffName)) {
+          showToast('디렉터 권한이 필요합니다.', 'error');
+          return;
+        }
         const dateStr = document.getElementById('staff-work-date')?.value || '';
         const inputEl = document.getElementById('staff-director-qty-input');
         if (dateStr && inputEl) persistDateQuantity(dateStr, inputEl.value, 'staff-director-qty-save-btn');
@@ -6495,6 +6807,10 @@
 
       window.addTempStaffByDirector = async function() {
         const ev = getCurrentEvent();
+        if (!ev || !state.authenticatedStaffName || !isStaffDirectorInEvent(ev, state.authenticatedStaffName)) {
+          showToast('디렉터 권한이 필요합니다.', 'error');
+          return;
+        }
         const dateStr = document.getElementById('staff-work-date')?.value || '';
         const nameInput = document.getElementById('staff-director-temp-name');
         const tempName = nameInput?.value.trim() || '';
@@ -6518,8 +6834,12 @@
 
       window.removeTempStaffByDirector = async function(staffId) {
         const ev = getCurrentEvent();
+        if (!ev || !state.authenticatedStaffName || !isStaffDirectorInEvent(ev, state.authenticatedStaffName)) {
+          showToast('디렉터 권한이 필요합니다.', 'error');
+          return;
+        }
         const dateStr = document.getElementById('staff-work-date')?.value || '';
-        if (!ev || !dateStr) return;
+        if (!dateStr) return;
         const staffByDate = { ...(ev.staffByDate || {}) };
         staffByDate[dateStr] = (staffByDate[dateStr] || []).filter(s => s.id !== staffId);
         try {
@@ -6554,8 +6874,8 @@
         if (isTimeReq && (!s || !e)) { btn.disabled = true; return; }
         btn.disabled = getCurrentWorklogFormSnapshot() === state.initialWorklogSnapshot;
       };
-
-      window.loadExistingLogForDate = function(dateStr) {
+      // [7단계] 내부 전용 함수로 정리 (불필요한 window 전역 노출 제거)
+      function loadExistingLogForDate(dateStr) {
         const ev = getCurrentEvent();
         const staffName = state.authenticatedStaffName;
         const entry = getAssignedStaffEntry(ev, staffName, dateStr);
@@ -6579,10 +6899,10 @@
           });
           dirBadge.classList.remove('hidden');
           dirBadge.innerHTML = `<i class="fa-solid fa-won-sign text-purple-600 mr-1"></i>디렉터 수당: ${formatCurrency(total || rateVal)}`;
-          payBadge.classList.add('hidden');
+          setElementVisible(payBadge, false, ['flex']);
         } else {
           dirBadge.classList.add('hidden');
-          payBadge.classList.remove('hidden');
+          setElementVisible(payBadge, true, ['flex']);
           payBadge.innerHTML = `<i class="fa-solid fa-won-sign text-blue-600"></i><span>${escapeHtml(entry.payType || '일당')}: ${formatCurrency(rateVal)}${entry.payType === '시급' ? '/시간' : ''}</span>`;
         }
 
@@ -6603,7 +6923,7 @@
         document.getElementById('staff-memo').value = existing?.memo || '';
         state.initialWorklogSnapshot = getCurrentWorklogFormSnapshot();
         window.updateWorkTimePreview();
-      };
+      }
 
       function applyDirectorTempCollapseUI() {
         document.getElementById('staff-director-temp-fields-wrap')?.classList.toggle('hidden', !state.directorTempExpanded);
@@ -6615,7 +6935,7 @@
       window.toggleDirectorTempFields = function() { state.directorTempExpanded = !state.directorTempExpanded; applyDirectorTempCollapseUI(); };
 
       function applyStaffExpenseCollapseUI() {
-        document.getElementById('staff-expense-fields-wrap')?.classList.toggle('hidden', !state.staffExpenseExpanded);
+        setElementVisible('staff-expense-fields-wrap', state.staffExpenseExpanded, ['grid']);
         const t = document.getElementById('staff-expense-toggle-text');
         const i = document.getElementById('staff-expense-toggle-icon');
         if (t) t.textContent = state.staffExpenseExpanded ? '숨기기' : '펼치기';
@@ -6623,6 +6943,7 @@
       }
       window.toggleStaffExpenseFields = function() { state.staffExpenseExpanded = !state.staffExpenseExpanded; applyStaffExpenseCollapseUI(); };
 
+      // [6단계] 플로리스트 "야간초과" 문구 중복 제거 + 동일 시각(0.0h) 경고 안내
       window.updateWorkTimePreview = function() {
         const s = getCombinedTimeFromSelects('staff-start-hour', 'staff-start-min');
         const e = getCombinedTimeFromSelects('staff-end-hour', 'staff-end-min');
@@ -6633,18 +6954,23 @@
           if (!s || !e) {
             previewEl.textContent = '출근·퇴근 시/분을 선택하면 실근무시간과 예상 임금이 자동 계산됩니다.';
           } else {
+            const isSameTime = s === e;
+            const sameTimeWarn = isSameTime
+              ? `<span class="block text-[11px] font-bold text-amber-700 mt-0.5"><i class="fa-solid fa-triangle-exclamation mr-1"></i>출근·퇴근 시각이 동일합니다 (0.0h). 입력 시각을 다시 확인해 주세요.</span>`
+              : '';
             const entry = getAssignedStaffEntry(getCurrentEvent(), state.authenticatedStaffName, document.getElementById('staff-work-date')?.value || '');
             const role = entry ? normalizeRoleName(entry.role) : '';
             const rate = entry ? (Number(entry.rate) || 0) : 0;
             if (role === '플로리스트') {
               const fc = calculateFloristPay(rate, s, e);
-              const extraDetail = (fc.overtimeNightHours > 0 || fc.overtimeDayHours > 0)
-                ? ` (야간초과 22~06시 ${fc.overtimeNightHours.toFixed(1)}h × 22,500원 = ${formatCurrency(fc.overtimePay)}${fc.overtimeDayHours > 0 ? ` · 미지급 초과 ${fc.overtimeDayHours.toFixed(1)}h` : ''})`
-                : '';
-              previewEl.innerHTML = `총 ${fc.totalHours.toFixed(1)}h (휴게 -${fc.breakHours.toFixed(1)}h) → <strong>실 ${fc.netHours.toFixed(1)}h</strong> · 기본 ${formatCurrency(fc.basePay)} + 야간초과 ${formatCurrency(fc.overtimePay)}${extraDetail} = <strong class="text-blue-900">합계 ${formatCurrency(fc.totalPay)}</strong>`;
+              const detailParts = [];
+              if (fc.overtimeNightHours > 0) detailParts.push(`22~06시 ${fc.overtimeNightHours.toFixed(1)}h × 22,500원`);
+              if (fc.overtimeDayHours > 0) detailParts.push(`미지급 초과 ${fc.overtimeDayHours.toFixed(1)}h`);
+              const extraDetail = detailParts.length > 0 ? ` (${detailParts.join(' · ')})` : '';
+              previewEl.innerHTML = `총 ${fc.totalHours.toFixed(1)}h (휴게 -${fc.breakHours.toFixed(1)}h) → <strong>실 ${fc.netHours.toFixed(1)}h</strong> · 기본 ${formatCurrency(fc.basePay)} + 야간초과 ${formatCurrency(fc.overtimePay)}${extraDetail} = <strong class="text-blue-900">합계 ${formatCurrency(fc.totalPay)}</strong>${sameTimeWarn}`;
             } else {
               const { totalHours, breakHours, netHours } = getWorkTimeBreakdown(s, e);
-              previewEl.innerHTML = `총 ${totalHours.toFixed(1)}h (휴게 -${breakHours.toFixed(1)}h) → <strong>실 ${netHours.toFixed(1)}h</strong> × ${rate.toLocaleString()}원 = <strong class="text-blue-900">예상 ${formatCurrency(Math.round(netHours * rate))}</strong>`;
+              previewEl.innerHTML = `총 ${totalHours.toFixed(1)}h (휴게 -${breakHours.toFixed(1)}h) → <strong>실 ${netHours.toFixed(1)}h</strong> × ${rate.toLocaleString()}원 = <strong class="text-blue-900">예상 ${formatCurrency(Math.round(netHours * rate))}</strong>${sameTimeWarn}`;
             }
           }
         }
@@ -6697,7 +7023,14 @@
           }
           state.initialWorklogSnapshot = getCurrentWorklogFormSnapshot();
           window.updateWorklogSubmitButtonState();
-          showToast(role === '일용직' ? `${dateStr} 근무시간이 저장되었습니다.` : `${dateStr} 경비내역이 저장되었습니다.`);
+          // [6단계] 동일 시각(0.0h) 저장 시 실수 확인 경고 토스트 안내
+          const isSameTime = Boolean(isTime && startTime && endTime && startTime === endTime);
+          showToast(
+            isSameTime
+              ? `${dateStr} 출근·퇴근 시각이 동일해 0.0h로 저장되었습니다. 입력 시각을 확인해 주세요.`
+              : (role === '일용직' ? `${dateStr} 근무시간이 저장되었습니다.` : `${dateStr} 경비내역이 저장되었습니다.`),
+            isSameTime ? 'warning' : 'success'
+          );
         } catch (err) {
           console.warn(err);
           showToast('저장 중 오류가 발생했습니다.', 'error');
@@ -6745,7 +7078,12 @@
 
       window.deleteMyWorkLog = async function(logId) {
         const ev = getCurrentEvent();
-        if (!ev) return;
+        if (!ev || !state.authenticatedStaffName) return;
+        const targetLog = state.workLogs.find(l => l.id === logId);
+        if (!targetLog || targetLog.staffName !== state.authenticatedStaffName) {
+          showToast('본인이 등록한 내역만 삭제할 수 있습니다.', 'error');
+          return;
+        }
         try {
           if (isCloudConnected()) {
             await runLocalCloudWrite(() =>
@@ -6758,7 +7096,7 @@
           state.workLogs = state.workLogs.filter(l => l.id !== logId);
           renderStaffMyLogs();
           const curDate = document.getElementById('staff-work-date')?.value || '';
-          if (curDate) window.loadExistingLogForDate(curDate);
+          if (curDate) loadExistingLogForDate(curDate);
           showToast('등록된 내역이 삭제되었습니다.');
         } catch (err) {
           console.warn(err);
@@ -6769,21 +7107,64 @@
       // =========================================================================
       // 새 행사 등록 모달 및 앱 부트스트랩
       // =========================================================================
+      // [6단계] 새 행사 모달 15일 이상(부케 배달) 자동 매출액 안내 및 입력칸 비활성화
+      window.updateNewEventRevenueState = function() {
+        const revInput = document.getElementById('new-revenue');
+        const hintEl = document.getElementById('new-revenue-auto-hint');
+        if (!revInput) return;
+        const preview = {
+          prepStartDate: document.getElementById('new-prepStartDate')?.value || '',
+          prepEndDate: document.getElementById('new-prepEndDate')?.value || '',
+          eventStartDate: document.getElementById('new-eventStartDate')?.value || '',
+          eventEndDate: document.getElementById('new-eventEndDate')?.value || ''
+        };
+        const isLong = getAllEventDates(preview).length >= 15;
+        if (isLong) {
+          if (!revInput.disabled) revInput.dataset.manualValue = revInput.value || '';
+          revInput.value = '0';
+          revInput.disabled = true;
+        } else if (revInput.disabled) {
+          revInput.disabled = false;
+          revInput.value = revInput.dataset.manualValue || '';
+        }
+        hintEl?.classList.toggle('hidden', !isLong);
+      };
+
+      // [6단계] 모달 오픈 시 이전 입력값 초기화 및 첫 입력칸 자동 포커스
       window.openNewEventModal = function() {
-        document.getElementById('new-event-modal').classList.remove('hidden');
+        if (!requireAdminAuth()) return;
+        const form = document.getElementById('new-event-form');
+        if (form) form.reset();
+        const revInput = document.getElementById('new-revenue');
+        if (revInput) {
+          revInput.disabled = false;
+          revInput.value = '';
+          revInput.dataset.manualValue = '';
+        }
+        document.getElementById('new-revenue-auto-hint')?.classList.add('hidden');
+        setElementVisible('new-event-modal', true, ['flex']);
+        setTimeout(() => document.getElementById('new-clientName')?.focus(), 50);
       };
       window.closeNewEventModal = function() {
-        document.getElementById('new-event-modal').classList.add('hidden');
+        setElementVisible('new-event-modal', false, ['flex']);
       };
 
       window.createNewEvent = async function(e) {
         e.preventDefault();
+        if (!requireAdminAuth()) return;
         const prepStart = document.getElementById('new-prepStartDate').value;
         const prepEnd = document.getElementById('new-prepEndDate').value;
         const eventStart = document.getElementById('new-eventStartDate').value;
         const eventEnd = document.getElementById('new-eventEndDate').value;
         const dateErr = validateEventDateRanges(prepStart, prepEnd, eventStart, eventEnd);
         if (dateErr) { showToast(dateErr, 'warning'); return; }
+
+        const isLong = getAllEventDates({
+          prepStartDate: prepStart,
+          prepEndDate: prepEnd,
+          eventStartDate: eventStart,
+          eventEndDate: eventEnd
+        }).length >= 15;
 
         const payload = {
           clientName: document.getElementById('new-clientName').value.trim(),
@@ -6793,7 +7174,7 @@
           prepEndDate: prepEnd,
           eventStartDate: eventStart,
           eventEndDate: eventEnd,
-          revenue: parseFormattedNumber(document.getElementById('new-revenue').value),
+          revenue: isLong ? 0 : parseFormattedNumber(document.getElementById('new-revenue').value),
           depositDate: document.getElementById('new-depositDate').value,
           accountHolder: document.getElementById('new-accountHolder').value.trim(),
           todosByDate: {},
@@ -6826,7 +7207,8 @@
           subscribeLogs(newId);
           window.closeNewEventModal();
           e.target.reset();
-          showToast('새 행사가 등록되었습니다.');
+          window.updateNewEventRevenueState();
+          showToast(isLong ? '새 행사(부케 배달 15일+)가 등록되었습니다. 수량 입력 시 매출액이 자동 산정됩니다.' : '새 행사가 등록되었습니다.');
           renderApp();
         } catch (err) {
           console.warn(err);
