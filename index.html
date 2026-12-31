@@ -2028,6 +2028,21 @@
 
       function renderEventHub() {
         const isAdmin = state.mode === 'admin';
+        const badgeEl = document.getElementById('hub-role-badge');
+        if (badgeEl) {
+          badgeEl.className = isAdmin
+            ? 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-700'
+            : 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700';
+          badgeEl.textContent = isAdmin ? '관리자 모드' : '스태프 모드';
+        }
+        const titleEl = document.getElementById('hub-title');
+        if (titleEl) titleEl.textContent = isAdmin ? '저장된 행사를 불러오거나 새 행사를 입력하세요' : '참여 중인 행사를 선택해 주세요';
+        const subEl = document.getElementById('hub-subtitle');
+        if (subEl) {
+          subEl.textContent = isAdmin
+            ? '기존 행사를 선택하면 행사 정보, 발주·지출, 인력 배정 및 정산 대시보드로 이동합니다.'
+            : '행사를 불러온 뒤 본인의 성명을 선택하고 비밀번호 인증 후 출퇴근 및 경비를 입력할 수 있습니다.';
+        }
         ['hub-admin-pw-btn', 'hub-staff-pw-btn', 'hub-cloud-sync-btn', 'hub-create-btn', 'hub-export-all-csv-btn'].forEach(id => {
           document.getElementById(id)?.classList.toggle('hidden', !isAdmin);
         });
@@ -2047,23 +2062,33 @@
             </div>`;
           return;
         }
+        const cardBorderCls = isAdmin ? 'hover:border-blue-500' : 'hover:border-emerald-500';
+        const titleHoverCls = isAdmin ? 'group-hover:text-blue-600' : 'group-hover:text-emerald-600';
+        const actionTextCls = isAdmin ? 'text-blue-600' : 'text-emerald-600';
         listEl.innerHTML = state.events.map(ev => {
           const nonSeoul = isNonSeoulLocation(ev.location);
+          const totalDays = getAllEventDates(ev).length;
           return `
-            <div onclick="openEventFromHub('${escapeHtml(ev.id)}')" class="cursor-pointer group bg-white border border-slate-200 ${isAdmin ? 'hover:border-blue-500' : 'hover:border-emerald-500'} rounded-xl p-3 sm:p-3.5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-2">
+            <div onclick="openEventFromHub('${escapeHtml(ev.id)}')" class="cursor-pointer group bg-white border border-slate-200 ${cardBorderCls} rounded-xl p-3 sm:p-3.5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-2">
               <div>
                 <div class="flex items-center justify-between gap-1.5 mb-1.5">
                   <span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-semibold truncate">${escapeHtml(ev.clientName)}</span>
-                  <span class="px-2 py-0.5 ${nonSeoul ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} rounded text-[11px] font-semibold"><i class="fa-solid fa-location-dot mr-0.5"></i>${escapeHtml(ev.location)}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${totalDays >= 15 ? `<span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[11px] font-bold">부케 배달(${totalDays}일)</span>` : ''}
+                    <span class="px-2 py-0.5 ${nonSeoul ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'} rounded text-[11px] font-semibold"><i class="fa-solid fa-location-dot mr-0.5"></i>${escapeHtml(ev.location)}</span>
+                  </div>
                 </div>
-                <h4 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug truncate">${escapeHtml(ev.eventName)}</h4>
+                <h4 class="text-sm sm:text-base font-extrabold text-slate-900 ${titleHoverCls} transition-colors leading-snug truncate">${escapeHtml(ev.eventName)}</h4>
                 <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
                   <span><strong class="font-semibold text-slate-600">준비:</strong> ${escapeHtml(ev.prepStartDate || '-')} ~ ${escapeHtml(ev.prepEndDate || '-')}</span>
                   <span><strong class="font-semibold text-slate-600">행사:</strong> ${escapeHtml(ev.eventStartDate || '-')} ~ ${escapeHtml(ev.eventEndDate || '-')}</span>
                 </div>
               </div>
               <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-bold">
-                <span class="${isAdmin ? 'text-blue-600' : 'text-emerald-600'}">${isAdmin ? '행사 관리 및 정산 열기' : '행사 불러오기'} →</span>
+                <span class="${actionTextCls} flex items-center gap-1">
+                  <span>${isAdmin ? '행사 관리 및 정산 열기' : '행사 불러오기'}</span>
+                  <i class="fa-solid fa-chevron-right group-hover:translate-x-1 transition-transform"></i>
+                </span>
               </div>
             </div>`;
         }).join('');
@@ -2093,6 +2118,12 @@
         ['info', 'schedule', 'settlement', 'orders', 'expenses', 'profitloss'].forEach(t => {
           document.getElementById(`admin-tab-${t}`)?.classList.toggle('hidden', t !== state.adminTab);
         });
+        ['schedule', 'settlement'].forEach(t => {
+          const btn = document.getElementById(`tab-btn-${t}`);
+          if (btn) btn.className = t === state.adminTab
+            ? 'px-2 sm:px-5 py-2.5 sm:py-3 min-h-[46px] sm:min-h-[52px] rounded-xl text-sm sm:text-base font-extrabold bg-blue-600 text-white shadow-md transition flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap'
+            : 'px-2 sm:px-5 py-2.5 sm:py-3 min-h-[46px] sm:min-h-[52px] rounded-xl text-sm sm:text-base font-bold bg-white/80 hover:bg-white text-slate-700 hover:text-blue-700 transition flex items-center justify-center gap-1 sm:gap-2 whitespace-nowrap';
+        });
 
         if (state.adminTab === 'info') {
           document.getElementById('info-clientName').value = ev.clientName || '';
@@ -2106,6 +2137,14 @@
           document.getElementById('info-depositDate').value = ev.depositDate || '';
           document.getElementById('info-accountHolder').value = ev.accountHolder || '';
         } else if (state.adminTab === 'schedule') {
+          const nonSeoul = isNonSeoulLocation(ev.location);
+          const locLbl = document.getElementById('schedule-location-label');
+          const pdLbl = document.getElementById('schedule-perdiem-status');
+          if (locLbl) locLbl.textContent = ev.location || '미정';
+          if (pdLbl) pdLbl.textContent = nonSeoul
+            ? '비서울 지역이므로 일용직 제외 인원에게 일비 30,000원이 자동 적용됩니다.'
+            : '서울 지역이므로 별도 지방 일비가 발생하지 않습니다.';
+
           const days = getAllEventDates(ev);
           const container = document.getElementById('schedule-days-container');
           if (container) {
@@ -2113,12 +2152,45 @@
               ? `<div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">행사준비기간과 행사일자를 먼저 입력해 주세요.</div>`
               : days.map(d => {
                   const todos = ev.todosByDate?.[d.date] || [];
-                  const staff = ev.staffByDate?.[d.date] || [];
+                  const staff = (ev.staffByDate?.[d.date] || []).slice().sort((a, b) => {
+                    const ord = (r) => ({ '디렉터': 1, '파트너': 2, '플로리스트': 3, '일용직': 4 }[normalizeRoleName(r)] || 5);
+                    return ord(a.role) - ord(b.role);
+                  });
                   return `
-                    <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-sm space-y-2">
-                      <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                        <span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(d.label)} <span class="ml-1 px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[11px] font-bold">${escapeHtml(d.phase)}</span></span>
-                        <span class="text-[11px] text-slate-500">할 일 ${todos.length}건 · 인력 ${staff.length}명</span>
+                    <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-sm space-y-2.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(d.label)}</span>
+                          <span class="px-2 py-0.5 rounded text-[11px] font-bold ${d.phase.includes('본행사') ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'}">${escapeHtml(d.phase)}</span>
+                        </div>
+                        <span class="text-[11px] text-slate-500 font-medium">할 일 ${todos.length}건 · 인력 ${staff.length}명</span>
+                      </div>
+                      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+                        <div class="lg:col-span-5 space-y-1.5">
+                          <h4 class="text-[11px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-solid fa-clipboard-list text-blue-600"></i><span>해야 할 일 (To-Do)</span></h4>
+                          <ul class="space-y-1">
+                            ${todos.length === 0 ? `<li class="text-[11px] text-slate-400 py-1">등록된 할 일이 없습니다.</li>` : todos.map(t => `<li class="flex items-center justify-between gap-1.5 bg-slate-50 border border-slate-200/70 rounded-lg px-2.5 py-1 text-xs"><span class="text-slate-700 leading-snug">${escapeHtml(t.text)}</span></li>`).join('')}
+                          </ul>
+                        </div>
+                        <div class="lg:col-span-7 space-y-1.5">
+                          <h4 class="text-[11px] font-bold text-slate-700 flex items-center gap-1"><i class="fa-solid fa-users text-blue-600"></i><span>근무 인력 배정 및 인건비 설정</span></h4>
+                          <div class="space-y-1.5">
+                            ${staff.length === 0 ? `<p class="text-[11px] text-slate-400 py-1">배정된 인력이 없습니다.</p>` : staff.map(st => {
+                              const role = normalizeRoleName(st.role);
+                              const eligible = nonSeoul && role !== '일용직' && st.excludePerDiem !== true;
+                              const badgeCls = role === '디렉터' ? 'bg-purple-100 text-purple-700' : role === '파트너' ? 'bg-blue-100 text-blue-700' : role === '플로리스트' ? 'bg-pink-100 text-pink-700' : 'bg-amber-100 text-amber-700';
+                              return `
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+                                  <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-bold text-slate-900">${escapeHtml(st.name)}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${badgeCls}">${escapeHtml(role)}</span>
+                                    ${eligible ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">+일비 30,000원</span>` : ''}
+                                  </div>
+                                  <div class="text-[11px] font-bold text-slate-700">${escapeHtml(st.payType || '일당')} · ${formatCurrency(st.rate || 0)}</div>
+                                </div>`;
+                            }).join('')}
+                          </div>
+                        </div>
                       </div>
                     </div>`;
                 }).join('');
@@ -2138,23 +2210,28 @@
           const cCost = Number(state.expenseCategorySums?.common || ev.expensesSummary?.commonSum || 0);
           const totalExpCost = mCost + pCost + cCost;
           const netProfit = supply - totalExpCost;
+          const profitRate = supply > 0 ? (netProfit / supply) * 100 : 0;
+          const pos = netProfit >= 0;
           const kpiEl = document.getElementById('pl-kpi-grid');
           const tbodyEl = document.getElementById('pl-detail-tbody');
           if (kpiEl) {
             kpiEl.innerHTML = `
-              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><div class="text-[11px] font-semibold text-slate-500">공급가액</div><div class="text-base font-extrabold text-slate-900 mt-0.5">${formatCurrency(supply)}</div></div>
-              <div class="bg-rose-50 border border-rose-200 rounded-xl p-3"><div class="text-[11px] font-semibold text-rose-700">지출 합계 (재료·추진·공통)</div><div class="text-base font-extrabold text-rose-800 mt-0.5">${formatCurrency(totalExpCost)}</div></div>
-              <div class="bg-blue-600 text-white rounded-xl p-3"><div class="text-[11px] font-semibold text-blue-100">매출액 (VAT 포함)</div><div class="text-base font-extrabold mt-0.5">${formatCurrency(rev)}</div></div>
-              <div class="${netProfit >= 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-900'} border rounded-xl p-3"><div class="text-[11px] font-semibold">예상 순이익</div><div class="text-base font-extrabold mt-0.5">${formatCurrency(netProfit)}</div></div>`;
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 sm:p-3"><div class="text-[11px] font-semibold text-slate-500">공급가액 (매출 − 부가세)</div><div class="text-sm sm:text-lg font-extrabold text-slate-900 mt-0.5">${formatCurrency(supply)}</div><div class="text-[11px] text-slate-500 mt-0.5">매출 ${formatCurrency(rev)} · 부가세 ${formatCurrency(vat)}</div></div>
+              <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-2.5 sm:p-3"><div class="text-[11px] font-semibold text-rose-700">총 지출 (재료·추진·공통)</div><div class="text-sm sm:text-lg font-extrabold text-rose-800 mt-0.5">${formatCurrency(totalExpCost)}</div><div class="text-[11px] text-rose-600/80 mt-0.5">공급가액 대비 ${supply > 0 ? ((totalExpCost / supply) * 100).toFixed(1) + '%' : '-'}</div></div>
+              <div class="${pos ? 'bg-blue-600 text-white' : 'bg-red-600 text-white'} rounded-xl p-2.5 sm:p-3 shadow-sm"><div class="text-[11px] font-semibold ${pos ? 'text-blue-100' : 'text-red-100'}">순이익 (공급가액 − 총지출)</div><div class="text-sm sm:text-lg font-extrabold mt-0.5">${formatCurrency(netProfit)}</div><div class="text-[11px] ${pos ? 'text-blue-100' : 'text-red-100'} mt-0.5">${pos ? '흑자 운영' : '적자 주의'}</div></div>
+              <div class="${pos ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-900'} border rounded-xl p-2.5 sm:p-3"><div class="text-[11px] font-semibold">순이익률 (공급가액 기준)</div><div class="text-sm sm:text-lg font-extrabold mt-0.5">${supply > 0 ? profitRate.toFixed(1) + '%' : '-'}</div><div class="text-[11px] opacity-75 mt-0.5">순이익 ÷ 공급가액 × 100</div></div>`;
           }
           if (tbodyEl) {
+            const pct = (v) => supply > 0 ? `${((v / supply) * 100).toFixed(1)}%` : '-';
             tbodyEl.innerHTML = `
-              <tr><td class="py-2 px-3 font-bold">매출액 (VAT 포함)</td><td class="py-2 px-3 text-slate-500">행사 총 매출액</td><td class="py-2 px-3 text-right font-bold">${formatCurrency(rev)}</td><td class="py-2 px-3 text-right">-</td></tr>
-              <tr><td class="py-2 px-3 font-semibold">부가세 (VAT)</td><td class="py-2 px-3 text-slate-500">매출액 ÷ 11</td><td class="py-2 px-3 text-right">-${formatCurrency(vat)}</td><td class="py-2 px-3 text-right">-</td></tr>
-              <tr class="bg-blue-50/60 font-extrabold"><td class="py-2 px-3 text-blue-900">공급가액</td><td class="py-2 px-3 text-blue-700 font-medium">매출액 − 부가세</td><td class="py-2 px-3 text-right text-blue-900">${formatCurrency(supply)}</td><td class="py-2 px-3 text-right text-blue-800">100.0%</td></tr>
-              <tr><td class="py-2 px-3 font-semibold text-amber-800">재료비</td><td class="py-2 px-3 text-slate-500">지출내역 &gt; 재료비</td><td class="py-2 px-3 text-right font-bold">${formatCurrency(mCost)}</td><td class="py-2 px-3 text-right">-</td></tr>
-              <tr><td class="py-2 px-3 font-semibold text-indigo-800">행사추진비</td><td class="py-2 px-3 text-slate-500">지출내역 &gt; 행사추진비</td><td class="py-2 px-3 text-right font-bold">${formatCurrency(pCost)}</td><td class="py-2 px-3 text-right">-</td></tr>
-              <tr><td class="py-2 px-3 font-semibold text-teal-800">공통경비 (살림살이)</td><td class="py-2 px-3 text-slate-500">지출내역 &gt; 공통경비</td><td class="py-2 px-3 text-right font-bold">${formatCurrency(cCost)}</td><td class="py-2 px-3 text-right">-</td></tr>`;
+              <tr class="bg-slate-50/70"><td class="py-2 px-3 font-bold text-slate-900">매출액 (VAT 포함)</td><td class="py-2 px-3 text-slate-500">행사 총 매출액</td><td class="py-2 px-3 text-right font-bold text-slate-900">${formatCurrency(rev)}</td><td class="py-2 px-3 text-right text-slate-400">-</td></tr>
+              <tr><td class="py-2 px-3 font-semibold text-slate-700">부가세 (VAT)</td><td class="py-2 px-3 text-slate-500">매출액 ÷ 11</td><td class="py-2 px-3 text-right font-semibold text-slate-700">-${formatCurrency(vat)}</td><td class="py-2 px-3 text-right text-slate-400">-</td></tr>
+              <tr class="bg-blue-50/60 font-extrabold"><td class="py-2 px-3 text-blue-900">공급가액 (순매출)</td><td class="py-2 px-3 text-blue-700 font-medium">매출액 − 부가세 (손익 계산 기준)</td><td class="py-2 px-3 text-right text-blue-900">${formatCurrency(supply)}</td><td class="py-2 px-3 text-right text-blue-800">100.0%</td></tr>
+              <tr><td class="py-2 px-3 font-semibold text-amber-800">재료비</td><td class="py-2 px-3 text-slate-500">지출내역 &gt; 재료비 시트 합계</td><td class="py-2 px-3 text-right font-bold text-slate-800">${formatCurrency(mCost)}</td><td class="py-2 px-3 text-right text-slate-600">${pct(mCost)}</td></tr>
+              <tr><td class="py-2 px-3 font-semibold text-indigo-800">행사추진비</td><td class="py-2 px-3 text-slate-500">지출내역 &gt; 행사추진비 시트 합계</td><td class="py-2 px-3 text-right font-bold text-slate-800">${formatCurrency(pCost)}</td><td class="py-2 px-3 text-right text-slate-600">${pct(pCost)}</td></tr>
+              <tr><td class="py-2 px-3 font-semibold text-teal-800">공통경비 (살림살이)</td><td class="py-2 px-3 text-slate-500">지출내역 &gt; 공통경비 시트 합계</td><td class="py-2 px-3 text-right font-bold text-slate-800">${formatCurrency(cCost)}</td><td class="py-2 px-3 text-right text-slate-600">${pct(cCost)}</td></tr>
+              <tr class="bg-rose-50/70 font-extrabold"><td class="py-2 px-3 text-rose-900">총 지출</td><td class="py-2 px-3 text-rose-700 font-medium">재료비 + 행사추진비 + 공통경비</td><td class="py-2 px-3 text-right text-rose-800">${formatCurrency(totalExpCost)}</td><td class="py-2 px-3 text-right text-rose-800">${pct(totalExpCost)}</td></tr>
+              <tr class="${pos ? 'bg-emerald-50/80 text-emerald-900' : 'bg-red-50/80 text-red-900'} font-extrabold text-xs sm:text-sm"><td class="py-2.5 px-3">최종 순이익 / 순이익률</td><td class="py-2.5 px-3 font-semibold text-xs">공급가액 − 총 지출</td><td class="py-2.5 px-3 text-right">${formatCurrency(netProfit)}</td><td class="py-2.5 px-3 text-right">${supply > 0 ? profitRate.toFixed(1) + '%' : '-'}</td></tr>`;
           }
         }
       }
