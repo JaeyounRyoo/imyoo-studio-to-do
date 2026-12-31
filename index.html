@@ -1146,7 +1146,7 @@
 
       function isIgnorablePreviewError(msg) {
         const text = String(msg || '');
-        return /firebase|firestore|googleapis|gstatic|auth\/|permission-denied|indexeddb|webchannel|network-request-failed|securityerror/i.test(text);
+        return /firebase|firestore|googleapis|gstatic|auth\/|permission-denied|indexeddb|webchannel|network-request-failed|securityerror|failed to fetch|load failed|dynamically imported module|cors/i.test(text);
       }
 
       window.addEventListener('error', (event) => {
@@ -1547,6 +1547,13 @@
 
       // Firebase 초기화
       async function initApp() {
+        // 미리보기 샌드박스(about:srcdoc / blob:) 환경에서는 차단될 외부 Firebase 로드를 건너뛰어 콘솔/런타임 오류 팝업을 방지
+        const href = String(window.location?.href || '');
+        if (href.startsWith('blob:') || href.startsWith('about:') || href === '') {
+          enterLocalPreviewMode('로컬 미리보기 모드 (샘플 데이터 · PW 123456)');
+          return;
+        }
+
         updateCloudStatusBadge('connecting', '실시간 데이터 연결 확인 중...');
         let firstResolved = false;
         const timer = setTimeout(() => { if (!firstResolved && !isLocalPreviewMode) enterLocalPreviewMode(); }, 5000);
