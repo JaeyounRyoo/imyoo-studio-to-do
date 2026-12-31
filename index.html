@@ -1558,23 +1558,63 @@
           ]), 5000, 'Firebase SDK 로드');
 
           fsMod = loadedFsMod;
+          if (typeof fsMod.setLogLevel === 'function') {
+            try { fsMod.setLogLevel('silent'); } catch (e) {}
+          }
           app = appMod.initializeApp(firebaseConfig);
-          auth = authMod.getAuth(app);
-          db = fsMod.getFirestore(app);
+          const isIframe = (() => {
+            try { return window.self !== window.top; } catch (e) { return true; }
+          })();
+          if (isIframe && typeof authMod.initializeAuth === 'function' && authMod.inMemoryPersistence) {
+            try {
+              auth = authMod.initializeAuth(app, { persistence: authMod.inMemoryPersistence });
+            } catch (e) {
+              auth = authMod.getAuth(app);
+            }
+          } else {
+            auth = authMod.getAuth(app);
+          }
+          try {
+            db = typeof fsMod.initializeFirestore === 'function'
+              ? fsMod.initializeFirestore(app, { experimentalAutoDetectLongPolling: true, ignoreUndefinedProperties: true })
+              : fsMod.getFirestore(app);
+          } catch (e) {
+            db = fsMod.getFirestore(app);
+          }
           await withTimeout(authMod.signInAnonymously(auth), 4500, '익명 인증');
           currentUser = auth.currentUser;
           if (!currentUser) { clearTimeout(timer); enterLocalPreviewMode(); return; }
 
           const eventsCol = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'events');
+
+          // 실시간 구독 전 1회 즉시 조회로 행사 목록 빠르게 표시
+          try {
+            const initialSnap = await withTimeout(fsMod.getDocs(eventsCol), 5000, '행사 목록 조회');
+            firstResolved = true;
+            clearTimeout(timer);
+            isLocalPreviewMode = false;
+            state.events = sortEventsList(initialSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+            updateCloudStatusBadge('connected', `Firebase 실시간 연결됨 (${state.events.length}건)`);
+            updateSyncIndicatorUI();
+            renderApp();
+          } catch (fetchErr) {
+            console.warn('초기 getDocs 조회 실패, onSnapshot 대기:', fetchErr?.code || fetchErr?.message || fetchErr);
+          }
+
           unsubscribeEvents = fsMod.onSnapshot(eventsCol, (snap) => {
             firstResolved = true;
             clearTimeout(timer);
             isLocalPreviewMode = false;
             state.events = sortEventsList(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-            updateCloudStatusBadge('connected', 'Firebase 실시간 연결됨');
+            updateCloudStatusBadge('connected', `Firebase 실시간 연결됨 (${state.events.length}건)`);
             updateSyncIndicatorUI();
             renderApp();
-          }, () => { firstResolved = true; clearTimeout(timer); enterLocalPreviewMode(); });
+          }, (snapErr) => {
+            console.warn('Firestore events 구독 오류:', snapErr?.code || snapErr?.message || snapErr);
+            firstResolved = true;
+            clearTimeout(timer);
+            if (state.events.length === 0) enterLocalPreviewMode(`클라우드 조회 제한 (${snapErr?.code || '오류'})`);
+          });
 
           unsubscribeAdminPw = fsMod.onSnapshot(fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'admin'), (docSnap) => {
             if (docSnap.exists() && docSnap.data().password) state.adminPassword = String(docSnap.data().password);
@@ -1584,9 +1624,10 @@
             if (docSnap.exists() && docSnap.data().passwords) state.staffPasswords = docSnap.data().passwords || {};
           });
         } catch (err) {
+          console.warn('Firebase 초기화 오류:', err?.code || err?.message || err);
           firstResolved = true;
           clearTimeout(timer);
-          enterLocalPreviewMode();
+          enterLocalPreviewMode(`연결 오류 (${err?.code || '로컬 모드'})`);
         }
       }
 
