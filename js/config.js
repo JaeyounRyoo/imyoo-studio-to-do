@@ -1,5 +1,5 @@
 // =========================================================================
-// Imyoo Studio - js/config.js (3단계 분리 모듈: 설정 및 상수)
+// Imyoo Studio - js/config.js (원본 100% 복원)
 // =========================================================================
 
 export const fallbackFirebaseConfig = {
@@ -14,6 +14,24 @@ export const fallbackFirebaseConfig = {
 
 export const rawAppId = typeof __app_id !== 'undefined' && __app_id ? String(__app_id) : 'imyoo-studio-project-pro';
 export const appId = rawAppId.replace(/\//g, '_');
+
+export function resolveFirebaseConfig() {
+  try {
+    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      const parsed = typeof __firebase_config === 'string'
+        ? JSON.parse(__firebase_config)
+        : __firebase_config;
+      if (parsed && typeof parsed === 'object' && parsed.apiKey && parsed.projectId) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.warn('__firebase_config 파싱 실패, 기본 설정 사용:', e);
+  }
+  return fallbackFirebaseConfig;
+}
+
+export const firebaseConfig = resolveFirebaseConfig();
 
 export const FIRESTORE_SAFE_DOC_BYTES = 950 * 1024;
 export const FIRESTORE_BATCH_LIMIT = 450;

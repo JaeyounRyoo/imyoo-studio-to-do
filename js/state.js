@@ -1,5 +1,5 @@
 // =========================================================================
-// Imyoo Studio - js/state.js (3단계 분리 모듈: 전역 상태 및 캐시)
+// Imyoo Studio - js/state.js (원본 100% 복원)
 // =========================================================================
 import { createEmptyExpenseCategory } from './config.js';
 
@@ -26,6 +26,8 @@ export const state = {
   staffExpenseExpanded: false,
   directorTempExpanded: false,
   pendingRemoteRefresh: false,
+
+  // 추가 기능 상태 (종합 손익 복귀 & 디렉터 할 일 인라인 수정)
   returnToProfitLoss: false,
   editingDirectorTodoDate: null,
   editingDirectorTodoId: null,
@@ -70,6 +72,7 @@ export const localOrdersDocs = new Map();
 export const localExpensesDocs = new Map();
 export const localWorkLogsByEvent = new Map();
 export const eventDatesCache = new Map();
+export const dateInputTypingState = new WeakMap();
 
 export const runtime = {
   fsMod: null,
@@ -80,7 +83,12 @@ export const runtime = {
   isLocalPreviewMode: false,
   initialLoadDone: true,
   lastLocalWriteAt: 0,
+  textMeasureCanvas: null,
   lastEventSelectorSig: '',
+  ordersSearchDebounceTimer: null,
+  expenseColResizeTimers: {},
+  pendingDiscardAction: null,
+  isSavingBeforeLeave: false,
   activeLocalWrites: 0,
   lastOwnOrdersUpdatedAt: null,
   lastOwnExpensesUpdatedAt: null,
@@ -89,8 +97,6 @@ export const runtime = {
   isDeletingEvent: false,
   isClearingOrders: false,
   isClearingExpenses: false,
-  isSavingBeforeLeave: false,
-  pendingDiscardAction: null,
   pendingDirectorDelete: null,
   migratedOrdersIds: new Set(),
   migratedExpensesIds: new Set()
