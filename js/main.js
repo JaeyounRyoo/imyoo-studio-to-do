@@ -615,10 +615,12 @@ async function createNewEvent(e) {
         runtime.fsMod.addDoc(runtime.fsMod.collection(runtime.db, 'artifacts', appId, 'public', 'data', 'events'), payload)
       );
       newId = docRef.id;
+      notifyCloudDataUpdated();
     } else {
       newId = 'local_ev_' + Date.now();
       state.events = sortEventsList([{ id: newId, ...payload }, ...state.events]);
       localWorkLogsByEvent.set(newId, []);
+      notifyLocalDataChanged(newId);
     }
     resetTempDraftsForEventSwitch();
     state.selectedEventId = newId;

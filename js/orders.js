@@ -13,6 +13,7 @@ import {
 import {
   isCloudConnected, runLocalCloudWrite, getOrdersDocRef, getEffectiveOrdersSource
 } from './firebase.js';
+import { notifyCloudDataUpdated, notifyLocalDataChanged } from './sync.js';
 
 export function hasOrdersDraft() {
   return Boolean(state.ordersDraft && Array.isArray(state.ordersDraft.headers) && state.ordersDraft.headers.length > 0);
@@ -791,6 +792,8 @@ export async function clearOrdersData() {
       delete ev.ordersData;
       state.ordersRemoteDoc = null;
       state.ordersRemoteLoadedEventId = ev.id;
+      if (isCloudConnected()) notifyCloudDataUpdated();
+      else notifyLocalDataChanged(ev.id);
     } catch (err) {
       runtime.lastOwnOrdersClearedEventId = prevOwnOrdersClearedEventId;
       runtime.lastOwnOrdersUpdatedAt = prevOwnOrdersUpdatedAt;
@@ -875,6 +878,8 @@ export async function saveOrdersData() {
     draft.updatedAt = updatedAt;
     state.ordersDirty = false;
     updateOrdersSaveAndKpiUI();
+    if (isCloudConnected()) notifyCloudDataUpdated();
+    else notifyLocalDataChanged(ev.id);
     showToast('발주내역이 저장되었습니다.');
     return true;
   } catch (err) {

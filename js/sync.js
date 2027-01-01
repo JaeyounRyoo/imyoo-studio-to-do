@@ -489,6 +489,18 @@ export async function runCloudTwoWaySync({ auto = false } = {}) {
     localWorkLogsByEvent.clear();
     Object.entries(mergedWorkLogs).forEach(([k, v]) => localWorkLogsByEvent.set(k, v));
 
+    if (state.selectedEventId) {
+      state.workLogs = [...(mergedWorkLogs[state.selectedEventId] || [])];
+      if (mergedOrders[state.selectedEventId]) {
+        state.ordersRemoteDoc = mergedOrders[state.selectedEventId];
+        state.ordersRemoteLoadedEventId = state.selectedEventId;
+      }
+      if (mergedExpenses[state.selectedEventId]) {
+        state.expensesRemoteDoc = mergedExpenses[state.selectedEventId];
+        state.expensesRemoteLoadedEventId = state.selectedEventId;
+      }
+    }
+
     if (cloud.settings?.adminPassword) state.adminPassword = cloud.settings.adminPassword;
     if (cloud.settings?.staffPasswords) state.staffPasswords = { ...state.staffPasswords, ...cloud.settings.staffPasswords };
 

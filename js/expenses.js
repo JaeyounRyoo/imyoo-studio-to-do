@@ -12,6 +12,7 @@ import {
 import {
   isCloudConnected, runLocalCloudWrite, getExpensesDocRef, getEffectiveExpensesSource
 } from './firebase.js';
+import { notifyCloudDataUpdated, notifyLocalDataChanged } from './sync.js';
 
 export function calculateExpenseColumnWidth(cat, colIdx) {
   if (!cat || !Array.isArray(cat.headers)) return 80;
@@ -646,6 +647,8 @@ export async function clearExpensesData() {
       delete ev.expensesData;
       state.expensesRemoteDoc = null;
       state.expensesRemoteLoadedEventId = ev.id;
+      if (isCloudConnected()) notifyCloudDataUpdated();
+      else notifyLocalDataChanged(ev.id);
     } catch (err) {
       runtime.lastOwnExpensesClearedEventId = prevOwnExpensesClearedEventId;
       runtime.lastOwnExpensesUpdatedAt = prevOwnExpensesUpdatedAt;
@@ -717,6 +720,8 @@ export async function saveExpensesData() {
     d.updatedAt = updatedAt;
     state.expensesDirty = false;
     updateExpensesSaveAndSummaryUI();
+    if (isCloudConnected()) notifyCloudDataUpdated();
+    else notifyLocalDataChanged(ev.id);
     showToast('지출내역이 저장되었습니다. 종합 손익 계산표에도 자동 반영됩니다.');
     return true;
   } catch (err) {

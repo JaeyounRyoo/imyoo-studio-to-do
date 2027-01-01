@@ -21,6 +21,7 @@ import {
 import { renderOrdersTab } from './orders.js';
 import { renderExpensesTab } from './expenses.js';
 import { persistDateQuantity, renderMonthlyCalendarHtml } from './admin.js';
+import { notifyCloudDataUpdated, notifyLocalDataChanged } from './sync.js';
 
 let staffCallbacks = {};
 export function registerStaffCallbacks(cbs) {
@@ -762,6 +763,7 @@ export async function saveStaffWorkLog(e) {
       await runLocalCloudWrite(() =>
         runtime.fsMod.setDoc(runtime.fsMod.doc(runtime.db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, docId), logData)
       );
+      notifyCloudDataUpdated();
     } else {
       const list = [...(localWorkLogsByEvent.get(ev.id) || [])];
       const idx = list.findIndex(l => l.id === docId);
@@ -771,6 +773,7 @@ export async function saveStaffWorkLog(e) {
       list.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
       localWorkLogsByEvent.set(ev.id, list);
       state.workLogs = list;
+      notifyLocalDataChanged(ev.id);
       renderStaffMyLogs();
     }
     state.initialWorklogSnapshot = getCurrentWorklogFormSnapshot();
@@ -840,9 +843,11 @@ export async function deleteMyWorkLog(logId) {
       await runLocalCloudWrite(() =>
         runtime.fsMod.deleteDoc(runtime.fsMod.doc(runtime.db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, logId))
       );
+      notifyCloudDataUpdated();
     } else {
       const list = (localWorkLogsByEvent.get(ev.id) || []).filter(l => l.id !== logId);
       localWorkLogsByEvent.set(ev.id, list);
+      notifyLocalDataChanged(ev.id);
     }
     state.workLogs = state.workLogs.filter(l => l.id !== logId);
     renderStaffMyLogs();

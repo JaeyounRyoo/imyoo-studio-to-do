@@ -441,7 +441,8 @@ export async function initApp() {
       try { runtime.fsMod.setLogLevel('silent'); } catch (e) {}
     }
 
-    runtime.app = appMod.initializeApp(firebaseConfig);
+    const existingApps = typeof appMod.getApps === 'function' ? appMod.getApps() : [];
+    runtime.app = existingApps.length > 0 ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
 
     const isIframe = (() => {
       try { return window.self !== window.top; } catch (e) { return true; }

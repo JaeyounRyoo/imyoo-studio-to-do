@@ -21,6 +21,7 @@ import {
 } from './firebase.js';
 import { renderOrdersTab } from './orders.js';
 import { renderExpensesTab, parseExpensesObject, sumExpenseCategory } from './expenses.js';
+import { notifyCloudDataUpdated, notifyLocalDataChanged } from './sync.js';
 
 let adminCallbacks = {};
 export function registerAdminCallbacks(cbs) {
@@ -520,6 +521,8 @@ export async function confirmDeleteCurrentEvent() {
     state.screenStep = 'hub';
     parkSharedModules();
     setElementVisible('delete-event-confirm-modal', false, ['flex']);
+    if (isCloudConnected()) notifyCloudDataUpdated();
+    else notifyLocalDataChanged(ev.id);
     showToast(
       deletedLogCount > 0
         ? `행사가 삭제되었습니다. (근무·경비 기록 ${deletedLogCount}건 함께 정리)`
@@ -1264,8 +1267,10 @@ export async function saveAdminEditedWorkLog(e) {
       await runLocalCloudWrite(() =>
         runtime.fsMod.updateDoc(runtime.fsMod.doc(runtime.db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, logId), updatedFields)
       );
+      notifyCloudDataUpdated();
     } else {
       Object.assign(log, updatedFields);
+      notifyLocalDataChanged(ev.id);
       renderSettlementTab();
     }
     closeAdminEditLogModal();
@@ -1291,10 +1296,12 @@ export async function deleteWorkLogByAdmin(logId) {
       await runLocalCloudWrite(() =>
         runtime.fsMod.deleteDoc(runtime.fsMod.doc(runtime.db, 'artifacts', appId, 'public', 'data', `workLogs_${ev.id}`, logId))
       );
+      notifyCloudDataUpdated();
     } else {
       const list = (localWorkLogsByEvent.get(ev.id) || []).filter(l => l.id !== logId);
       localWorkLogsByEvent.set(ev.id, list);
       state.workLogs = list;
+      notifyLocalDataChanged(ev.id);
       renderSettlementTab();
     }
     showToast('선택한 내역이 삭제되었습니다.');
