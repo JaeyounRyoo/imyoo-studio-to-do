@@ -4,12 +4,15 @@
 import { appId } from './config.js';
 import { state, runtime, dateInputTypingState, localWorkLogsByEvent } from './state.js';
 import {
-  escapeHtml, parseFormattedNumber, formatCurrencyInput, showToast,
-  setElementVisible, closeAllModals, requireAdminAuth, resetPasswordField,
-  validateEventDateRanges, sortEventsList, getAllEventDates,
-  isUserActivelyEditingForm, populate24HourTimeSelects,
-  parkSharedModules, isViewingOrdersTab, isViewingExpensesTab
-} from './utils.js';
+  registerFirebaseCallbacks, initApp, reconnectFirebase, isCloudConnected, runLocalCloudWrite,
+  detachLogsListener, detachDetailListeners, subscribeLogs
+} from './firebase.js';
+import {
+  initSyncManager, openCloudSyncModal, closeCloudSyncModal,
+  runCloudTwoWaySync, exportLocalBackupJson, handleBackupRestoreFile,
+  cancelBackupRestorePreview, confirmRestoreFromBackup,
+  notifyCloudDataUpdated, notifyLocalDataChanged
+} from './sync.js';
 import {
   registerFirebaseCallbacks, initApp, isCloudConnected, runLocalCloudWrite,
   detachLogsListener, detachDetailListeners, subscribeLogs
@@ -250,14 +253,17 @@ function renderApp() {
   selector.value = state.selectedEventId || '';
 
   const headerNewBtn = document.getElementById('header-new-event-btn');
+  const headerSyncBtn = document.getElementById('header-cloud-sync-btn');
   const modeAdminBtn = document.getElementById('mode-admin-btn');
   const modeStaffBtn = document.getElementById('mode-staff-btn');
   if (state.mode === 'admin') {
     headerNewBtn.classList.remove('hidden');
+    setElementVisible(headerSyncBtn, true, ['flex']);
     modeAdminBtn.className = 'flex-1 md:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-blue-600 shadow-sm';
     modeStaffBtn.className = 'flex-1 md:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
   } else {
     headerNewBtn.classList.add('hidden');
+    setElementVisible(headerSyncBtn, false, ['flex']);
     modeStaffBtn.className = 'flex-1 md:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-white text-emerald-600 shadow-sm';
     modeAdminBtn.className = 'flex-1 md:flex-initial px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900';
   }
@@ -875,7 +881,16 @@ Object.assign(window, {
   startEditTodoByDirector,
   cancelEditTodoByDirector,
   saveEditTodoByDirector,
-  deleteTodoByDirector
+  deleteTodoByDirector,
+
+  // 클라우드 양방향 동기화 및 로컬 백업/복원
+  openCloudSyncModal,
+  closeCloudSyncModal,
+  runCloudTwoWaySync,
+  exportLocalBackupJson,
+  handleBackupRestoreFile,
+  cancelBackupRestorePreview,
+  confirmRestoreFromBackup
 });
 
 // =========================================================================
@@ -892,7 +907,9 @@ function bootstrapApp() {
       buildExpensesSummary,
       renderOrdersTab,
       renderExpensesTab,
-      renderAdminStaffPasswordsModalList
+      renderAdminStaffPasswordsModalList,
+      onCloudDataUpdated: notifyCloudDataUpdated,
+      onLocalDataChanged: notifyLocalDataChanged
     });
     registerAdminCallbacks({
       renderApp,
@@ -906,6 +923,7 @@ function bootstrapApp() {
     });
     populate24HourTimeSelects();
     setupGlobalEventDelegation();
+    initSyncManager({ renderApp, reconnectFirebase });
     renderApp();
     initApp();
   } catch (err) {

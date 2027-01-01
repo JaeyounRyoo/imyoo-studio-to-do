@@ -132,7 +132,7 @@ export function renderEventHub() {
   document.getElementById('hub-subtitle').textContent = isAdmin
     ? '기존 행사를 선택하면 행사 정보, 발주·지출, 인력 배정 및 정산 대시보드로 이동합니다.'
     : '행사를 불러온 뒤 본인의 성명을 선택하고 비밀번호 인증 후 출퇴근 및 경비를 입력할 수 있습니다.';
-  ['hub-admin-pw-btn', 'hub-staff-pw-btn', 'hub-create-btn'].forEach(id => {
+  ['hub-cloud-sync-btn', 'hub-admin-pw-btn', 'hub-staff-pw-btn', 'hub-create-btn'].forEach(id => {
     document.getElementById(id)?.classList.toggle('hidden', !isAdmin);
   });
   setElementVisible('hub-export-all-csv-btn', isAdmin, ['flex']);

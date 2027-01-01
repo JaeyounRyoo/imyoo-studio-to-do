@@ -44,7 +44,8 @@ export function closeAllModals() {
     'admin-staff-pw-modal',
     'delete-event-confirm-modal',
     'unsaved-changes-modal',
-    'director-delete-confirm-modal'
+    'director-delete-confirm-modal',
+    'cloud-sync-modal'
   ].forEach(id => setElementVisible(id, false, ['flex']));
 }
 

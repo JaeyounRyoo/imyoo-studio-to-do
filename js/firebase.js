@@ -393,15 +393,26 @@ export function ensureExpensesSubscribed(eventId) {
 }
 
 export async function patchEventFields(ev, fields) {
+  const stampedFields = { ...fields, updatedAt: Date.now() };
   if (isCloudConnected()) {
     await runLocalCloudWrite(() =>
-      runtime.fsMod.updateDoc(runtime.fsMod.doc(runtime.db, 'artifacts', appId, 'public', 'data', 'events', ev.id), fields)
+      runtime.fsMod.updateDoc(runtime.fsMod.doc(runtime.db, 'artifacts', appId, 'public', 'data', 'events', ev.id), stampedFields)
     );
+    callbacks.onCloudDataUpdated?.();
   } else {
-    Object.assign(ev, fields);
+    Object.assign(ev, stampedFields);
     sortEventsList(state.events);
+    callbacks.onLocalDataChanged?.(ev.id);
     callbacks.renderApp?.();
   }
+}
+
+export async function reconnectFirebase() {
+  if (isCloudConnected()) return true;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  runtime.isLocalPreviewMode = false;
+  await initApp();
+  return isCloudConnected();
 }
 
 export async function initApp() {
@@ -527,6 +538,7 @@ export async function initApp() {
           state.pendingRemoteRefresh = false;
           setElementVisible('sync-pending-banner', false, ['flex']);
         }
+        callbacks.onCloudDataUpdated?.();
         callbacks.renderApp?.();
       } catch (cbErr) {
         console.warn('events 스냅샷 처리 경고:', cbErr?.message || cbErr);
