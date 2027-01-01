@@ -1439,23 +1439,24 @@
   <!-- 토스트 알림 컨테이너 -->
   <div id="toast-container" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
 
-  <!-- 분리된 애플리케이션 진입점 -->
-  <script type="module" src="./js/main.js"></script>
+  <!-- 분리된 애플리케이션 진입점 (표준 정적 ES 모듈 로드) -->
+  <script type="module" src="./js/main.js" onerror="window.__imyooModuleLoadFailed && window.__imyooModuleLoadFailed()"></script>
   <script>
-    // 모듈 로드 실패 시 무반응 대신 원인을 화면에 즉시 안내
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        if (window.__IMYOO_APP_READY__) return;
-        const badge = document.getElementById('cloud-status-badge');
-        const isFile = location.protocol === 'file:';
-        const msg = isFile
-          ? 'file:// 직접 실행은 모듈이 차단됩니다. VS Code Live Server로 열어 주세요.'
-          : 'JS 모듈 로드 실패 (캔버스 Preview 불가 · 로컬은 js/sync.js 포함 10개 파일 및 Ctrl+Shift+R 확인)';
-        if (badge) {
-          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-300 text-red-700 text-xs font-bold';
-          badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i><span>${msg}</span>`;
+    window.__imyooModuleLoadFailed = function() {
+      var badge = document.getElementById('cloud-status-badge');
+      if (!badge) return;
+      var msg = location.protocol === 'file:'
+        ? 'file:// 직접 실행은 ES 모듈이 차단됩니다. GitHub Pages 또는 Live Server로 열어 주세요.'
+        : 'js/main.js 모듈을 불러오지 못했습니다. (js 폴더 내 10개 파일 경로 확인)';
+      badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-300 text-red-700 text-xs font-bold';
+      badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span>' + msg + '</span>';
+    };
+    window.addEventListener('DOMContentLoaded', function() {
+      setTimeout(function() {
+        if (!window.__IMYOO_APP_READY__) {
+          window.__imyooModuleLoadFailed();
         }
-      }, 1200);
+      }, 2500);
     });
   </script>
 </body>
