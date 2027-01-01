@@ -741,6 +741,88 @@
         renderApp();
       }
 
+      async function initApp() {
+        updateCloudStatusBadge('connecting', '실시간 데이터 연결 확인 중...');
+        let firstSnapshotResolved = false;
+        const startupTimer = setTimeout(() => {
+          if (!firstSnapshotResolved && !isLocalPreviewMode) {
+            enterLocalPreviewMode('오프라인/미리보기 모드 (샘플 데이터 · PW 123456)');
+          }
+        }, 5500);
+
+        try {
+          const [appMod, authMod, loadedFsMod] = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+          ]);
+          fsMod = loadedFsMod;
+          if (typeof fsMod.setLogLevel === 'function') {
+            try { fsMod.setLogLevel('silent'); } catch (e) {}
+          }
+          app = appMod.initializeApp(fallbackFirebaseConfig);
+          const isIframe = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+          if (isIframe && typeof authMod.initializeAuth === 'function' && authMod.inMemoryPersistence) {
+            try { auth = authMod.initializeAuth(app, { persistence: authMod.inMemoryPersistence }); }
+            catch (e) { auth = authMod.getAuth(app); }
+          } else {
+            auth = authMod.getAuth(app);
+          }
+          try {
+            db = typeof fsMod.initializeFirestore === 'function'
+              ? fsMod.initializeFirestore(app, { experimentalAutoDetectLongPolling: true, ignoreUndefinedProperties: true })
+              : fsMod.getFirestore(app);
+          } catch (e) {
+            db = fsMod.getFirestore(app);
+          }
+
+          await authMod.signInAnonymously(auth);
+          currentUser = auth.currentUser;
+          if (!currentUser) {
+            clearTimeout(startupTimer);
+            enterLocalPreviewMode('미리보기 모드 (샘플 데이터 · PW 123456)');
+            return;
+          }
+
+          const eventsCol = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'events');
+          unsubscribeEvents = fsMod.onSnapshot(eventsCol, (snapshot) => {
+            firstSnapshotResolved = true;
+            clearTimeout(startupTimer);
+            state.events = sortEventsList(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
+            updateCloudStatusBadge('connected', `Firebase 실시간 연결됨 (${state.events.length}건)`);
+            renderApp();
+          }, (err) => {
+            firstSnapshotResolved = true;
+            clearTimeout(startupTimer);
+            console.warn('Firestore 구독 제한:', err?.code || err?.message || err);
+            enterLocalPreviewMode('로컬 미리보기 모드 (클라우드 제한 · PW 123456)');
+          });
+
+          unsubscribeAdminPw = fsMod.onSnapshot(
+            fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'admin'),
+            (docSnap) => {
+              if (docSnap.exists() && docSnap.data().password) {
+                state.adminPassword = String(docSnap.data().password);
+              }
+            }
+          );
+
+          unsubscribeStaffPw = fsMod.onSnapshot(
+            fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'staffPasswords'),
+            (docSnap) => {
+              if (docSnap.exists() && docSnap.data().passwords) {
+                state.staffPasswords = docSnap.data().passwords || {};
+              }
+            }
+          );
+        } catch (err) {
+          firstSnapshotResolved = true;
+          clearTimeout(startupTimer);
+          console.warn('Firebase 초기화 제한:', err?.code || err?.message || err);
+          enterLocalPreviewMode('로컬 미리보기 모드 (샘플 데이터 · PW 123456)');
+        }
+      }
+
       async function patchEventFields(ev, fields) {
         if (isCloudConnected()) {
           await fsMod.updateDoc(fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'events', ev.id), fields);
@@ -1184,7 +1266,7 @@
 
       function bootstrapApp() {
         renderApp();
-        enterLocalPreviewMode('로컬 미리보기 모드 (샘플 데이터 · PW 123456)');
+        initApp();
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootstrapApp, { once: true });
       else bootstrapApp();
