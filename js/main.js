@@ -4,6 +4,13 @@
 import { appId } from './config.js';
 import { state, runtime, dateInputTypingState, localWorkLogsByEvent } from './state.js';
 import {
+  escapeHtml, showToast, setElementVisible, closeAllModals, requireAdminAuth,
+  resetPasswordField, validateEventDateRanges, parseFormattedNumber,
+  formatCurrencyInput, isUserActivelyEditingForm, populate24HourTimeSelects,
+  getAllEventDates, sortEventsList, parkSharedModules,
+  isViewingOrdersTab, isViewingExpensesTab
+} from './utils.js';
+import {
   registerFirebaseCallbacks, initApp, reconnectFirebase, isCloudConnected, runLocalCloudWrite,
   detachLogsListener, detachDetailListeners, subscribeLogs
 } from './firebase.js';
@@ -13,10 +20,6 @@ import {
   cancelBackupRestorePreview, confirmRestoreFromBackup,
   notifyCloudDataUpdated, notifyLocalDataChanged
 } from './sync.js';
-import {
-  registerFirebaseCallbacks, initApp, isCloudConnected, runLocalCloudWrite,
-  detachLogsListener, detachDetailListeners, subscribeLogs
-} from './firebase.js';
 import {
   hasOrdersDraft, buildOrdersSummary, toggleOrdersImportPanel,
   handleOrdersExcelFile, handleOrdersSheetChange, updateOrdersHeaderPreview,
